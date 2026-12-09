@@ -19,7 +19,7 @@ const ROLES:readonly Role[] = [
  {id:'technical-security',name:'V79 Technical & Security',scope:'technology',skillSha:'4dfdff55fc274fab3af00223f49cf42b267119b5'},
  {id:'sales',name:'V79 Sales',scope:'growth',systems:['website'],skillSha:'0a3024ef6f2f612fc44fe07fa6a7110f709a08c8'},
 ];
-const integrationBytes=readFileSync(new URL('../workforce/integration-scopes.json',import.meta.url));
+const integrationBytes=readFileSync(new URL('../workforce/chat-integration-scopes.json',import.meta.url));
 if(createHash('sha256').update(integrationBytes).digest('hex')!=='d12fe6ae01aa7bda0e4f182eab4f8c3358e08b15c696830430b55ff4266137f5')throw Error('Specialist scope integrity failed');
 const integrationScopes=JSON.parse(integrationBytes.toString('utf8')) as Record<ChatRoleId,string[]>;
 export const roleSystems=(id:ChatRoleId)=>[...integrationScopes[id]];
