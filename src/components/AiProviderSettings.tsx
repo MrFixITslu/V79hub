@@ -10,7 +10,16 @@ export function AiProviderSettings() {
  const [step,setStep]=useState(false);
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
- function apply(s:Settings){setSettings(s);setProvider(s.preferredCloudProvider);setModel(s.requestedLocalModel);}
+ function apply(s:Settings){
+  // A successful HTTP response is not proof of a valid settings contract.
+  // Fail closed when a proxy, old backend or preview fixture returns malformed data.
+  if(!s || !Number.isSafeInteger(s.revision) || s.revision<0 ||
+     !options.some(([value])=>value===s.preferredCloudProvider) ||
+     typeof s.requestedLocalModel!=="string" || !s.requestedLocalModel.trim()) {
+   setSettings(null);return;
+  }
+  setSettings(s);setProvider(s.preferredCloudProvider);setModel(s.requestedLocalModel);
+ }
  async function load(){try{const r=await fetch("/api/agent/model-settings",{cache:"no-store"});if(r.ok)apply(await r.json());}catch{}}
  useEffect(()=>{void load();},[]);
  async function save(verify=false){

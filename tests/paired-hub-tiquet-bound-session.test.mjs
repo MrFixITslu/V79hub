@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
@@ -111,7 +112,8 @@ test("Hub-bound current Hub+Tiquet full stack: global logout, read/write isolati
   await ready(tiquet,"/health/ready",tiquetProcess,async r=>(await r.json()).database==="connected");
   assert.equal((await req(tiquet,"/api/jobs")).status,401);
   assert.equal((await req(tiquet,"/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:"someone@example.test",password:"bad"})})).status,410);
-  const login=await req(hub,"/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"admin",password:"paired-ci-admin-password-only-2026"})});
+  const loginFixture=fixtureLogin(hub);
+  const login=await loginFixture({method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"admin",password:"paired-ci-admin-password-only-2026"})});
   await readOk(login,200);
   const adminCookie=cookieFrom(login);
   const operatorHeaders={Cookie:adminCookie,Origin:hub,"content-type":"application/json"};
@@ -135,7 +137,9 @@ test("Hub-bound current Hub+Tiquet full stack: global logout, read/write isolati
     });
     const p=await readOk(provision,200);
     assert.equal(p.mapping.status,"active");
-    return {email,organization:body.organization,hubCookie:cookieFrom(accepted),accountId:p.accountId};
+    const verified=await loginFixture({method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:email,password:"synthetic-"+suffix+"-owner-password-123",organizationId:body.organization.id})});
+    const identity=await readOk(verified,200);assert.equal(identity.organization.id,body.organization.id);
+    return {email,organization:body.organization,hubCookie:cookieFrom(verified),accountId:p.accountId};
   }
   const a=await onboard("alpha"),b=await onboard("beta");
   assert.notEqual(a.organization.id,b.organization.id);
