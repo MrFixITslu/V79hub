@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { PRODUCT_BINDING_FLAGS, productBindingEnabled } from "../server/product-session-binding.mjs";
 
 // Strict Git blob guards for the owner-authorised R3 source candidate.
 // Previous accepted values and immutable recovered provenance are recorded in
 // docs/launch/hub-r3-source-acceptance-20261119.json.
 // This is source acceptance only, not production release approval.
-const frozen = {
+const historicalR3 = {
   "server.ts": "7d8b791f7416ebc9f36fabb70473c674e7c973ed",
   "src/App.tsx": "1cc808958b331124f7c0476a065e44bc80ccd831",
   "src/components/Login.tsx": "98cf523d2bc8b8ac8ff5c75896e9913a37e353a5",
@@ -28,16 +29,64 @@ function gitBlobSha(bytes) {
   const prefix = Buffer.from("blob " + bytes.length);
   return createHash("sha1").update(prefix).update(Buffer.from([0])).update(bytes).digest("hex");
 }
-for (const [file, sha] of Object.entries(frozen)) {
-  test("Accepted release Git blob: " + file, () => {
+// Immutable R3 record remains byte-for-byte intact. Only the explicitly
+// reviewed R4 transition below is accepted for the current working tree.
+const frozenR4 = {
+  ...historicalR3,
+  "server.ts": "c1d83ead869721e0f49829f99fc2a4e9202e6f36",
+  "src/App.tsx": "5aee07a5bfc5757acc0fdcf838836895882095c1",
+  "src/components/Login.tsx": "ce6658d1af922000e7a6999186d48f41fe27192c",
+  "src/components/HubOverview.tsx": "1b7d37ea8f1dce7a114cdd0355e6c5b699e10e59",
+  "src/index.css": "bf720a2221728130b203bb627dcf97d474272874",
+  "src/lib/dashboardTruth.ts": "91e443e0def605823c29e00771dd85ed341c6d5f",
+  "tests/hub-dashboard-truth.test.mjs": "cf9b468ec2da07144d46843ba0fefc1a8a4772a1",
+  "server/product-session-binding.mjs": "37c7965c3c86b5fdfede875dedef2972b0219096",
+  "server/session-lifetime.mjs": "ca2bccb44fa8ffff090a19c06c8cfa71e155a111",
+  "tests/product-session-binding.test.mjs": "9f32bc9d6135366ed2850631694af2b581833a27",
+  "tests/session-lifetime.test.mjs": "58d5907134a6e07be205d8640530fe82b06dec3d",
+  "tests/paired-hub-tiquet-bound-session.test.mjs": "0430384450ba4905b36f62e7aa8b5fd232a27907",
+  "src/components/AiProviderSettings.tsx": "95daea81a23e365d67230a9421f29146b8830bbc",
+  "server/workforce-specialist-scopes.mjs": "2bfa55c469a235f9d57ffc6e4588ea9e94e8666d",
+  "agent-service/workforce/integration-scopes.json": "2a67f6179cf505dbe113a99486ccc627b69fc404",
+  "agent-service/workforce/chat-integration-scopes.json": "e7ab278e82c17edc032ef1b744cf526c22ed7596",
+};
+test("Historical R3 acceptance record remains intact", () => {
+  const previous = readFileSync("docs/launch/hub-r3-source-acceptance-20261119.json");
+  assert.equal(createHash("sha256").update(previous).digest("hex"), "c5a8e30a114fda3c47470c22d4dd66724fe8cd2c470f3662a2b9c74424509014");
+  const r3 = JSON.parse(previous);
+  const accepted = {...r3.prior_pins, ...Object.fromEntries(Object.entries(r3.updated_pins).map(([file, pin])=>[file,pin.recovered])), ...r3.additional_pins};
+  assert.deepEqual(accepted,historicalR3);
+});
+test("R4 evidence record preserves exact historical and reviewed source pins", () => {
+  const record = JSON.parse(readFileSync("docs/launch/hub-r4-source-acceptance-20261208.json","utf8"));
+  assert.equal(record.prior_main,"13d01a82d4f382459a2899303100715f177ddde7");
+  assert.equal(record.reviewed_source,"b924929c2ed5ad274c405348c6d778880d638dba");
+  assert.deepEqual(record.r3_pins,historicalR3);
+  assert.deepEqual(record.r4_pins,frozenR4);
+});
+for (const [file, sha] of Object.entries(frozenR4)) {
+  test("Reviewed R4 release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
   });
 }
 test("Hub retains feature-gated HMAC session lineage", () => {
   const server = readFileSync("server.ts", "utf8");
-  for (const marker of ["V79_HUB_TIQUET_SESSION_BINDING", "/api/platform/session/status", "/api/platform/session/consume", "verifyPlatformRequest"]) {
+  assert.equal(PRODUCT_BINDING_FLAGS.tiquet,"V79_HUB_TIQUET_SESSION_BINDING");
+  for (const product of ["pos","tiquet","ffpro","marketing"]) {
+    assert.equal(productBindingEnabled(product,{}),false);
+    assert.equal(productBindingEnabled(product,{[PRODUCT_BINDING_FLAGS[product]]:"1"}),true);
+  }
+  for (const marker of ["/api/platform/session/status", "/api/platform/session/consume", "verifyPlatformRequest"]) {
     assert.ok(server.includes(marker), "Missing security marker: " + marker);
   }
+  const status = server.slice(server.indexOf('app.post("/api/platform/session/status"'),server.indexOf("function academyAllowed"));
+  assert.match(status,/productBindingEnabled\(expectedProduct\)/);
+  assert.match(status,/verifyPlatformRequest/);
+  assert.match(status,/productSessionActive/);
+  assert.doesNotMatch(status,/touchHubSessionLifetime/);
+  const consume = server.slice(server.indexOf('app.post("/api/platform/session/consume"'),server.indexOf('server.on("upgrade"'));
+  assert.match(consume,/productBindingEnabled\(product\)/);
+  assert.match(consume,/productSessionActive\(bound/);
 });
 test("Hub dashboard delegates auth and preserves missing values", () => {
   const src = readFileSync("src/components/HubOverview.tsx", "utf8");
