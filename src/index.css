@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source inline("table transform resize ordinal blur drop-shadow ease-in ease-in-out ease-out");
+
 
 .admin-input {
   width: 100%;

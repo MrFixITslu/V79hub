@@ -4,13 +4,14 @@ import {builtinSkillCatalog} from "./workforce-builtins.mjs";
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
 import { GOOGLE_OPERATIONS } from './workforce-google.mjs';
+import {WORKSPACE_OPERATIONS} from './workforce-workspace.mjs';
 import { WORK_OPERATIONS, WORK_SYSTEMS, proposeWork, decideWork, cancelWork, claimWork,
-  finishWork, createApprovedWorkItem, pauseWork, publicWorkJob } from "./workforce-actions.mjs";
+  finishWork, createApprovedWorkItem, executeApprovedTaskUpdate, administrativeTaskDigest, pauseWork, publicWorkJob } from "./workforce-actions.mjs";
 
 const exact = (body, fields) => body && typeof body === "object" && !Array.isArray(body) &&
   Object.keys(body).sort().join(",") === fields.slice().sort().join(",");
 export function workforceActionRouters({ ledger, enabled, ownerContext, sameOrigin, workerToken,
-  ownerOrganizationId, ownerReady, googleEnabled = () => false, specialistEnabled = () => false, now = Date.now }) {
+  ownerOrganizationId, ownerReady, googleEnabled = () => false, workspaceEnabled = () => false, specialistEnabled = () => false, knowledgeReferences = async(_actor,_tasks)=>/** @type {any[]} */ ([]), now = Date.now }) {
   const owner = express.Router(), worker = express.Router();
   const wrap = fn => async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -39,16 +40,24 @@ export function workforceActionRouters({ ledger, enabled, ownerContext, sameOrig
   });
   owner.get("/", wrap(async (req, res) => {
     const state = await ledger.read(), org = req.workOwner.organizationId;
-    return res.json({ mode: "owner-approved-actions", enabled: enabled(), paused: state.paused,
+    const reviewTasks=[];
+    if(!state.paused&&specialistEnabled()){
+     for(const j of state.jobs.filter(j=>j.organizationId===org&&j.operation===REVIEW_OPERATION&&["pending","approved","running"].includes(j.status)).slice(-20)){
+      try{const t=verifiedReviewTask(state,j.payload,org);reviewTasks.push({jobId:j.id,taskId:t.id,taskDigest:j.payload.taskDigest,role:j.payload.specialist,title:t.title});}catch{}
+     }
+    }
+    let knowledge=null;try{knowledge=await knowledgeReferences(req.workOwner,reviewTasks);}catch{}
+    return res.json({ knowledgeReferences:knowledge,mode: "owner-approved-actions", enabled: enabled(), paused: state.paused,
       specialistReviewsEnabled: specialistEnabled(), specialists: builtinSkillCatalog().map(({id,name,skillSha})=>({id,name,skillSha,systems:specialistSystems(id)})),
-      operations: WORK_OPERATIONS.filter(op=>(specialistEnabled() || op!==REVIEW_OPERATION) && (googleEnabled() || !GOOGLE_OPERATIONS.includes(op))),
-      systems: WORK_SYSTEMS.filter(system=>googleEnabled() || !['gmail','calendar'].includes(system)),
+      operations: WORK_OPERATIONS.filter(op=>(specialistEnabled() || op!==REVIEW_OPERATION) && (googleEnabled() || !GOOGLE_OPERATIONS.includes(op)) && (workspaceEnabled() || !WORKSPACE_OPERATIONS.includes(op))),
+      systems: WORK_SYSTEMS.filter(system=>(googleEnabled() || !['gmail','calendar'].includes(system)) && (workspaceEnabled() || system!=='workspace')),
       jobs: state.jobs.filter(j => j.organizationId === org).slice(-200).reverse().map(publicWorkJob),
-      tasks: state.tasks.filter(j => j.organizationId === org).slice(-200).reverse().map(publicReviewTask) });
+      tasks: state.tasks.filter(j => j.organizationId === org).slice(-200).reverse().map(t=>({...publicReviewTask(t),administrativeTaskDigest:administrativeTaskDigest(t)})) });
   }));
   owner.post("/", wrap(async (req, res) => {
     if(req.body?.operation===REVIEW_OPERATION&&!specialistEnabled())return res.status(503).json({error:"Specialist reviews disabled"});
     if (GOOGLE_OPERATIONS.includes(req.body?.operation) && !googleEnabled()) return res.status(503).json({ error: "Google workforce integration is disabled" });
+    if(WORKSPACE_OPERATIONS.includes(req.body?.operation)&&!workspaceEnabled())return res.status(503).json({error:"Workspace integration disabled"});
     const job = await ledger.transact(s => proposeWork(s, req.body, {
       organizationId: req.workOwner.organizationId, actor: req.workOwner.userId, now: now() }));
     return res.status(201).json({ job: publicWorkJob(job) });
@@ -67,6 +76,7 @@ export function workforceActionRouters({ ledger, enabled, ownerContext, sameOrig
         verifiedReviewTask(s,existing.payload,req.workOwner.organizationId);
       }
       if (req.body.decision === 'approve' && GOOGLE_OPERATIONS.includes(existing?.operation) && !googleEnabled()) throw new Error('Google integration disabled');
+      if(req.body.decision==='approve'&&WORKSPACE_OPERATIONS.includes(existing?.operation)&&!workspaceEnabled())throw Error('Workspace integration disabled');
       return decideWork(s, req.params.id, req.body.decision, {
       organizationId: req.workOwner.organizationId, actor: req.workOwner.userId,
       expectedRevision: req.body.expectedRevision, digest: req.body.digest, now: now() });
@@ -82,9 +92,12 @@ export function workforceActionRouters({ ledger, enabled, ownerContext, sameOrig
   }));
   owner.post("/:id/execute", wrap(async (req, res) => {
     if (!exact(req.body, ["expectedRevision"])) return res.status(400).json({ error: "Invalid execution request" });
-    const job = await ledger.transact(s => createApprovedWorkItem(s, req.params.id, {
+    const job = await ledger.transact(s => {
+      const j=s.jobs.find(x=>x.id===req.params.id&&x.organizationId===req.workOwner.organizationId);
+      const execute=j?.operation==="update_work_item"?executeApprovedTaskUpdate:createApprovedWorkItem;
+      return execute(s, req.params.id, {
       organizationId: req.workOwner.organizationId, actor: req.workOwner.userId,
-      expectedRevision: req.body.expectedRevision, now: now() }));
+      expectedRevision: req.body.expectedRevision, now: now() });});
     return res.json({ job: publicWorkJob(job) });
   }));
   owner.post("/:id/reconcile-review",wrap(async(req,res)=>{
@@ -112,7 +125,7 @@ export function workforceActionRouters({ ledger, enabled, ownerContext, sameOrig
     next();
   });
   worker.post("/propose", wrap(async (req, res) => {
-    if (req.body?.operation===REVIEW_OPERATION || GOOGLE_OPERATIONS.includes(req.body?.operation)) return res.status(403).json({ error: "Google proposals require the owner session" });
+    if (req.body?.operation===REVIEW_OPERATION || GOOGLE_OPERATIONS.includes(req.body?.operation) || WORKSPACE_OPERATIONS.includes(req.body?.operation)) return res.status(403).json({ error: "Google proposals require the owner session" });
     const job = await ledger.transact(s => proposeWork(s, req.body, {
       organizationId: ownerOrganizationId(), actor: "coo-worker", now: now() }));
     return res.status(201).json({ job: publicWorkJob(job) });
@@ -155,7 +168,7 @@ export function workforceActionRouters({ ledger, enabled, ownerContext, sameOrig
     if (!exact(req.body, ["worker", "operations", "systems"]) ||
         req.body.worker !== "v79-release-worker" ||
         !Array.isArray(req.body.operations) || !req.body.operations.every(x => ["validate_release", "deploy_release", "rollback_release"].includes(x)) ||
-        !Array.isArray(req.body.systems) || !req.body.systems.every(x => WORK_SYSTEMS.includes(x))) return res.status(400).json({ error: "Invalid worker scope" });
+        !Array.isArray(req.body.systems) || !req.body.systems.every(x => WORK_SYSTEMS.includes(x) && !["workspace","gmail","calendar"].includes(x))) return res.status(400).json({ error: "Invalid worker scope" });
     const job = await ledger.transact(s => claimWork(s, { ...req.body, organizationId: ownerOrganizationId(), now: now() }));
     return res.json({ job });
   }));

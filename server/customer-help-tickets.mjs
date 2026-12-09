@@ -21,7 +21,18 @@ export function createHelpTicketBridge({env=process.env,identity,fetcher=globalT
     endpoint=new URL(HELP_SUPPORT_PATH,url).href;
   }catch{}
   const enabled=env.V79_HELP_SUPPORT_ENABLED==='1'&&Boolean(endpoint)&&Buffer.byteLength(secret)>=48&&typeof identity==='function';
-  return {enabled,async submit(body,actor){
+  return {enabled,async report(){
+    if(!enabled)throw new HelpTicketError("Support evidence unavailable.");
+    const pathname=HELP_SUPPORT_PATH+"/report",timestamp=String(clock());
+    const response=await fetcher(new URL(pathname,endpoint),{method:"GET",redirect:"error",signal:AbortSignal.timeout(8000),headers:{"x-v79-service-id":"v79-hub-help","x-v79-timestamp":timestamp,"x-v79-signature":signPlatformRequest({method:"GET",pathname,timestamp,body:"",secret})}});
+    if(!response.ok)throw new HelpTicketError("Support evidence unavailable.");
+    const reader=response.body?.getReader();if(!reader)throw Error("Missing report");
+    const chunks=[];let total=0;try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>8192)throw Error("Report too large");chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}
+    const v=JSON.parse(Buffer.concat(chunks,total).toString("utf8"));
+    const keys=["receiptCount","open","completedOrPaid","cancelled","missingJobs","smtpAccepted","completionEvidenceCount"];
+    if(v.periodDays!==7||!Number.isFinite(Date.parse(v.generatedAt))||Math.abs(clock()-Date.parse(v.generatedAt))>120000||keys.some(k=>!Number.isSafeInteger(v[k])||v[k]<0||v[k]>2000)||v.receiptCount!==v.open+v.completedOrPaid+v.cancelled+v.missingJobs||v.smtpAccepted>v.receiptCount||v.completionEvidenceCount>v.completedOrPaid||!(v.meanHoursToRecordedCompletion===null||(Number.isFinite(v.meanHoursToRecordedCompletion)&&v.meanHoursToRecordedCompletion>=0&&v.meanHoursToRecordedCompletion<=168))||Boolean(v.completionEvidenceCount)!==(v.meanHoursToRecordedCompletion!==null))throw new HelpTicketError("Invalid support evidence.");
+    return {periodDays:7,generatedAt:v.generatedAt,...Object.fromEntries(keys.map(k=>[k,v[k]])),meanHoursToRecordedCompletion:v.meanHoursToRecordedCompletion,humanFirstResponse:null,customerConfirmedResolution:null,deliveryConfirmed:null,overdue:null};
+  },async submit(body,actor){
     if(!enabled)throw new HelpTicketError('Ticket submission is unavailable. Copy your summary and contact V79 support.');
     const invalid=validateHelpTicket(body);if(invalid)throw new HelpTicketError(invalid,400);
     const contact=identity(actor);

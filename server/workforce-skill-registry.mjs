@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 // Owner-only instruction registry. Skills are TEXT, not executable plugins/tools.
 // An existing pinned built-in specialist prompt is never replaced by this registry.
 export const SKILL_WORKERS = Object.freeze([
-  "ceo", "coo", "finance", "strategy", "marketing", "customer-service", "technical-security", "sales"
+  "ceo", "coo", "finance", "strategy", "marketing", "customer-service", "technical-security", "sales", "design", "creative-reviewer", "head-marketing", "website-studio", "interactive-learning"
 ]);
 export const SKILL_MAX_CONTENT = 32000;
 export const SKILL_MAX_PER_WORKER = 2;

@@ -9,6 +9,7 @@ import {
   Headphones,
   Megaphone,
   RefreshCw,
+  Globe,
   ShieldCheck,
   Sparkles,
   Wallet,
@@ -16,9 +17,10 @@ import {
 import "../workspace.css";
 import { EcosystemApp, User, ViewState } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
-import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy } from "../lib/dashboardTruth";
+import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
-type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy";
+type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
+const productKeys: ProductKey[] = ["pos","ffpro","tiquet","marketing","academy","website"];
 type ProductStatus = "ok" | "needs_setup" | "unavailable" | "misconfigured" | "restricted" | "not_enabled" | "not_configured";
 
 interface ProductSummary {
@@ -32,7 +34,7 @@ interface ProductSummary {
 
 interface DashboardSummary {
   generatedAt: string;
-  apps: Record<ProductKey, ProductSummary>;
+  apps: Partial<Record<ProductKey, ProductSummary>>;
 }
 
 interface HubOverviewProps {
@@ -73,7 +75,8 @@ const appCards: Array<{
     border: "hover:border-[#0A86FF]/65",
     description: "Customers, tickets, service delivery and team activity.",
     metrics: (m) => [
-      { label: "Jobs", value: countMetric(m.jobs) },
+      { label: "Open jobs", value: countMetric(openJobsMetric(m.jobsByStatus)) },
+      { label: "Total jobs", value: countMetric(m.jobs) },
       { label: "Clients", value: countMetric(m.clients) },
       { label: "Team", value: countMetric(m.teamMembers) },
     ],
@@ -95,6 +98,7 @@ const appCards: Array<{
       { label: "MTD net", value: moneyMetric(m.currentMonthNet, m) },
       { label: "Income", value: moneyMetric(m.currentMonthIncome, m) },
       { label: "Transactions", value: countMetric(m.transactionCount) },
+      ...commercialPortfolioRows(m),
     ],
   },
   {
@@ -111,7 +115,11 @@ const appCards: Array<{
     border: "hover:border-[#FF7A00]/65",
     description: "Campaigns, customer pipeline, content and marketing analytics.",
     metrics: (m) => [
-      { label: "Campaigns", value: countMetric(m.activeCampaigns) },
+      { label: "Active campaigns", value: countMetric(m.activeCampaigns) },
+      { label: "Scheduled posts", value: countMetric(m.scheduledPosts) },
+      { label: "Published posts", value: countMetric(m.publishedPosts) },
+      { label: "All campaigns", value: countMetric(m.campaigns) },
+      { label: "Social accounts", value: countMetric(m.connectedSocialAccounts) },
       { label: "Customers", value: countMetric(m.customers) },
       { label: "AI credits", value: countMetric(m.aiCreditsRemaining) },
     ],
@@ -154,10 +162,24 @@ const appCards: Array<{
       { label: "Open POs", value: countMetric(m.openPurchaseOrders) },
     ],
   },
+  {
+    key: "website", id: "app-website", shortName: "Website", title: "V79 Digital Website",
+    category: "CRM and leads", fallback: "https://v79sl.com", icon: Globe,
+    iconClass: "text-[#0ea5e9]", accent: "#0ea5e9", accentSoft: "from-[#0ea5e9]/24 to-[#0ea5e9]/5", border: "hover:border-[#0ea5e9]/65",
+    description: "Website enquiries, CRM pipeline and follow-up activity.",
+    metrics: (m) => [
+      { label: "CRM leads", value: countMetric(m.totalLeads) },
+      { label: "New leads", value: countMetric(m.newLeads) },
+      { label: "Won customers", value: countMetric(m.wonCustomers) },
+      { label: "Follow-ups due", value: countMetric(m.followUpsDue) },
+      { label: "Form enquiries", value: countMetric(m.leadSync?.totalFormLeads) },
+    ],
+  },
 ];
 
 function statusMeta(summary?: ProductSummary) {
   if (!summary) return { label: "Unknown", dot: "bg-slate-500", text: "text-slate-400", score: 0 };
+  if (summary.status === "ok" && !isFreshSourceTimestamp(summary.sourceReportedAt)) return { label: "Stale / unverified", dot: "bg-amber-400", text: "text-amber-300", score: 0 };
   if (summary.status === "ok" && hasUsableSummary(summary)) return { label: "Data available", dot: "bg-emerald-400", text: "text-emerald-300", score: 100 };
   if (summary.status === "ok") return { label: "No metrics", dot: "bg-slate-500", text: "text-slate-400", score: 0 };
   if (summary.status === "restricted") return { label: "Restricted", dot: "bg-slate-400", text: "text-slate-300", score: 55 };
@@ -178,27 +200,81 @@ export function HubOverview({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
+  const pendingInvalidation = useRef(false);
+  const fastRequests = useRef(new Map<ProductKey, AbortController>());
+  const fastPending = useRef(new Set<ProductKey>());
+  const versions = useRef(new Map<ProductKey, number>());
+  const sequence = useRef(0);
+  const [activity, setActivity] = useState<Array<{key:ProductKey; label:string; before:string; after:string; at:string}>>([]);
+  const previousMetrics = useRef(new Map<ProductKey, Map<string,string>>());
+  const resetFast = useCallback(() => {
+    for (const req of fastRequests.current.values()) req.abort();
+    fastRequests.current.clear(); fastPending.current.clear(); versions.current.clear();
+  }, []);
 
-  const loadDashboard = useCallback(async () => {
-    activeRequest.current?.abort();
+  const loadDashboard = useCallback(async (): Promise<void> => {
+    if (activeRequest.current) return; // Never overlap automatic or manual requests.
     const controller = new AbortController();
     activeRequest.current = controller;
+    const version = ++sequence.current;
+    for (const key of productKeys) if (!fastRequests.current.has(key)) versions.current.set(key, version);
     setLoading(true);
+    let timedOut = false;
+    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 12000);
     try {
       const response = await fetch("/api/dashboard/summary", { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("Dashboard data unavailable");
       const data = await response.json();
       if (controller.signal.aborted || activeRequest.current !== controller) return;
-      setDashboard(data);
+      setDashboard(current => {
+        const apps = {...current?.apps};
+        for (const key of productKeys) if (versions.current.get(key) === version) apps[key] = data.apps?.[key];
+        return {generatedAt:data.generatedAt,apps};
+      });
       setLoadError("");
     } catch {
-      if (controller.signal.aborted || activeRequest.current !== controller) return;
-      setDashboard(null); // A failed refresh must not display an old result as live.
+      if ((!timedOut && controller.signal.aborted) || activeRequest.current !== controller) return;
+      setDashboard(current => {
+        if (!current) return null;
+        const apps = {...current.apps};
+        for (const key of productKeys) if (versions.current.get(key) === version) delete apps[key];
+        return {...current,apps};
+      }); // A failed refresh must not display an old result as live.
       setLoadError("Current dashboard data is unavailable. Try refreshing.");
     } finally {
+      window.clearTimeout(timeout);
       if (activeRequest.current === controller) {
         activeRequest.current = null;
         setLoading(false);
+        if (pendingInvalidation.current && document.visibilityState !== "hidden") {
+          pendingInvalidation.current = false;
+          void loadDashboard();
+        }
+      }
+    }
+  }, []);
+
+  const refreshProduct = useCallback(async (product: ProductKey) => {
+    if (document.visibilityState === "hidden") return;
+    if (fastRequests.current.has(product)) { fastPending.current.add(product); return; }
+    const controller = new AbortController();
+    fastRequests.current.set(product,controller);
+    const version=++sequence.current;
+    versions.current.set(product,version);
+    const timeout=window.setTimeout(()=>controller.abort(),7000);
+    try {
+      const response=await fetch("/api/dashboard/summary?product="+encodeURIComponent(product),{cache:"no-store",signal:controller.signal});
+      if (!response.ok) throw Error("Source unavailable");
+      const data=await response.json();
+      if (controller.signal.aborted || versions.current.get(product)!==version) return;
+      setDashboard(current=>({generatedAt:data.generatedAt,apps:{...current?.apps,[product]:data.apps?.[product]}}));
+    } catch {
+      if (versions.current.get(product)===version) setDashboard(current=>current?({...current,apps:{...current.apps,[product]:{status:"unavailable"}}}):current);
+    } finally {
+      window.clearTimeout(timeout);
+      if (fastRequests.current.get(product)===controller) {
+        fastRequests.current.delete(product);
+        if(fastPending.current.delete(product))void refreshProduct(product);
       }
     }
   }, []);
@@ -207,28 +283,64 @@ export function HubOverview({
     const refreshWhenVisible = () => {
       if (document.visibilityState === "hidden") {
         activeRequest.current?.abort();
+        activeRequest.current = null;
+        resetFast();
+        previousMetrics.current.clear(); setActivity([]);
+        setDashboard(null);
         return;
       }
       void loadDashboard();
     };
+    const invalidate = (event: Event) => {
+      if (document.visibilityState === "hidden") return;
+      const product = (event as CustomEvent).detail;
+      if (productKeys.includes(product)) { void refreshProduct(product); return; }
+      if (activeRequest.current) pendingInvalidation.current = true;
+      else void loadDashboard();
+    };
+    window.addEventListener("v79:dashboard-invalidated", invalidate);
     refreshWhenVisible();
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "hidden") void loadDashboard();
-    }, 60000);
+    }, 5000);
     document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("v79:dashboard-invalidated", invalidate);
+      pendingInvalidation.current = false;
       activeRequest.current?.abort();
+      activeRequest.current = null;
+      resetFast();
     };
-  }, [loadDashboard]);
+  }, [loadDashboard,refreshProduct,resetFast]);
 
   const appFor = (id: string, shortName: string) =>
     ecosystemApps.find((app) => app.id === id || app.shortName === shortName);
-  const visibleAppCards = appCards.filter((card) => Boolean(appFor(card.id, card.shortName)));
+  const visibleAppCards = appCards.filter((card) => card.key === "website" ? user.platformOperator === true : Boolean(appFor(card.id, card.shortName)));
   const visibleKeys = new Set(visibleAppCards.map((card) => card.key));
 
-  const summaries = dashboard?.apps;
+  // Display only fresh, verified source metrics. Missing timestamps are not proof of freshness.
+  const summaries = dashboard?.apps && Object.fromEntries(Object.entries(dashboard.apps).map(([key,summary])=>{
+    if (summary?.status==="ok" && statusMeta(summary).label==="Stale / unverified") return [key,{...summary,status:"unavailable",metrics:{}}];
+    return [key,summary];
+  })) as DashboardSummary["apps"]|undefined;
+  useEffect(()=>{
+    if (!dashboard) return;
+    const changes:Array<{key:ProductKey;label:string;before:string;after:string;at:string}>=[];
+    for(const card of appCards){
+      if (card.key==="website" && !user.platformOperator) continue;
+      const summary=dashboard.apps[card.key];
+      if(!summary||statusMeta(summary).label!=="Data available"){previousMetrics.current.delete(card.key);continue;}
+      const now=new Map(card.metrics(summary.metrics||{}).map(m=>[m.label,m.value]));
+      const prior=previousMetrics.current.get(card.key);
+      if(prior)for(const [label,after] of now){const before=prior.get(label);if(before&&before!=="—"&&after!=="—"&&before!==after)changes.push({key:card.key,label,before,after,at:summary.sourceReportedAt!});}
+      previousMetrics.current.set(card.key,now);
+    }
+    if(changes.length)setActivity(current=>[...changes.reverse(),...current].slice(0,12));
+  },[dashboard,user.platformOperator]);
   const ffpro = summaries?.ffpro?.metrics || {};
   const tiquet = summaries?.tiquet?.metrics || {};
   const marketing = summaries?.marketing?.metrics || {};
@@ -282,7 +394,7 @@ export function HubOverview({
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const lastUpdated = dashboard?.generatedAt
-    ? new Date(dashboard.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    ? new Date(dashboard.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : "-";
   const attentionLabel = loadError
     ? "Dashboard update failed"
@@ -328,7 +440,7 @@ export function HubOverview({
       key: "marketing",
       label: "Active campaigns",
       value: summaries?.marketing?.status === "ok" ? countMetric(marketing.activeCampaigns) : "—",
-      detail: summaries?.marketing?.status === "ok" ? `Current activity · ${countMetric(marketing.customers)} customers` : "Awaiting marketing data",
+      detail: summaries?.marketing?.status === "ok" ? `${countMetric(marketing.scheduledPosts)} scheduled · ${countMetric(marketing.publishedPosts)} published` : "Awaiting marketing data",
       icon: Megaphone,
       color: "text-[#ff9a3d]",
       glow: "from-[#FF7A00]/22 to-transparent",
@@ -366,28 +478,28 @@ export function HubOverview({
 
         <section className="v79-apps" aria-labelledby="workspace-apps">
           <div className="v79-section-heading">
-            <div><div className="v79-eyebrow">YOUR CONNECTED TOOLS</div><h2 id="workspace-apps">Your workspace apps</h2><p>Everything you need to move your business forward.</p></div>
+            <div><div className="v79-eyebrow">YOUR CONNECTED TOOLS</div><h2 id="workspace-apps">Your workspace apps</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>
             <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>
           </div>
           <div className="v79-app-grid">
             {visibleAppCards.map((card) => {
               const app = appFor(card.id, card.shortName);
               const summary = summaries?.[card.key];
-              const meta = statusMeta(summary);
-              const metrics = card.metrics(summary?.metrics || {}).slice(0, 2);
+              const meta = statusMeta(dashboard?.apps[card.key]);
+              const metrics = card.metrics(summary?.metrics || {});
               const launchUrl = appLaunchUrl(app, card.fallback);
               const Icon = card.icon;
               return (
                 <a key={card.key} href={launchUrl || undefined} target={launchUrl ? "_blank" : undefined}
                   rel={launchUrl ? "noopener noreferrer" : undefined} aria-disabled={!launchUrl}
                   className="v79-app-card" data-product={card.key}>
-                  <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
+                  <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "Stale / unverified" ? "misconfigured" : meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
                   <div className="v79-card-title"><h3>{card.shortName}</h3><span>{card.category}</span></div>
                   <p className="v79-card-description">{card.description}</p>
                   <dl className="v79-card-metrics">{metrics.map((metric) => <div key={metric.label}><dt>{metric.label}</dt><dd data-long={metric.value.length > 8} title={metric.value}>{summary?.status === "ok" ? metric.value : "—"}</dd></div>)}</dl>
                   <div className="v79-card-source" title={summary?.sourceReportedAt || "Source timestamp unavailable"}>
                     {summary?.sourceReportedAt && Number.isFinite(Date.parse(summary.sourceReportedAt))
-                      ? `Product reported ${new Date(summary.sourceReportedAt).toLocaleDateString()}` : "Product source timestamp unavailable"}
+                      ? `Product reported ${new Date(summary.sourceReportedAt).toLocaleString("en-GB", { timeZone:"America/St_Lucia", day:"2-digit",month:"short",hour:"2-digit", minute:"2-digit", second:"2-digit" })} AST` : "Product source timestamp unavailable"}
                   </div>
                   <div className="v79-card-footer"><span>{launchUrl ? "Ready to open" : app?.accessMessage || "Setup pending"}</span><span className="v79-open">{launchUrl ? "Open app" : "Unavailable"}<ArrowUpRight size={17} /></span></div>
                 </a>
@@ -410,6 +522,13 @@ export function HubOverview({
           })}</div>
         </section>
 
+        <section className="v79-attention" aria-labelledby="workspace-activity">
+          <div className="v79-section-heading"><div><h2 id="workspace-activity">Live activity</h2><p>Verified metric changes observed in this dashboard session.</p></div><span className="v79-count">{activity.filter(item=>visibleKeys.has(item.key)).length}</span></div>
+          <div className="v79-action-list" aria-live="polite">{activity.filter(item=>visibleKeys.has(item.key)).map((item,index)=>
+            <div key={item.at+item.key+item.label+index} className="v79-action" data-product={item.key}><Activity size={20}/><div><h3>{appCards.find(card=>card.key===item.key)?.shortName}: {item.label}</h3><p>{item.before} → {item.after} · {new Date(item.at).toLocaleTimeString("en-GB",{timeZone:"America/St_Lucia",hour:"2-digit",minute:"2-digit",second:"2-digit"})} AST</p></div></div>)}
+            {activity.filter(item=>visibleKeys.has(item.key)).length===0 && <div className="v79-empty"><Activity size={20}/><h3>No metric changes observed yet</h3><p>Changes will appear when connected applications report updated values.</p></div>}
+          </div>
+        </section>
         <div className="v79-bottom-grid">
           <section className="v79-attention" aria-labelledby="workspace-attention">
             <div className="v79-section-heading"><div><h2 id="workspace-attention">Needs your attention</h2><p>A clearer view of what to do next.</p></div><span className="v79-count">{actions.length}</span></div>

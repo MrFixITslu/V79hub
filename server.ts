@@ -1,3 +1,17 @@
+import {createPrivateEstimates} from "./server/private-estimates.mjs";
+import {verifiedReviewTask} from "./server/workforce-specialist-delivery.mjs";
+import {createCrmLeadBridge} from "./server/portal-crm-handoff.mjs";
+import {createConversionProofBridge} from "./server/portal-conversion-proof.mjs";
+import {createPortalLearningBridge} from "./server/portal-learning.mjs";
+import {createPortalAttachmentBridge} from "./server/portal-attachments.mjs";
+import {createCustomerPortal,mountCustomerPortal} from "./server/customer-portal.mjs";
+import { createOperationsCentre, mountOperationsCentre } from "./server/operations-centre.mjs";
+import { createPricingRateBridge, mountPrivatePricing } from "./server/private-pricing-routes.mjs";
+import { createBusinessEventReceiver, createPlatformEventDispatcher, readApprovedProjectReceipt, readProjectProgress } from './server/business-events.mjs';
+import { createProviderSettingsStore, createProviderSettingsHandlers } from "./server/ai-provider-settings.mjs";
+import { managedLaunchTarget } from "./server/managed-launch-origin.mjs";
+import { academySessionAllowed } from "./server/academy-sso-access.mjs";
+import { resolveMarketingScopedOwner } from "./server/marketing-rename-authorization.mjs";
 import { createMarketingRenameHandler } from "./server/marketing-rename-endpoint.mjs";
 import {registerEvidenceGatewayBridge} from './server/evidence-gateway-owner-bridge.mjs';
 import { createPricingRequestStore } from "./server/pricing-request-store.mjs";
@@ -15,6 +29,7 @@ import {verifyGoogleJwt} from "./server/google-login.mjs";
 import { platformOwnerBillingAllowed } from "./server/platform-owner-billing.mjs";
 import { signPlatformRequest, verifyPlatformRequest } from "./server/platform-contract.mjs";
 import { createWebsiteSsoGrants } from "./server/website-sso.mjs";
+import { websiteSsoOrigins } from "./server/website-sso-origins.mjs";
 import { customerHelpRouter } from "./server/customer-help-routes.mjs";
 import { createHelpTicketBridge } from "./server/customer-help-tickets.mjs";
 import { createHelpFeedback } from "./server/customer-help-feedback.mjs";
@@ -32,6 +47,8 @@ import { createWorkActionStore } from "./server/workforce-action-store.mjs";
 import { workforceActionRouters } from "./server/workforce-action-routes.mjs";
 import { createOwnerMfaStepUp } from "./server/owner-mfa-step-up.mjs";
 import { createOwnerStepUpRouter, rotateVerifiedSession } from "./server/owner-step-up.mjs";
+import { HUB_MAX_SESSION_MS, newHubSessionLifetime, validHubSessionLifetime, touchHubSessionLifetime } from "./server/session-lifetime.mjs";
+import { productBindingEnabled, validLineage, productSessionActive } from "./server/product-session-binding.mjs";
 import { createSkillRegistry } from "./server/workforce-skill-registry.mjs";
 import {createExecutiveGovernanceStore,createExecutiveGovernanceRouter} from "./server/executive-governance.mjs";
 import { createPackageStore } from "./server/workforce-skill-packages.mjs";
@@ -40,6 +57,9 @@ import { workforceSkillRouter } from "./server/workforce-skill-routes.mjs";
 import { googleCredentialBroker } from "./server/workforce-google-credentials.mjs";
 import { googleWorkforceClient } from "./server/workforce-google.mjs";
 import { workforceGoogleRouter } from "./server/workforce-google-routes.mjs";
+import {workspaceClient} from "./server/workforce-workspace.mjs";
+import {privateDriveCredentialBroker} from "./server/workforce-workspace-credentials.mjs";
+import {workforceWorkspaceRouter} from "./server/workforce-workspace-routes.mjs";
 import { prepareReviewedHandoff } from "./server/agent-reviewed-handoff.mjs";
 import { prepareSupervisedMarketingDraft } from "./server/agent-supervised-marketing.mjs";
 import { createAgentEvidenceAttestations } from "./server/agent-evidence-attestation.mjs";
@@ -56,8 +76,10 @@ import { activateFfproTenantMapping, ffproProvisioningTarget, ffproTenantLaunchR
 import { activateTiquetTenantMapping, tiquetProvisioningTarget, tiquetTenantLaunchReady, tiquetTenantMapping } from "./server/tiquet-provisioning.mjs";
 import { activateMarketingTenantMapping, marketingProvisioningTarget, marketingTenantLaunchReady, marketingTenantMapping } from "./server/marketing-provisioning.mjs";
 import { createHubStorePersistence } from "./server/runtime-store.mjs";
+import { validateFreshInstall, preserveOrganizationMigrationBackup } from "./server/fresh-install-store.mjs";
 import { createOrganizationNameDeliveryLifecycle } from "./server/organization-name-worker-lifecycle.mjs";
 import { createWebsiteLeadEventReceiver } from "./server/website-lead-events.mjs";
+import { createDashboardInvalidation, DASHBOARD_EVENT_PATH } from "./server/dashboard-invalidation.mjs";
 import { retryTransient } from "./server/transient-retry.mjs";
 import { createOpaqueToken, decryptSecret as decryptTotpSecret, encryptSecret as encryptTotpSecret, generateTotpSecret, opaqueTokenHash, totpProvisioningUri, verifyTotp } from "./server/security-contract.mjs";
 import { addBillingPeriod, normalizeMoney } from "./server/billing-contract.mjs";
@@ -65,6 +87,7 @@ import { manualInvoiceEligibility, manualReceiptDecision, recentManualPaymentMfa
 import { beginTrial, accessDecision } from "./server/subscription-access.mjs";
 import { dispatchDueTrialReminders } from "./server/trial-reminder-dispatch.mjs";
 import { createResendTransactionalSender } from "./server/resend-transactional.mjs";
+import { createStagingRecoverySender } from "./server/staging-recovery-email.mjs";
 import { validateProductEntitlement, PRODUCTS as ENTITLEMENT_PRODUCTS } from "./server/entitlement-validation.mjs";
 import { SERVICE_PATH as SENTINEL_SERVICE_PATH, sentinelServiceRouter } from "./server/sentinel-service-entitlement.mjs";
 import { registerSentinelGrant, revokeSentinelGrant, validateSentinelGrantCollection } from "./server/sentinel-service-grants.mjs";
@@ -90,7 +113,9 @@ app.use((req, res, next) => {
   // Seven-day HSTS probation on this host only; never include unrelated subdomains.
   res.setHeader("Strict-Transport-Security", "max-age=604800");
   // Conservative first CSP: avoids breaking authenticated app launchers.
-  res.setHeader("Content-Security-Policy", "object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src 'self' https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+  // Staging-first diagnostic policy: keep enforced policy until authenticated compatibility is verified.
+  // Enforced after authenticated staging CSP compatibility verification.
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
   next();
@@ -740,11 +765,38 @@ function initialStore(): AppStore {
   };
 }
 
+const knownDemoPasswords = new Set(["password123", "manager123", "viewer123"]);
+const adminPassword = process.env.V79_HUB_ADMIN_PASSWORD || "";
+const vision79OwnerEmail = "vision79slu@gmail.com";
+if (process.env.NODE_ENV === "production" && (adminPassword.length < 16 || knownDemoPasswords.has(adminPassword))) {
+  throw new Error("Set V79_HUB_ADMIN_PASSWORD to a unique password of at least 16 characters before production startup.");
+}
+if (process.env.NODE_ENV === "production" && normalizeEmail(process.env.V79_HUB_ADMIN_EMAIL) !== vision79OwnerEmail) {
+  throw new Error("V79_HUB_ADMIN_EMAIL must remain vision79slu@gmail.com for platform administration.");
+}
+
 const storePersistence = createHubStorePersistence({
   backend: process.env.V79_HUB_STORE_BACKEND || "json",
   storeFile: STORE_FILE,
   databaseUrl: process.env.DATABASE_URL || "",
 } as any);
+
+if (process.argv.includes("--bootstrap-empty-postgres-store")) {
+  const expectedDatabase = process.env.V79_HUB_BOOTSTRAP_EXPECTED_DATABASE || "";
+  try {
+    validateFreshInstall({
+      backend: storePersistence.mode,
+      expectedDatabase,
+      env: process.env,
+      identityFiles: [STORE_FILE, SESSION_FILE, path.join(DATA_DIR, "pos-identity.json"), path.join(DATA_DIR, "v79_store_pre_organizations.json")],
+    });
+    const result = await storePersistence.bootstrapEmpty(expectedDatabase, initialStore);
+    console.log("Fresh Hub store initialized at revision " + result.revision + ". Normal startup and MFA enrollment are separate.");
+  } finally {
+    await storePersistence.close();
+  }
+  process.exit(0);
+}
 
 let store = await storePersistence.load(normalizeLoadedStore, initialStore) as AppStore;
 
@@ -775,7 +827,6 @@ function cloneStore() {
   return structuredClone(store) as AppStore;
 }
 
-const knownDemoPasswords = new Set(["password123", "manager123", "viewer123"]);
 function hashPassword(password: string) {
   const salt = crypto.randomBytes(16).toString("hex");
   return `scrypt:${salt}:${crypto.scryptSync(password, salt, 64).toString("hex")}`;
@@ -786,14 +837,6 @@ function checkPassword(password: string, stored: string) {
   if (!salt || !/^[a-f0-9]{128}$/.test(digest || "")) return false;
   const actual = crypto.scryptSync(password, salt, 64);
   return crypto.timingSafeEqual(actual, Buffer.from(digest, "hex"));
-}
-const adminPassword = process.env.V79_HUB_ADMIN_PASSWORD || "";
-const vision79OwnerEmail = "vision79slu@gmail.com";
-if (process.env.NODE_ENV === "production" && (adminPassword.length < 16 || knownDemoPasswords.has(adminPassword))) {
-  throw new Error("Set V79_HUB_ADMIN_PASSWORD to a unique password of at least 16 characters before production startup.");
-}
-if (process.env.NODE_ENV === "production" && normalizeEmail(process.env.V79_HUB_ADMIN_EMAIL) !== vision79OwnerEmail) {
-  throw new Error("V79_HUB_ADMIN_EMAIL must remain vision79slu@gmail.com for platform administration.");
 }
 let usersChanged = false;
 for (const user of store.users) {
@@ -830,6 +873,9 @@ type HubSession = {
   organizationId: string;
   username: string;
   role: string;
+  createdAt: number;
+  lastActivityAt: number;
+  absoluteExpiresAt: number;
   expiresAt: number;
   // True only after this specific session completes a Hub MFA challenge.
   mfaVerified: boolean;
@@ -855,16 +901,17 @@ function loadPersistedSessions() {
         typeof row.organizationId !== "string" ||
         typeof row.username !== "string" ||
         typeof row.role !== "string" ||
-        !Number.isFinite(row.expiresAt) ||
-        row.expiresAt <= Date.now()
+        !validHubSessionLifetime(row)
       ) continue;
       loaded.set(row.tokenHash, {
         userId: row.userId,
         organizationId: row.organizationId,
         username: row.username,
         role: row.role,
+        createdAt: row.createdAt,
+        lastActivityAt: row.lastActivityAt,
+        absoluteExpiresAt: row.absoluteExpiresAt,
         expiresAt: row.expiresAt,
-        // Old persisted sessions remain valid for ordinary Hub use but cannot approve plans.
         mfaVerified: row.mfaVerified === true,
         mfaVerifiedAt: row.mfaVerified === true && Number.isFinite(row.mfaVerifiedAt)
           ? row.mfaVerifiedAt : undefined,
@@ -956,7 +1003,7 @@ function sessionFromToken(token: string) {
   if (!token) return null;
   const key = sessionKey(token);
   const session = sessions.get(key);
-  if (!session || session.expiresAt < Date.now()) {
+  if (!session || !validHubSessionLifetime(session)) {
     if (session) deleteSessionKey(key);
     return null;
   }
@@ -1005,10 +1052,7 @@ if (process.env.V79_REQUIRE_ADMIN_MFA === "1") {
 
 if (organizationMigration?.changed) {
   const backupPath = path.join(DATA_DIR, "v79_store_pre_organizations.json");
-  if (!fs.existsSync(backupPath)) {
-    fs.copyFileSync(STORE_FILE, backupPath, fs.constants.COPYFILE_EXCL);
-    fs.chmodSync(backupPath, 0o600);
-  }
+  preserveOrganizationMigrationBackup({ mode: storePersistence.mode, sourceFile: STORE_FILE, backupPath, state: storePersistence.envelope() });
   store.organizations = organizationMigration.organizations;
   store.memberships = organizationMigration.memberships;
   await saveStore(store);
@@ -1054,14 +1098,13 @@ if (!fs.existsSync(posKeyPath)) {
 const posPrivateKey = crypto.createPrivateKey(fs.readFileSync(posKeyPath));
 const posPublicKey = crypto.createPublicKey(posPrivateKey);
 const posKeyId = crypto.createHash("sha256").update(posPublicKey.export({ format: "der", type: "spki" })).digest("hex").slice(0, 20);
-type LaunchProduct = "pos" | "ffpro" | "tiquet" | "marketing";
-// OFF by default: only isolated coordinated Hub/Tiquet session-binding candidates use this.
-const tiquetSessionBinding = process.env.V79_HUB_TIQUET_SESSION_BINDING === "1";
+type LaunchProduct = "pos" | "ffpro" | "tiquet" | "marketing" | "academy";
+const academySsoEnabled = process.env.V79_HUB_ACADEMY_SSO_ENABLED === "1";
 const launchTickets = new Map<string, { userId: string; tenantId: string; product: LaunchProduct; expiresAt: number; hubSessionId?: string }>();
 function pruneAuthState(now = Date.now()) {
   let sessionsChanged = false;
   for (const [key, session] of sessions) {
-    if (session.expiresAt > now) continue;
+    if (validHubSessionLifetime(session, now)) continue;
     sessions.delete(key);
     sessionsChanged = true;
   }
@@ -1129,10 +1172,10 @@ function marketingTeamRole(role: string | undefined) {
   return role && role in marketingTeamRoleMap ? role as keyof typeof marketingTeamRoleMap : null;
 }
 
-function posJwt(userId: string, tenantId: string) {
+function posJwt(userId: string, tenantId: string, hubSessionId?: string) {
   const now = Math.floor(Date.now() / 1000);
   const header = Buffer.from(JSON.stringify({ alg: "EdDSA", typ: "JWT", kid: posKeyId })).toString("base64url");
-  const claims = Buffer.from(JSON.stringify({ iss: new URL(process.env.APP_URL || "https://hub.v79sl.com").origin, aud: "v79-commerce", sub: userId, tenant_id: tenantId, iat: now, nbf: now, exp: now + 300 })).toString("base64url");
+  const claims = Buffer.from(JSON.stringify({ iss: new URL(process.env.APP_URL || "https://hub.v79sl.com").origin, aud: "v79-commerce", sub: userId, tenant_id: tenantId, ...(hubSessionId ? {hub_session_id:hubSessionId} : {}), iat: now, nbf: now, exp: now + 300 })).toString("base64url");
   const input = `${header}.${claims}`;
   return `${input}.${crypto.sign(null, Buffer.from(input), posPrivateKey).toString("base64url")}`;
 }
@@ -1476,7 +1519,7 @@ async function fetchMarketingPlatform(pathname: string, body: string) {
         "content-type": "application/json",
         "x-v79-service-id": "v79-hub",
         "x-v79-timestamp": timestamp,
-        "x-v79-signature": signPlatformRequest({ method: "POST", pathname, timestamp, body, secret: posSecret }),
+        "x-v79-signature": signPlatformRequest({ method: "POST", pathname, timestamp, body, secret: process.env.V79_MARKETING_PROVISION_SECRET || posSecret }),
       },
       body,
       signal: AbortSignal.timeout(3000),
@@ -1657,6 +1700,26 @@ app.use(SENTINEL_SERVICE_PATH, sentinelServiceRouter({
     tiquetTenantLaunchReady(state, organizationId, ownerOrganizationId),
 }));
 
+function currentProductEntitlement(product:string, organizationId:string, scopedUserId:string) {
+  const readyByProduct = {
+    pos: posTenantLaunchReady, ffpro: ffproTenantLaunchReady,
+    tiquet: tiquetTenantLaunchReady, marketing: marketingTenantLaunchReady,
+  };
+  const roleEligible = (selected: string, role: string) => role === "owner" || Boolean(
+    selected === "pos" ? posTeamRole(role) :
+    selected === "ffpro" ? ffproTeamRole(role) :
+    selected === "tiquet" ? tiquetTeamRole(role) : marketingTeamRole(role)
+  );
+  return validateProductEntitlement(store, {
+    product, organizationId, scopedUserId, ownerOrganizationId: posIdentity.organizationId,
+    resolveScopedUserId: posUserId,
+    memberCanAccessApp: membershipCanAccessApp,
+    roleEligible,
+    tenantReady: (selected: string, org: string, owner: string) =>
+      readyByProduct[selected as keyof typeof readyByProduct](store, org, owner),
+  });
+}
+
 app.post("/api/platform/entitlement/check", (req, res) => {
   const pathname = "/api/platform/entitlement/check";
   const source = req.get("x-v79-service-id") || "";
@@ -1680,61 +1743,76 @@ app.post("/api/platform/entitlement/check", (req, res) => {
     return res.status(400).json({ error: "Invalid entitlement identity" });
   }
 
-  const readyByProduct = {
-    pos: posTenantLaunchReady, ffpro: ffproTenantLaunchReady,
-    tiquet: tiquetTenantLaunchReady, marketing: marketingTenantLaunchReady,
-  };
-  const roleEligible = (selected: string, role: string) => role === "owner" || Boolean(
-    selected === "pos" ? posTeamRole(role) :
-    selected === "ffpro" ? ffproTeamRole(role) :
-    selected === "tiquet" ? tiquetTeamRole(role) : marketingTeamRole(role)
-  );
-  const result = validateProductEntitlement(store, {
-    product, organizationId, scopedUserId, ownerOrganizationId: posIdentity.organizationId,
-    resolveScopedUserId: posUserId,
-    memberCanAccessApp: membershipCanAccessApp,
-    roleEligible,
-    tenantReady: (selected: string, org: string, owner: string) =>
-      readyByProduct[selected as keyof typeof readyByProduct](store, org, owner),
-  });
+  const result = currentProductEntitlement(product,organizationId,scopedUserId);
   res.setHeader("Cache-Control", "no-store");
   res.json(result);
 });
 
-// Product-only HMAC endpoint. Session IDs are non-bearer SHA-256 references,
-// never browser cookies, and do not authorize a request without the shared secret.
-// OFF by default, fail closed during an isolated Tiquet-bound logout rehearsal.
+// Product-authenticated status checks never renew the Hub session.
 app.post("/api/platform/session/status", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (!tiquetSessionBinding) return res.status(404).json({ active: false });
-  const pathname = "/api/platform/session/status";
-  const body = (req as any).rawBody?.toString("utf8") || "";
-  const secret = process.env.V79_TIQUET_LAUNCH_SECRET || "";
-  if (req.get("x-v79-service-id") !== "v79-tiquet" ||
-      !verifyPlatformRequest({ method: "POST", pathname, body,
-        timestamp: req.get("x-v79-timestamp") || "",
-        signature: req.get("x-v79-signature") || "", secret })) {
-    return res.status(401).json({ active: false });
-  }
-  const { product, hubSessionId, organizationId, scopedUserId } = req.body || {};
-  if (product !== "tiquet" || typeof hubSessionId !== "string" || !/^[a-f0-9]{64}$/.test(hubSessionId) ||
-      typeof organizationId !== "string" || organizationId.length < 5 || organizationId.length > 180 ||
-      typeof scopedUserId !== "string" || scopedUserId.length < 5 || scopedUserId.length > 180) {
-    return res.status(400).json({ active: false });
-  }
-  const session = sessions.get(hubSessionId);
-  const activeUser = session ? store.users.find(user => user.id === session.userId) : null;
-  const membership = activeUser && session ? activeMembership(store, activeUser.id, session.organizationId) : null;
-  const organization = store.organizations.find(org => org.id === organizationId && org.status === "active");
-  const active = Boolean(session && activeUser && organization && session.expiresAt > Date.now() &&
-    session.organizationId === organizationId && membership &&
-    (membership.role === "owner" || tiquetTeamRole(membership.role)) &&
-    membershipCanAccessApp(membership, "app-tiquet") &&
-    organizationCanAccessApp(store, organizationId, "app-tiquet", posIdentity.organizationId) &&
-    posUserId(session.userId, session.organizationId) === scopedUserId);
-  return res.json({ active });
+  const source = req.get("x-v79-service-id") || "";
+  const managed = managedProduct(source);
+  const expectedProduct = source === "v79-pos" ? "pos" : managed;
+  if (!expectedProduct || !productBindingEnabled(expectedProduct)) return res.status(404).json({active:false});
+  const secret = expectedProduct === "pos" ? posServiceSecret : managed ? process.env[managedLaunch[managed].secretEnv] || "" : "";
+  const raw = (req as any).rawBody;
+  if (secret.length<32 || !Buffer.isBuffer(raw) || !verifyPlatformRequest({
+    method:"POST",pathname:"/api/platform/session/status",body:raw.toString("utf8"),
+    timestamp:req.get("x-v79-timestamp")||"",signature:req.get("x-v79-signature")||"",secret,
+  })) return res.status(401).json({active:false});
+  const {product,hubSessionId,organizationId,scopedUserId}=req.body||{};
+  if(product!==expectedProduct || !validLineage(hubSessionId) ||
+     typeof organizationId!=="string" || organizationId.length<5 || organizationId.length>180 ||
+     typeof scopedUserId!=="string" || scopedUserId.length<5 || scopedUserId.length>180) return res.status(400).json({active:false});
+  const active=productSessionActive(sessions.get(hubSessionId),{
+    organizationId,scopedUserId,resolveScopedUserId:posUserId,
+    entitled:()=>currentProductEntitlement(expectedProduct,organizationId,scopedUserId).allowed &&
+      (organizationId!==posIdentity.organizationId || sessions.get(hubSessionId)?.userId===posIdentity.ownerUserId),
+  });
+  return res.json({active});
 });
 
+function academyAllowed(session: HubSession | undefined) {
+  return academySsoEnabled && validHubSessionLifetime(session) && academySessionAllowed(store,session,{
+    ownerOrganizationId:posIdentity.organizationId,ownerUserId:posIdentity.ownerUserId,
+    memberCanAccessApp:membershipCanAccessApp,
+  });
+}
+function verifyAcademyService(req: Request, pathname: string) {
+  const secret=process.env.V79_ACADEMY_LAUNCH_SECRET || "";
+  return academySsoEnabled && secret.length>=32 && req.get("x-v79-service-id")==="v79-academy" &&
+    verifyPlatformRequest({method:"POST",pathname,body:(req as any).rawBody?.toString("utf8")||"",
+      timestamp:req.get("x-v79-timestamp")||"",signature:req.get("x-v79-signature")||"",secret});
+}
+app.post("/api/platform/academy/session/consume",(req,res)=>{
+  res.setHeader("Cache-Control","no-store");
+  if(!verifyAcademyService(req,"/api/platform/academy/session/consume")) return res.status(401).json({error:"Invalid service credentials"});
+  const ticket=req.body?.ticket;
+  if(typeof ticket!=="string" || !/^[A-Za-z0-9_-]{32,180}$/.test(ticket)) return res.status(400).json({error:"Invalid ticket"});
+  const hash=crypto.createHash("sha256").update(ticket).digest("hex");
+  const entry=launchTickets.get(hash);
+  if(!entry || entry.product!=="academy" || entry.expiresAt<=Date.now() || !entry.hubSessionId) return res.status(401).json({error:"Ticket unavailable"});
+  launchTickets.delete(hash);
+  const session=sessions.get(entry.hubSessionId);
+  if(!session || session.userId!==entry.userId || session.organizationId!==entry.tenantId || !academyAllowed(session)) return res.status(403).json({error:"Academy access unavailable"});
+  const user=store.users.find(u=>u.id===entry.userId);
+  const email=validEmail(user?.email);
+  if(!user || !email) return res.status(409).json({error:"Learner identity unavailable"});
+  return res.json({product:"academy",allowed:true,hubSessionId:entry.hubSessionId,
+    organizationId:entry.tenantId,scopedUserId:posUserId(entry.userId,entry.tenantId),
+    email,name:user.fullName||email});
+});
+app.post("/api/platform/academy/session/status",(req,res)=>{
+  res.setHeader("Cache-Control","no-store");
+  if(!verifyAcademyService(req,"/api/platform/academy/session/status")) return res.status(401).json({active:false});
+  const {hubSessionId,organizationId,scopedUserId}=req.body||{};
+  if(typeof hubSessionId!=="string" || !/^[a-f0-9]{64}$/.test(hubSessionId) ||
+     typeof organizationId!=="string" || typeof scopedUserId!=="string") return res.status(400).json({active:false});
+  const session=sessions.get(hubSessionId);
+  return res.json({active:Boolean(session && session.organizationId===organizationId &&
+    posUserId(session.userId,session.organizationId)===scopedUserId && academyAllowed(session))});
+});
 app.post("/api/platform/session/consume", (req, res) => {
   const body = (req as any).rawBody?.toString("utf8") || "";
   const source = req.get("x-v79-service-id") || "";
@@ -1777,10 +1855,6 @@ app.post("/api/platform/session/consume", (req, res) => {
     entry &&
     entry.product === "tiquet" &&
     entry.expiresAt >= Date.now() &&
-    (!tiquetSessionBinding || Boolean(entry.hubSessionId &&
-      sessions.get(entry.hubSessionId)?.userId === entry.userId &&
-      sessions.get(entry.hubSessionId)?.organizationId === entry.tenantId &&
-      (sessions.get(entry.hubSessionId)?.expiresAt || 0) > Date.now())) &&
     (tiquetTicketMembership?.role === "owner" || tiquetTeamRole(tiquetTicketMembership?.role)) &&
     membershipCanAccessApp(tiquetTicketMembership, "app-tiquet") &&
     organizationCanAccessApp(store, entry.tenantId, "app-tiquet", posIdentity.organizationId) &&
@@ -1808,9 +1882,18 @@ app.post("/api/platform/session/consume", (req, res) => {
           ? validMarketingTicket
           : Boolean(entry && validLegacyLaunch(store, entry, product, posIdentity.organizationId, posIdentity.ownerUserId));
   if (!entry || !validTicket) return res.status(401).json({ error: "Ticket expired or revoked" });
+  if (productBindingEnabled(product)) {
+    const lineage=entry.hubSessionId;
+    const bound=lineage && validLineage(lineage) ? sessions.get(lineage) : undefined;
+    if (!bound || bound.userId!==entry.userId || !productSessionActive(bound,{
+      organizationId:entry.tenantId,scopedUserId:posUserId(entry.userId,entry.tenantId),resolveScopedUserId:posUserId,
+      entitled:()=>currentProductEntitlement(product,entry.tenantId,posUserId(entry.userId,entry.tenantId)).allowed &&
+        (entry.tenantId!==posIdentity.organizationId || entry.userId===posIdentity.ownerUserId),
+    })) return res.status(401).json({error:"Hub session expired or revoked"});
+  }
   launchTickets.delete(ticketHash);
   res.setHeader("Cache-Control", "no-store");
-  if (product === "pos") return res.json({ token: posJwt(posUserId(entry.userId, entry.tenantId), entry.tenantId), tenantId: entry.tenantId });
+  if (product === "pos") return res.json({ token: posJwt(posUserId(entry.userId, entry.tenantId), entry.tenantId, productBindingEnabled(product)?entry.hubSessionId:undefined), tenantId: entry.tenantId });
 
   const user = store.users.find(u => u.id === entry.userId);
   const organization = store.organizations.find(org => org.id === entry.tenantId);
@@ -1834,7 +1917,7 @@ app.post("/api/platform/session/consume", (req, res) => {
     organization: { id: organization.id, name: organization.name, slug: organization.slug },
     role: consumedRole, plan: "beta", accessMode: "beta",
     entitlement: { product, enabled: true, access: consumedRole === "owner" ? "owner" : "team" },
-    ...(tiquetSessionBinding && product === "tiquet" && entry.hubSessionId ? { hubSessionId: entry.hubSessionId } : {}),
+    ...(productBindingEnabled(product) && entry.hubSessionId ? { hubSessionId: entry.hubSessionId } : {}),
     assignedProducts: enabledAppIds(store, entry.tenantId, posIdentity.organizationId)
       .map((appId: string) => ({ "app-ffpro": "ffpro", "app-tiquet": "tiquet", "app-marketing": "marketing" } as Record<string,string>)[appId])
       .filter(Boolean),
@@ -1851,13 +1934,26 @@ server.on("upgrade", (request, socket, head) => {
 });
 
 // Broadcast helper for real-time WebSocket clients
-function broadcast(organizationId: string, data: any, sender?: WebSocket) {
+function broadcast(organizationId: string, data: any, sender?: WebSocket, dashboardProduct?: string) {
   wss.clients.forEach((client) => {
     const session = sessionFromToken((client as any).sessionToken || "");
     if (!session) { client.close(1008, "Session expired"); return; }
     if (client.readyState !== WebSocket.OPEN || client === sender ||
         session.organizationId !== organizationId ||
         (data.type === "USERS_UPDATED" && !hasHubPermission(session.userId, organizationId, "team"))) return;
+    // Do not reveal even the existence or timing of business updates to a
+    // member whose dashboard cannot read the corresponding product.
+    if (data.type === "DASHBOARD_INVALIDATED") {
+      const membership = activeMembership(store, session.userId, organizationId);
+      if (!dashboardProduct || !membership) return;
+      if (dashboardProduct === "website") {
+        if (!isPlatformOperatorIdentity(session.userId, organizationId)) return;
+      } else {
+        const appId = dashboardProductAppIds[dashboardProduct as DashboardProduct];
+        if (!appId || !organizationCanAccessApp(store, organizationId, appId, posIdentity.organizationId)) return;
+        if (membership.role !== "owner" && (dashboardProduct !== "academy" || !membershipCanAccessApp(membership, appId))) return;
+      }
+    }
     const payload = data.type === "USERS_UPDATED"
       ? { ...data, payload: store.users.map(user => sanitizeUserForOrganization(user, organizationId)).filter(Boolean) }
       : data.type === "ECOSYSTEM_APPS_UPDATED"
@@ -1880,8 +1976,8 @@ function requireAuth(req: Request, res: Response, next: () => void) {
     const origin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : `${req.protocol}://${req.get("host")}`;
     if (req.get("origin") !== origin) return res.status(403).json({ error: "Invalid request origin" });
   }
-  // Extend session expiration on activity
-  session.expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+  // Only the explicit same-origin activity endpoint renews the idle deadline.
+  // Background API reads, WebSockets and SSO status checks do not extend sessions.
   (req as any).user = session;
   next();
 }
@@ -1920,7 +2016,32 @@ const websiteLeadEvents = createWebsiteLeadEventReceiver({
     store.organizations.some(org => org.id === id),
   beginWrite: () => sentinelWriteFence.beginStoreSave({ sentinel: false }),
 });
-app.post("/api/platform/events", websiteLeadEvents.receive);
+const businessEvents = createBusinessEventReceiver({
+  dataDir: DATA_DIR,
+  organizationAllowed: (product: string, organizationId: string) => {
+    const appIds: Record<string, string> = {tiquet: "app-tiquet", ffpro: "app-ffpro"};
+    return Boolean(appIds[product] && store.organizations.some(org => org.id === organizationId) &&
+      organizationCanAccessApp(store, organizationId, appIds[product], posIdentity.organizationId));
+  },
+  notify: (product: string, organizationId: string) => {
+    dashboardReads.delete(JSON.stringify([organizationId, product]));
+    broadcast(organizationId, {type: "DASHBOARD_INVALIDATED", product}, undefined, product);
+  },
+  beginWrite: () => sentinelWriteFence.beginStoreSave({sentinel: false}),
+});
+app.post("/api/platform/events", createPlatformEventDispatcher(websiteLeadEvents.receive, businessEvents.receive));
+app.post(DASHBOARD_EVENT_PATH, createDashboardInvalidation({
+  authorize: (product: string, organizationId: string) => {
+    if (!store.organizations.some(org => org.id === organizationId)) return false;
+    if (product === "website" || product === "academy") return organizationId === posIdentity.organizationId;
+    const appIds: Record<string, string> = { tiquet: "app-tiquet", marketing: "app-marketing", ffpro: "app-ffpro", pos: "app-v79pos" };
+    return Boolean(appIds[product] && organizationCanAccessApp(store, organizationId, appIds[product], posIdentity.organizationId));
+  },
+  notify: (organizationId: string, product: string) => {
+    dashboardReads.delete(JSON.stringify([organizationId, product]));
+    broadcast(organizationId, { type: "DASHBOARD_INVALIDATED", product }, undefined, product);
+  },
+}));
 app.get("/api/admin/website-lead-events/:eventId", requireAuth,
   requirePlatformOperator, websiteLeadEvents.receipt);
 
@@ -1995,7 +2116,7 @@ function sanitizeUserForOrganization(u: StoredUser, organizationId: string) {
 
 const customerAssignableAppIds = ["app-v79pos", "app-ffpro", "app-tiquet", "app-marketing", "app-academy"];
 const tenantMappedAppIds = new Set(["app-v79pos", "app-ffpro", "app-tiquet", "app-marketing"]);
-const teamAssignableAppIds = new Set(["app-v79pos", "app-ffpro", "app-tiquet", "app-marketing"]);
+const teamAssignableAppIds = new Set(["app-v79pos", "app-ffpro", "app-tiquet", "app-marketing", ...(academySsoEnabled ? ["app-academy"] : [])]);
 
 function normalizeTeamAppIds(value: unknown, organizationId: string) {
   if (!Array.isArray(value)) return [];
@@ -2144,7 +2265,7 @@ function createHubSession(userId: string, organizationId: string, { mfaVerified 
     organizationId,
     username: user.username,
     role: sessionRole(membership)!,
-    expiresAt: Date.now() + 12 * 60 * 60 * 1000,
+    ...newHubSessionLifetime(),
     mfaVerified,
     mfaVerifiedAt: mfaVerified ? Date.now() : undefined,
   });
@@ -2206,7 +2327,7 @@ async function completeInvitationAcceptance(
   const user = store.users.find(item => item.id === transition.userId)!;
   const sessionToken = createHubSession(user.id, transition.organizationId);
   const organization = store.organizations.find(org => org.id === transition.organizationId)!;
-  res.setHeader("Set-Cookie", sessionCookie(sessionToken, 12 * 60 * 60));
+  res.setHeader("Set-Cookie", sessionCookie(sessionToken, HUB_MAX_SESSION_MS / 1000));
   res.setHeader("Cache-Control", "no-store");
   return res.status(201).json({
     user: { ...sanitizeUserForOrganization(user, transition.organizationId), platformOperator: false, ownerAgent: false },
@@ -2255,7 +2376,7 @@ async function completeTeamInvitationAcceptance(
   const user = store.users.find(item => item.id === transition.userId)!;
   const sessionToken = createHubSession(user.id, transition.organizationId);
   const organization = store.organizations.find(org => org.id === transition.organizationId)!;
-  res.setHeader("Set-Cookie", sessionCookie(sessionToken, 12 * 60 * 60));
+  res.setHeader("Set-Cookie", sessionCookie(sessionToken, HUB_MAX_SESSION_MS / 1000));
   res.setHeader("Cache-Control", "no-store");
   return res.status(201).json({
     user: { ...sanitizeUserForOrganization(user, transition.organizationId), platformOperator: false, ownerAgent: false },
@@ -2288,7 +2409,7 @@ async function completeHubLogin(foundUser: StoredUser, organizationId: string, r
   const token = createHubSession(foundUser.id, organizationId, { mfaVerified });
   foundUser.lastLogin = new Date().toISOString();
   await saveStore(store);
-  res.setHeader("Set-Cookie", sessionCookie(token, 12 * 60 * 60));
+  res.setHeader("Set-Cookie", sessionCookie(token, HUB_MAX_SESSION_MS / 1000));
   res.setHeader("Cache-Control", "no-store");
   const membership = activeMembership(store, foundUser.id, organizationId);
   const ownerAgent = hasOwnerAssistantAccess({ user: foundUser, membership, organizationId, ownerOrganizationId: posIdentity.organizationId, ownerUserId: posIdentity.ownerUserId, ownerEmail: process.env.V79_HUB_ADMIN_EMAIL });
@@ -2301,7 +2422,14 @@ async function completeHubLogin(foundUser: StoredUser, organizationId: string, r
 async function startLoginMfa(foundUser: StoredUser, organizationId: string, res: Response, googleSubToLink?: string) {
   const platformOperator = isPlatformOperatorIdentity(foundUser.id, organizationId);
   const adminMfaRequired = platformOperator && process.env.V79_REQUIRE_ADMIN_MFA === "1";
-  if (!adminMfaRequired && !foundUser.mfaEnabled) return null;
+  // Product launches already require verified sessions. Enrol entitled customers
+  // at login instead of creating a password-only session that cannot launch apps.
+  const productMfaRequired = (["pos", "ffpro", "tiquet", "marketing"] as const).some(product =>
+    productBindingEnabled(product) &&
+    organizationCanAccessApp(store, organizationId, ENTITLEMENT_PRODUCTS[product], posIdentity.organizationId) &&
+    membershipCanAccessApp(activeMembership(store, foundUser.id, organizationId), ENTITLEMENT_PRODUCTS[product])
+  ) || organizationCanAccessApp(store, organizationId, "app-academy", posIdentity.organizationId);
+  if (!adminMfaRequired && !productMfaRequired && !foundUser.mfaEnabled) return null;
   if (hubSecurityKey.length < 32) {
     return res.status(503).json({ error: "Hub MFA encryption is not configured. Contact V79 Digital." });
   }
@@ -2661,7 +2789,11 @@ if (resendApiKey && hubEmailFrom) {
     console.warn("[Hub Email] Transactional email configuration is invalid; delivery disabled.");
   }
 }
-const recoveryEmailEnabled = transactionalEmail !== null;
+let stagingRecoveryEmail:ReturnType<typeof createStagingRecoverySender>=null;
+try{
+ stagingRecoveryEmail=createStagingRecoverySender({env:process.env,ownerEmail:vision79OwnerEmail});
+}catch{console.warn("[Hub Recovery] Isolated staging email configuration invalid; disabled.");}
+const recoveryEmailEnabled = transactionalEmail !== null||stagingRecoveryEmail!==null;
 
 // Off by default. Single nominated leader only; stale sending claims require manual review.
 const trialReminderLeader = process.env.V79_TRIAL_REMINDERS_ENABLED === "1" &&
@@ -2673,7 +2805,7 @@ async function dispatchTrialReminderEmail(reminder: {
   return transactionalEmail ? transactionalEmail.sendTrialReminder(reminder) : false;
 }
 async function dispatchTrialReminders() {
-  if (!trialReminderLeader || !recoveryEmailEnabled || reminderBusy) return;
+  if (!trialReminderLeader || !transactionalEmail || reminderBusy) return;
   reminderBusy=true;
   try {
     await dispatchDueTrialReminders({
@@ -2687,7 +2819,7 @@ async function dispatchTrialReminders() {
 }
 
 async function deliverPasswordReset(email: string, resetUrl: string) {
-  return transactionalEmail ? transactionalEmail.sendPasswordReset(email,resetUrl) : false;
+  return stagingRecoveryEmail ? stagingRecoveryEmail.sendPasswordReset(email,resetUrl) : transactionalEmail ? transactionalEmail.sendPasswordReset(email,resetUrl) : false;
 }
 
 app.get("/api/auth/recovery-status", (_req, res) => {
@@ -2702,7 +2834,7 @@ app.post("/api/auth/password-reset/request", async (req, res) => {
   const attempts = recoveryAttempts.get(key);
   if (attempts && attempts.count >= 5 && attempts.until > Date.now()) return res.status(202).json(generic);
   recoveryAttempts.set(key, { count: (attempts?.until && attempts.until > Date.now() ? attempts.count : 0) + 1, until: Date.now() + 30 * 60_000 });
-  if (!email || !recoveryEmailEnabled) return res.status(202).json(generic);
+  if (!email || !recoveryEmailEnabled || (stagingRecoveryEmail && email!==vision79OwnerEmail)) return res.status(202).json(generic);
 
   const user = store.users.find(item => normalizeEmail(item.email) === email || item.username.toLowerCase() === email);
   if (!user) return res.status(202).json(generic);
@@ -2764,6 +2896,29 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
   res.json({ user: { ...sanitizeUserForOrganization(user, session.organizationId), platformOperator: isPlatformOperatorIdentity(user.id, session.organizationId), ownerAgent }, organization: store.organizations.find(org => org.id === session.organizationId) });
 });
 
+app.get("/api/auth/session-status", requireAuth, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const session = (req as any).user as HubSession;
+  res.json({ remainingMs: Math.max(0, session.expiresAt - Date.now()) });
+});
+
+app.post("/api/auth/activity", requireAuth, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.headers.authorization || !sameOriginMutation(req)) return res.status(403).json({error:"Same-origin browser activity required"});
+  const session = (req as any).user as HubSession;
+  const now = Date.now();
+  const next = touchHubSessionLifetime(session, now);
+  if (!next) return res.status(401).json({error:"Session expired"});
+  // Bound disk writes without counting passive reads as activity.
+  if (now - session.lastActivityAt >= 30_000) {
+    const prior = {lastActivityAt:session.lastActivityAt,expiresAt:session.expiresAt};
+    Object.assign(session,next);
+    try { persistSessions(); }
+    catch { Object.assign(session,prior); return res.status(503).json({error:"Session activity could not be saved"}); }
+  }
+  return res.json({remainingMs:Math.max(0,session.expiresAt-Date.now())});
+});
+
 app.post("/api/auth/logout", requireAuth, (req, res) => {
   const authHeader = req.headers.authorization;
   deleteSessionToken(authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : cookieToken(req.headers.cookie));
@@ -2814,7 +2969,7 @@ app.get("/api/billing/summary", requireAuth, requirePermission("billing"), (req,
     },
     renewalDate: plan.renewalDate || null,
     billingManagedBy: "V79 Digital",
-    supportEmail: normalizeEmail(process.env.V79_HUB_RECOVERY_EMAIL) || vision79OwnerEmail,
+    supportEmail: normalizeEmail(process.env.V79_HUB_BILLING_EMAIL) || "billing@v79sl.com",
     selfServicePaymentsEnabled: provider.ready && provider.environment === "live" && provider.currency === "XCD" && ["monthly", "annual"].includes(plan.billingCycle) && Number(plan.priceXcd) > 0,
     sandboxTestPaymentsEnabled: provider.ready && provider.environment === "sandbox",
     paymentProvider: provider,
@@ -3251,6 +3406,8 @@ app.post("/api/billing/internal/status", (req, res) => {
     order: {
       id: order.id,
       sourceApp: order.sourceApp,
+      organizationId: order.organizationId || null,
+      provider: order.provider,
       kind: order.kind,
       externalReference: order.externalReference || null,
       subjectReference: order.subjectReference || null,
@@ -3524,7 +3681,7 @@ app.use("/api/security/mfa/step-up", requireAuth, createOwnerStepUpRouter({
   rotate: async (req:Request,res:Response,owner:any,oldKey:string,at:number)=>{
     const old=sessions.get(oldKey);if(!old||old!==(req as any).user||!ownerApprovalContext(req)||old.userId!==owner.userId||old.expiresAt<=at)throw Error("Session changed");
     const next=rotateVerifiedSession({sessions,oldKey,oldSession:old,userId:owner.userId,at,persist:persistSessions,makeToken:()=>"v79_tok_"+crypto.randomBytes(24).toString("hex"),hashToken:sessionKey});
-    res.setHeader("Set-Cookie",sessionCookie(next.token,Math.max(0,Math.floor((next.expiresAt-at)/1000))));
+    res.setHeader("Set-Cookie",sessionCookie(next.token,Math.max(0,Math.floor((old.absoluteExpiresAt-at)/1000))));
   },
 }));
 
@@ -3617,9 +3774,10 @@ app.post("/api/security/mfa/disable", requireAuth, async (req, res) => {
  * Endpoint remains unavailable until deliberately enabled on BOTH applications.
  */
 const websiteSsoGrants = createWebsiteSsoGrants();
-const websiteSsoReady = () => process.env.V79_HUB_WEBSITE_SSO_ENABLED === "1" &&
+const websiteSsoOrigin = websiteSsoOrigins(process.env.V79_WEBSITE_SSO_PROFILE ?? "production");
+const websiteSsoReady = () => Boolean(websiteSsoOrigin) && process.env.V79_HUB_WEBSITE_SSO_ENABLED === "1" &&
   String(process.env.V79_WEBSITE_SSO_SHARED_SECRET || "").length >= 32;
-const websiteSsoCallback = "https://v79sl.com/api/admin/hub-sso/callback";
+const websiteSsoCallback = websiteSsoOrigin?.callback || "";
 function websiteSsoAuth(req: Request, res: Response): boolean {
   if (!websiteSsoReady()) { res.status(404).json({ error: "Not found" }); return false; }
   const configured = String(process.env.V79_WEBSITE_SSO_SHARED_SECRET || "");
@@ -3653,7 +3811,7 @@ app.get("/api/website-sso/authorize", (req, res) => {
    const session = token ? validWebsiteSsoSession(sessionKey(token)) : null;
   if (!session) {
     return res.status(403).type("text/plain").send(
-      "Sign in to hub.v79sl.com with MFA, then return to v79sl.com/admin and select Sign in with V79 Hub again."
+      "Sign in to the configured V79 Hub with MFA, then return to the website admin and select Sign in with V79 Hub again."
     );
   }
   const state = String(req.query.state || "");
@@ -3694,6 +3852,16 @@ app.post("/api/website-sso/introspect", (req, res) => {
   return res.json({ active: true, subject: identity.userId, organizationId: identity.organizationId,
     mfaVerifiedAt: identity.mfaVerifiedAt, email: identity.email });
 });
+// Website can read only an exact handoff under a current founder SSO session.
+app.post("/api/website-sso/conversion-handoff",async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ if(!websiteSsoAuth(req,res))return;
+ const body=req.body||{},key=websiteSsoGrants.lookup(typeof body.handle==="string"?body.handle:"");
+ const actor=key?validWebsiteSsoSession(key,true):null;
+ if(!actor||Date.now()-actor.mfaVerifiedAt!>300000||!customerPortal)return res.status(403).json({error:"Fresh founder MFA required."});
+ try{return res.json(await customerPortal.conversionHandoff(actor,body.reference,body.leadId,body.leadIdentityDigest));}
+ catch{return res.status(409).json({error:"Verified conversion handoff unavailable."});}
+});
 app.post("/api/website-sso/revoke", (req, res) => {
   if (!websiteSsoAuth(req, res)) return;
   websiteSsoGrants.revoke(req.body?.handle);
@@ -3705,8 +3873,10 @@ app.post("/api/website-sso/revoke", (req, res) => {
 app.post("/api/platform/organization/rename", createMarketingRenameHandler({
   verify: verifyPlatformRequest,
   secret: () => process.env.V79_MARKETING_LAUNCH_SECRET || "",
+  resolveScopedOwner: (organizationId: string, scopedOwnerUserId: string) =>
+    resolveMarketingScopedOwner(store, organizationId, scopedOwnerUserId, posUserId),
   rename: async (input: any) => {
-    const result = await storePersistence.renameOrganizationWithOutbox(input);
+    const result = await storePersistence.renameOrganizationWithOutbox({ ...input, ownerOrganizationId: posIdentity.organizationId });
     store = normalizeLoadedStore(result.state) as AppStore;
     return result;
   },
@@ -3716,13 +3886,14 @@ app.use("/api", requireAuth);
 
 // Customer documentation is independent of the privileged Owner Assistant.
 // General guidance grants no entitlement and reads no business record.
-app.use("/api/help", customerHelpRouter({
-  supportTickets: createHelpTicketBridge({identity: actor => {
+const customerSupportBridge=createHelpTicketBridge({identity: actor => {
     const user=store.users.find(u=>u.id===actor.userId);
     const org=store.organizations.find(o=>o.id===actor.organizationId&&o.status==="active");
     if(!user||!org||!activeMembership(store,actor.userId,actor.organizationId))return null;
     return {name:user.fullName||user.username,email:user.email||"",workspace:org.name};
-  }}),
+  }});
+app.use("/api/help", customerHelpRouter({
+  supportTickets: customerSupportBridge,
   feedbackStore: createHelpFeedback({file:path.join(DATA_DIR,"help-feedback-v1.json"),secret:hubSecurityKey,
     beginWrite:()=>sentinelWriteFence.beginStoreSave({sentinel:false})}),
   reportAccess: (req: Request) => {
@@ -4678,8 +4849,23 @@ async function readDashboardSummary(product: DashboardProduct, organizationId: s
   }
 }
 
+// Combine simultaneous authorised reads only for the same organisation/product.
+const dashboardReads = new Map<string, Promise<Awaited<ReturnType<typeof readDashboardSummary>>>>();
+function readDashboardSummaryCoalesced(product: DashboardProduct, organizationId: string) {
+  const key = JSON.stringify([organizationId, product]);
+  const existing = dashboardReads.get(key);
+  if (existing) return existing;
+  const pending = readDashboardSummary(product, organizationId).finally(() => {
+    if (dashboardReads.get(key) === pending) dashboardReads.delete(key);
+  });
+  dashboardReads.set(key, pending);
+  return pending;
+}
 app.get("/api/dashboard/summary", async (req, res) => {
-  const products: DashboardProduct[] = ["pos", "ffpro", "tiquet", "marketing", "academy", "lasertag", "website", "games"];
+  const allProducts: DashboardProduct[] = ["pos", "ffpro", "tiquet", "marketing", "academy", "lasertag", "website", "games"];
+  const requested = req.query.product;
+  if (requested !== undefined && (typeof requested !== "string" || !allProducts.includes(requested as DashboardProduct))) return res.status(400).json({error:"Invalid dashboard product"});
+  const products = requested ? [requested as DashboardProduct] : allProducts;
   const session = (req as any).user;
   const membership = activeMembership(store, session.userId, session.organizationId);
   const workspaceOwner = membership?.role === "owner";
@@ -4707,7 +4893,7 @@ app.get("/api/dashboard/summary", async (req, res) => {
           : "Workspace business KPIs remain owner-only even when a team member has role-mapped product access.",
       }] as const;
     }
-    return [product, await readDashboardSummary(product, session.organizationId)] as const;
+    return [product, await readDashboardSummaryCoalesced(product, session.organizationId)] as const;
   }));
 
   res.setHeader("Cache-Control", "no-store");
@@ -5096,6 +5282,138 @@ app.post("/api/security/mfa/step-up", requireAuth, createOwnerMfaStepUp({
   persistSession: persistSessions,
 }));
 
+const pricingRateBridge = createPricingRateBridge({
+  baseUrl: String(process.env.V79_PRIVATE_PRICING_URL || ""),
+  secret: () => String(process.env.V79_PRIVATE_PRICING_SECRET || ""),
+  ownerOrganizationId: posIdentity.organizationId,
+  ownerHubUserId: posUserId(posIdentity.ownerUserId,posIdentity.organizationId),
+});
+const privatePricingEstimates=createPrivateEstimates({ledger:createPricingRequestStore({file:path.join(DATA_DIR,"private-estimates-v1.json"),secret:hubSecurityKey}),bridge:pricingRateBridge});
+// Owner-only business operations foundation; separate authenticated ledger, no external actions.
+const operationsCentreStore = storePersistence.mode === "postgres" && hubSecurityKey.length >= 32 &&
+  process.env.DATABASE_URL && posIdentity.organizationId && posIdentity.ownerUserId
+  ? createOperationsCentre({databaseUrl:process.env.DATABASE_URL,secret:hubSecurityKey,
+      organizationId:posIdentity.organizationId,ownerId:posIdentity.ownerUserId,readPricingEstimate:(actor,ref)=>privatePricingEstimates.reference(actor,ref),readReviews:async()=>workforceLedger?workforceLedger.read():null}) : null;
+// Internal, founder-opt-in Friday report only. No email, provider call or AI action.
+let careReportTickActive=false;
+const careReportTimer=setInterval(async()=>{
+ if(!operationsCentreStore||careReportTickActive)return;
+ careReportTickActive=true;
+ try{
+  if(await operationsCentreStore.careReportDue()){
+   const end=sentinelWriteFence.beginStoreSave({sentinel:false});
+   try{await operationsCentreStore.generateDueCareReport();}finally{end();}
+  }
+ }catch{console.error("Internal customer-care report unavailable; retry on next tick.");}
+ finally{careReportTickActive=false;}
+},60000);
+careReportTimer.unref();
+mountOperationsCentre(app,{
+  requireAuth,store:operationsCentreStore,
+  ownerContext:(req:Request)=>{
+    const context=ownerApprovalContext(req);
+    return context && isPlatformOperatorIdentity(context.userId,context.organizationId) ? context : null;
+  },
+  sessionContext:(req:Request)=>({userId:(req as any).user?.userId,organizationId:(req as any).user?.organizationId,ownerMfa:Boolean(ownerApprovalContext(req))}),
+  eligible:(userId:string)=>["admin","manager","staff"].includes(activeMembership(store,userId,posIdentity.organizationId)?.role||""),
+  employees:()=>store.users.flatMap(u=>{
+   const m=activeMembership(store,u.id,posIdentity.organizationId);
+   return u.id!==posIdentity.ownerUserId&&m&&["admin","manager","staff"].includes(m.role)?[{userId:u.id,name:u.fullName||u.username,role:m.role}]:[];
+  }),
+  sameOrigin:sameOriginMutation,
+  freshMfa:(req:Request)=>{const at=(req as any).user?.mfaVerifiedAt;return Number.isFinite(at)&&Date.now()>=at&&Date.now()-at<=300000;},
+  beginWrite:()=>sentinelWriteFence.beginStoreSave({sentinel:false}),
+});
+// Owner-only private pricing: sensitive writes retain the existing fresh MFA gate.
+
+mountPrivatePricing(app,{
+  requireAuth,
+  ownerContext:(req:Request)=>{
+    const a=ownerApprovalContext(req);
+    return a && a.userId===posIdentity.ownerUserId && a.organizationId===posIdentity.organizationId && isPlatformOperatorIdentity(a.userId,a.organizationId) ? a : null;
+  },
+  sameOrigin:sameOriginMutation,
+  freshMfa:(req:Request)=>{const at=(req as any).user?.mfaVerifiedAt;return Number.isFinite(at)&&Date.now()>=at&&Date.now()-at<=300000;},
+  bridge:pricingRateBridge,
+  estimates:privatePricingEstimates,
+  beginWrite:()=>sentinelWriteFence.beginStoreSave({sentinel:false}),
+});
+let portalDriveRead:((scope:any)=>Promise<any>)|null=null;
+let activePortalDriveReads=0;
+const customerPortal=operationsCentreStore ? createCustomerPortal({
+ driveAttachment:async(scope:any)=>{if(!portalDriveRead||!workspaceEnabled())throw Error("Private Drive authorisation required");if(activePortalDriveReads>=3)throw Error("Private Drive busy");activePortalDriveReads++;try{return await portalDriveRead(scope);}finally{activePortalDriveReads--;}},
+ operations:operationsCentreStore,ownerOrganizationId:posIdentity.organizationId,
+ conversionProof:createConversionProofBridge({baseUrl:dashboardSources.tiquet,secret:()=>platformSigningSecret("tiquet")}),
+ crmLead:createCrmLeadBridge({baseUrl:dashboardSources.website,secret:()=>String(process.env.V79_WEBSITE_SSO_SHARED_SECRET||"")}),
+ attachmentBridge:createPortalAttachmentBridge({baseUrl:dashboardSources.ffpro,secret:()=>platformSigningSecret("ffpro")}),
+ learningBridge:createPortalLearningBridge({baseUrl:dashboardSources.academy,secret:()=>platformSigningSecret("academy"),scopedUserId:posUserId}),
+ learningAllowed:(userId:string,organizationId:string)=>{
+  const member=activeMembership(store,userId,organizationId);
+  return Boolean(academySsoEnabled&&member&&store.users.some(u=>u.id===userId)&&
+   organizationId!==posIdentity.organizationId&&membershipCanAccessApp(member,"app-academy")&&
+   organizationCanAccessApp(store,organizationId,"app-academy",posIdentity.organizationId));
+ },
+ activeMember:(userId:string,organizationId:string)=>Boolean(activeMembership(store,userId,organizationId)),
+ commercialAuthority:(userId:string,organizationId:string)=>activeMembership(store,userId,organizationId)?.role==="owner",
+ organizationActive:(organizationId:string)=>store.organizations.some(o=>o.id===organizationId&&o.status==="active"),
+ readProject:(organizationId:string,projectId:string,eventDigest:string)=>readApprovedProjectReceipt({dataDir:DATA_DIR,organizationId,eventId:"project.approved:"+projectId,expectedDigest:eventDigest}),
+ readProgress:(organizationId:string,receipt:any)=>readProjectProgress({dataDir:DATA_DIR,organizationId,projectId:receipt.projectId,jobId:receipt.jobId,approvalId:receipt.approvalId})
+}):null;
+mountCustomerPortal(app,{portal:customerPortal,requireAuth,
+ ownerContext:(req:Request)=>{const a=ownerApprovalContext(req);return a&&isPlatformOperatorIdentity(a.userId,a.organizationId)?a:null;},
+ sessionContext:(req:Request)=>({userId:(req as any).user?.userId,organizationId:(req as any).user?.organizationId}),
+ sameOrigin:sameOriginMutation,
+ freshMfa:(req:Request)=>{const at=(req as any).user?.mfaVerifiedAt;return Number.isFinite(at)&&Date.now()>=at&&Date.now()-at<=300000;},
+ beginWrite:()=>sentinelWriteFence.beginStoreSave({sentinel:false}),supportBridge:customerSupportBridge,
+ liveSessionContext:(req:Request)=>{
+  const header=req.headers.authorization||"",token=header.startsWith("Bearer ")?header.slice(7):cookieToken(req.headers.cookie);
+  const session=sessionFromToken(token);return session?{userId:session.userId,organizationId:session.organizationId}:null;
+ }
+});
+// Stable organisation path; no bearer-link access or internal application entitlement.
+app.get("/customer/portal/:organizationId",requireAuth,async(req:Request,res:Response)=>{
+ try{
+  if(!customerPortal)throw Error();
+  const session=(req as any).user;
+  await customerPortal.view({userId:session.userId,organizationId:session.organizationId},String(req.params.organizationId));
+  res.setHeader("Cache-Control","no-store");res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
+  res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  return res.sendFile(path.join(__dirname,"operations","customer.html"));
+ }catch{return res.status(404).send("Customer portal unavailable.");}
+});
+for(const [url,file] of [["/customer/portal.css","centre.css"],["/customer/portal.js","customer.js"],["/operations/customer-portals","customer-portals.html"],["/operations/customer-portals.js","customer-portals.js"]]){
+ app.get(url,requireAuth,(req:Request,res:Response)=>{
+  if(url.startsWith("/operations/")&&!ownerApprovalContext(req))return res.status(403).send("Founder MFA required.");
+  res.setHeader("Cache-Control","no-store");res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
+  res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  return res.sendFile(path.join(__dirname,"operations",file));
+ });
+}
+// Private page uses the same session-protected APIs; assets contain no customer data.
+for (const [suffix,file] of [["","centre.html"],[".css","centre.css"],[".js","centre.js"]]) {
+  app.get("/operations/centre"+suffix,requireAuth,(req:Request,res:Response)=>{
+    const session=(req as any).user;
+    if (!session || session.organizationId!==posIdentity.organizationId)
+      return res.status(403).send("Employee or founder session required.");
+    res.setHeader("Cache-Control","no-store");
+    res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
+    res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    return res.sendFile(path.join(__dirname,"operations",file));
+  });
+}
+// Owner preferences only; no credentials, cloud egress or paid execution.
+const aiProviderSettings = createProviderSettingsHandlers({
+  settings: createProviderSettingsStore(path.join(DATA_DIR, "ai-provider-settings.json")),
+  ownerContext: ownerApprovalContext, sameOrigin: sameOriginMutation,
+  runtime: async () => {
+    const response = await fetch(new URL("/health", agentInternalUrl), { redirect:"error", signal:AbortSignal.timeout(2500) });
+    if (!response.ok) return null;
+    return await response.json();
+  }
+});
+app.get("/api/agent/model-settings", requireAuth, aiProviderSettings.get);
+app.put("/api/agent/model-settings", requireAuth, aiProviderSettings.put);
+
 // G2: separate durable execution ledger. Existing G1 evidence endpoints and
 // planning approvals cannot authorize any action in this queue.
 const workforceLedgerKey = String(process.env.V79_WORKFORCE_AUDIT_KEY || "");
@@ -5111,10 +5429,12 @@ function readWorkforceToken() {
 }
 const workforceRouters = workforceActionRouters({
   ledger: workforceLedger,
+  knowledgeReferences:async(actor:any,tasks:any[])=>operationsCentreStore?operationsCentreStore.workforceTaskReferences(actor,tasks):[],
   specialistEnabled: () => process.env.V79_WORKFORCE_SPECIALIST_REVIEWS_ENABLED === "1",
   enabled: () => process.env.V79_WORKFORCE_ACTIONS_ENABLED === "1",
   ownerContext: ownerApprovalContext, sameOrigin: sameOriginMutation,
   googleEnabled: () => process.env.V79_GOOGLE_WORKFORCE_ENABLED === "1",
+  workspaceEnabled: () => workspaceEnabled(),
   workerToken: readWorkforceToken,
   ownerOrganizationId: () => posIdentity.organizationId,
   ownerReady: () => {
@@ -5199,6 +5519,26 @@ app.use("/api/agent/google", workforceGoogleRouter({
   enabled: googleEnabled, client: googleClient, ledger: workforceLedger,
   receiptDirectory: path.join(DATA_DIR, "google-workforce-receipts"),
 }));
+// Dedicated Workspace grant, scoped to a single founder organisation/root.
+const workspaceEnabled=()=>process.env.V79_WORKSPACE_ENABLED==="1"&&Boolean(workspaceOrg&&workspaceOwner&&workspaceRoot&&workspaceCredentialFile)&&workspaceOrg===posIdentity.organizationId;
+const workspaceOrg=process.env.V79_WORKSPACE_ORGANIZATION||"";
+const workspaceOwner=process.env.V79_WORKSPACE_OWNER||"";
+const workspaceRoot=process.env.V79_WORKSPACE_ROOT||"";
+const workspaceCredentialFile=process.env.V79_WORKSPACE_CREDENTIAL_FILE||"";
+if(workspaceEnabled()){
+  const broker=privateDriveCredentialBroker({file:workspaceCredentialFile,organizationId:workspaceOrg,ownerEmail:workspaceOwner,rootId:workspaceRoot,enabled:workspaceEnabled});
+  const client=workspaceClient({rootId:workspaceRoot,ownerEmail:workspaceOwner,getAccessToken:broker.getAccessToken,
+    projectFoldersEnabled:()=>workspaceEnabled()&&process.env.V79_WORKSPACE_PROJECT_FOLDERS_ENABLED==="1",
+    resolveApprovedProject:(organizationId:string,eventId:string,expectedDigest:string)=>{
+      if(organizationId!==workspaceOrg||!organizationCanAccessApp(store,organizationId,"app-ffpro",posIdentity.organizationId))throw Error("Project workspace is not authorised");
+      return readApprovedProjectReceipt({dataDir:DATA_DIR,organizationId,eventId,expectedDigest});
+    }});
+  portalDriveRead=scope=>client.readProjectAttachment(scope);
+  app.use("/api/agent/workspace",workforceWorkspaceRouter({
+    ownerContext:ownerApprovalContext,sameOrigin:sameOriginMutation,enabled:workspaceEnabled,organizationId:workspaceOrg,client,
+    ledger:workforceLedger,receiptDirectory:path.join(DATA_DIR,"workspace-workforce-receipts")
+  }));
+}
 app.use("/api/agent/marketing-production", marketingProductionRouter({
   ownerContext: (req: Request) => {
     const context = ownerApprovalContext(req);
@@ -5497,6 +5837,31 @@ async function connectionSnapshot() {
   return Object.fromEntries(entries);
 }
 
+// Read only the role-approved SOP excerpts for one exact, currently authorised review.
+app.post("/internal/agent/review-knowledge",async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ if(req.get("origin")||req.get("cookie")||!internalOwnerAgentRequest(req))return res.sendStatus(403);
+ if(!workforceLedger||!operationsCentreStore||process.env.V79_WORKFORCE_ACTIONS_ENABLED!=="1"||process.env.V79_WORKFORCE_SPECIALIST_REVIEWS_ENABLED!=="1")return res.json({references:[],status:"disabled"});
+ const b=req.body||{};
+ if(Object.keys(b).sort().join(",")!=="detail,role,skillSha,system,title,userId"||b.userId!==posIdentity.ownerUserId||typeof b.title!=="string"||b.title.length>180||typeof b.detail!=="string"||b.detail.length>2000)return res.sendStatus(400);
+ const u=store.users.find(x=>x.id===posIdentity.ownerUserId),m=activeMembership(store,posIdentity.ownerUserId,posIdentity.organizationId);
+ if(!u?.mfaEnabled||!hasOwnerAssistantAccess({user:u,membership:m,organizationId:posIdentity.organizationId,ownerOrganizationId:posIdentity.organizationId,ownerUserId:posIdentity.ownerUserId,ownerEmail:process.env.V79_HUB_ADMIN_EMAIL}))return res.sendStatus(403);
+ try{
+  const state=await workforceLedger.read();if(state.paused)return res.sendStatus(409);
+  const matches=state.jobs.filter((j:any)=>{
+   if(j.organizationId!==posIdentity.organizationId||j.operation!=="run_specialist_review"||j.status!=="running"||j.claim?.worker!=="v79-specialist-review"||j.approval?.digest!==j.digest||!(Date.parse(j.approval?.expiresAt)>Date.now())||j.payload?.specialist!==b.role||j.payload?.skillSha!==b.skillSha)return false;
+   try{const t=verifiedReviewTask(state,j.payload,posIdentity.organizationId);return t.title===b.title&&t.detail===b.detail&&t.system===b.system;}catch{return false;}
+  });
+  if(!matches.length)return res.json({references:[],status:"no-authorised-match"});
+  if(matches.length!==1)return res.sendStatus(409);
+  const stop=new Set(["review","task","approved","revision","operations","centre","with","from","this","that","the","and","for","into","your","work","item","current","check"]);
+  const terms=[...new Set<string>(b.title.toLowerCase().match(/[a-z0-9-]{4,}/g)||[])].filter(x=>!stop.has(x)).slice(0,8).join(" ").slice(0,120);
+  const rows=terms.length?await operationsCentreStore.workforceKnowledge({userId:posIdentity.ownerUserId,organizationId:posIdentity.organizationId},terms,b.role):[];
+  // Excerpts only; no entire documents or related links. Treat all text as untrusted data.
+  const references=rows.slice(0,2).map((r:any)=>({id:r.id,revision:r.revision,title:r.title.slice(0,160),reviewDate:r.reviewDate,guidance:r.instructions.slice(0,600),escalation:r.escalation.slice(0,200)}));
+  return res.json({references,status:"matched",taskDigest:matches[0].payload.taskDigest});
+ }catch{return res.sendStatus(503);}
+});
 app.get("/internal/agent/snapshot", async (req, res) => {
   if (!internalOwnerAgentRequest(req)) {
     return res.status(403).json({ error: "Vision79 Owner Assistant service access required." });
@@ -5549,6 +5914,20 @@ app.post("/api/agent/chat", async (req, res) => {
   if (!agentApiToken) return res.status(503).json({ error: "Owner Assistant service is not configured." });
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
   if (!message) return res.status(400).json({ error: "message is required" });
+  // Explicit deterministic retrieval only: no private SOP content sent to an AI provider.
+  const explicitKnowledge=/^knowledge (ceo|coo|finance|strategy|marketing|customer-service|technical-security|sales): (.{2,120})$/i.exec(message);
+  // Browser owner-only natural SOP lookup. The phone/device integration is unchanged.
+  const browserKnowledge=!req.headers.authorization&&sameOriginMutation(req)?/^(ceo|coo|finance|strategy|marketing|customer-service|technical-security|sales):\s*(?:what is the approved (?:sop|procedure) for|find the approved (?:sop|procedure) for|show the approved (?:sop|procedure) for)\s+(.{2,120})$/i.exec(message):null;
+  const knowledge=explicitKnowledge||browserKnowledge;
+  if(knowledge){
+    if(!operationsCentreStore||!ownerApprovalContext(req))return res.status(403).json({error:"Founder MFA required."});
+    try{
+      const matches=await operationsCentreStore.workforceKnowledge(context,knowledge[2],knowledge[1].toLowerCase());
+      const output=matches.length?matches.map((m:{title:string;revision:number;instructions:string;successCriteria:string;escalation:string})=>m.title+" · v"+m.revision+"\n"+m.instructions+"\nSuccess criteria: "+m.successCriteria+"\nEscalation: "+m.escalation).join("\n\n"):"No matching current, role-authorised published procedure.";
+      res.setHeader("Cache-Control","no-store");
+      return res.json({output,model:"none",modelProvider:"deterministic",mode:"read-only",source:"approved SOP revisions",matches});
+    }catch{return res.status(503).json({error:"Knowledge retrieval unavailable."});}
+  }
   let managedSkills: ReturnType<NonNullable<typeof skillRegistry>["assignedSkills"]> | undefined;
   if (skillManagerEnabled()) {
     if (!skillRegistry) return res.status(503).json({ error: "Skill registry key is unavailable" });
@@ -5681,13 +6060,30 @@ app.get("/api/apps/pos/launch", async (req, res) => {
     });
   }
 
-  const ticket = launchTicket(session.userId, session.organizationId, "pos");
+  const rawToken=req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
+  const lineage=productBindingEnabled("pos") && rawToken ? sessionKey(rawToken) : undefined;
+  if (productBindingEnabled("pos") && (!lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) return res.status(401).json({error:"Verified Hub session required"});
+  const ticket = launchTicket(session.userId, session.organizationId, "pos",lineage);
   const url = new URL("/", posPublicUrl);
   url.hash = new URLSearchParams({ ticket }).toString();
   res.setHeader("Cache-Control", "no-store");
   res.redirect(302, url.toString());
 });
 
+app.get("/api/apps/academy/launch",(req,res)=>{
+  if(!academySsoEnabled) return res.status(404).json({error:"Academy managed launch unavailable"});
+  const session=(req as any).user as HubSession;
+  const token=req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
+  const lineage=token ? sessionKey(token) : "";
+  if(!lineage || sessions.get(lineage)!==session || !academyAllowed(session)) return res.status(403).json({error:"Verified Hub session and Academy subscription required"});
+  if((process.env.V79_ACADEMY_LAUNCH_SECRET||"").length<32) return res.status(503).json({error:"Academy integration unavailable"});
+  let target:URL;
+  try { target=managedLaunchTarget("academy",academyPublicUrl,process.env.APP_URL); }
+  catch { return res.status(503).json({error:"Academy URL unavailable"}); }
+  target.searchParams.set("ticket",launchTicket(session.userId,session.organizationId,"academy",lineage));
+  res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
+  return res.redirect(302,target.toString());
+});
 app.get("/api/apps/:product/launch", async (req, res) => {
   const product = req.params.product as keyof typeof managedLaunch;
   if (!(product in managedLaunch)) return res.status(404).json({ error: "Unknown managed app" });
@@ -5781,15 +6177,14 @@ app.get("/api/apps/:product/launch", async (req, res) => {
   const configuredUrl = process.env[config.publicEnv] || config.defaultUrl;
   let target: URL;
   try {
-    target = new URL("/api/platform/launch", configuredUrl);
-    if (target.protocol !== "https:" || target.username || target.password || !target.hostname.endsWith(".v79sl.com")) throw new Error("Invalid app URL");
+    target = managedLaunchTarget(product, configuredUrl, process.env.APP_URL);
   } catch { return res.status(503).json({ error: `${product} public URL is invalid.` }); }
 
   const rawSessionToken = req.headers.authorization?.startsWith("Bearer ")
     ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
-  const lineage = product === "tiquet" && tiquetSessionBinding ? sessionKey(rawSessionToken) : undefined;
-  if (product === "tiquet" && tiquetSessionBinding &&
-      (!rawSessionToken || sessions.get(lineage!) !== session)) {
+  const lineage = productBindingEnabled(product) && rawSessionToken ? sessionKey(rawSessionToken) : undefined;
+  if (productBindingEnabled(product) &&
+      (!lineage || sessions.get(lineage) !== session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) {
     return res.status(401).json({ error: "Hub session lineage is unavailable." });
   }
   target.searchParams.set("ticket", launchTicket(session.userId, session.organizationId, product, lineage));
@@ -6066,7 +6461,7 @@ app.get("/api/ecosystem/apps", async (req, res) => {
               : "This product is enabled for the workspace, but this team role is not eligible for launch."
             : managedDescriptions[a.id] || a.description,
         features: managedDescriptions[a.id] ? [] : a.features,
-        ssoSupported: ["app-ffpro","app-tiquet","app-marketing","app-v79pos"].includes(a.id) && !launchBlocked,
+        ssoSupported: (["app-ffpro","app-tiquet","app-marketing","app-v79pos"].includes(a.id) || (academySsoEnabled && a.id==="app-academy")) && !launchBlocked,
         appUrl: a.id === "app-academy" ? academyPublicUrl : a.appUrl,
         launchReady: !launchBlocked,
         accessMessage: setupPending
@@ -6218,7 +6613,7 @@ async function startServer() {
   }
   server.listen(PORT, HOST, () => {
     organizationNameDeliveryLifecycle.start();
-    if (trialReminderLeader && recoveryEmailEnabled) {
+    if (trialReminderLeader && transactionalEmail) {
       void dispatchTrialReminders();
       const reminderTimer=setInterval(()=>{void dispatchTrialReminders();},3600000);
       reminderTimer.unref?.();

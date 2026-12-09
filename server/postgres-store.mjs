@@ -147,6 +147,7 @@ export class PostgresStoreRepository {
     auditEvent,
     destinations = ["tiquet", "pos"],
     marketingAuthorization = null,
+    ownerOrganizationId = "",
   }) {
     const normalizedName = String(name || "").trim();
     const normalizedId = String(organizationId || "").trim();
@@ -202,7 +203,7 @@ export class PostgresStoreRepository {
         validateMarketingRenameAuthorization(
           state,
           { ...marketingAuthorization, organizationId: normalizedId },
-          { checkExpectedName: false },
+          { checkExpectedName: false, ownerOrganizationId },
         );
         if (
           auditEvent.organizationId !== normalizedId ||
@@ -250,6 +251,7 @@ export class PostgresStoreRepository {
         validateMarketingRenameAuthorization(
           state,
           { ...marketingAuthorization, organizationId: normalizedId },
+          { ownerOrganizationId },
         );
       }
 

@@ -26,19 +26,24 @@ export function percentMetric(value: unknown): string {
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(number)}%`;
 }
 
+// Intl.NumberFormat accepts arbitrary three-letter strings, including ZZZ.
+// Require a supported monetary currency and agreement among reported aliases.
+const supportedCurrencies = new Set(
+  typeof Intl.supportedValuesOf === "function"
+    ? Intl.supportedValuesOf("currency")
+    : ["XCD", "USD", "GBP", "EUR", "CAD", "BBD", "JMD", "TTD"],
+);
 export function summaryCurrency(metrics: MetricRecord): string | null {
+  const codes = new Set<string>();
   for (const input of [metrics.currencyCode, metrics.currency, metrics.currency_code]) {
-    if (typeof input !== "string") continue;
+    if (input === undefined || input === null) continue;
+    if (typeof input !== "string") return null;
     const code = input.trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(code)) continue;
-    try {
-      new Intl.NumberFormat("en-US", { style: "currency", currency: code });
-      return code;
-    } catch {
-      // Invalid/unsupported currency: require explicit reliable source data.
-    }
+    if (!code) continue;
+    if (!/^[A-Z]{3}$/.test(code) || !supportedCurrencies.has(code)) return null;
+    codes.add(code);
   }
-  return null;
+  return codes.size === 1 ? Array.from(codes)[0] : null;
 }
 
 export function moneyMetric(value: unknown, metrics: MetricRecord): string {
@@ -58,9 +63,16 @@ export function openJobsMetric(jobsByStatus: unknown): number | null {
   for (const [status, value] of entries) {
     const count = numericMetric(value);
     if (count === null || !Number.isSafeInteger(count) || count < 0) return null;
-    if (!/resolved|closed|complete/i.test(status)) total += count;
+    if (!/^(?:resolved|closed|complete|completed|paid|cancelled|canceled)$/i.test(status.trim())) total += count;
   }
   return Number.isSafeInteger(total) ? total : null;
+}
+
+// Allow small clock skew, but never treat arbitrarily future-dated data as live.
+export function isFreshSourceTimestamp(value: unknown, now = Date.now()): boolean {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return false;
+  const at = Date.parse(value);
+  return Number.isFinite(at) && Number.isFinite(now) && now - at <= 30000 && at - now <= 5000;
 }
 
 export function hasUsableSummary(summary: { status: string; metrics?: MetricRecord } | undefined): boolean {
@@ -82,4 +94,29 @@ export function connectionCopy(
   if (usableCount === 0) return "No enabled application returned a usable data summary.";
   if (usableCount === visibleCount) return "All enabled app data summaries responded. This does not confirm service uptime.";
   return `${usableCount} of ${visibleCount} enabled apps returned usable data summaries. This is not an uptime check.`;
+}
+
+
+// Commercial portfolio is a different ledger from existing cash-flow data.
+// All amounts are integer minor units, explicitly currency-separated.
+export function commercialPortfolioRows(m: MetricRecord): Array<{label:string;value:string}> {
+  const status=m.commercialPortfolioStatus;
+  if(status===undefined)return [];
+  const unknown=[{label:"Verified project margins",value:"—"}];
+  if(status!=="complete"&&status!=="partial")return unknown;
+  const counts=[m.commercialProjectCount,m.commercialVerifiedProjectCount,m.commercialPendingProjectCount,m.commercialReconciliationRequiredCount];
+  if(!counts.every(v=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0))return unknown;
+  const [total,verified,pending,reconcile]=counts as number[];
+  if(total!==verified+pending+reconcile||(status==="complete")!==(total===verified))return unknown;
+  const rows=[{label:"Projects verified",value:countMetric(verified)+" / "+countMetric(total)}];
+  if(reconcile)rows.push({label:"Needs reconciliation",value:countMetric(reconcile)});
+  if(pending)rows.push({label:"Awaiting final review",value:countMetric(pending)});
+  for(const [suffix,currency] of [["Xcd","XCD"],["Usd","USD"]]){
+    const revenue=m["commercialVerifiedRevenue"+suffix+"Minor"],cost=m["commercialVerifiedCost"+suffix+"Minor"],margin=m["commercialVerifiedMargin"+suffix+"Minor"];
+    if(revenue===null&&cost===null&&margin===null)continue;
+    if(!verified||typeof revenue!=="number"||typeof cost!=="number"||typeof margin!=="number"||
+       ![revenue,cost,margin].every(Number.isSafeInteger)||revenue<0||cost<0||revenue-cost!==margin)return unknown;
+    rows.push({label:"Verified margin "+currency,value:moneyMetric(margin/100,{currency})});
+  }
+  return rows;
 }

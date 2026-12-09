@@ -1,3 +1,5 @@
+import { organizationCanAccessApp } from "./organization-access.mjs";
+
 export class MarketingRenameAccessError extends Error {
   constructor(message, code = "denied") {
     super(message);
@@ -15,7 +17,7 @@ export function validateMarketingRenameAuthorization(
     marketingUserId,
     expectedName,
   },
-  { checkExpectedName = true } = {},
+  { checkExpectedName = true, ownerOrganizationId = "", now = Date.now() } = {},
 ) {
   const deny = message => {
     throw new MarketingRenameAccessError(message);
@@ -26,13 +28,9 @@ export function validateMarketingRenameAuthorization(
   );
   if (!organization) deny("Organisation is not active.");
 
-  const entitlement = (state.appEntitlements || []).find(
-    item =>
-      item.organizationId === organizationId &&
-      item.appId === "app-marketing" &&
-      item.enabled === true,
-  );
-  if (!entitlement) deny("Marketing entitlement is not active.");
+  if (!organizationCanAccessApp(state, organizationId, "app-marketing", ownerOrganizationId, now)) {
+    deny("Marketing subscription or entitlement is not active.");
+  }
 
   const mapping = (state.appTenantMappings || []).find(
     item =>
@@ -73,4 +71,15 @@ export function validateMarketingRenameAuthorization(
   }
 
   return { organization, owner };
+}
+
+
+// Resolve only the sole active owner of the requested workspace using the
+// same scoped identity function used by Hub launch and provisioning.
+export function resolveMarketingScopedOwner(state, organizationId, scopedOwnerUserId, scopeUser) {
+  const owners = (state.memberships || []).filter(item =>
+    item.organizationId === organizationId && item.status === "active" && item.role === "owner");
+  if (owners.length !== 1 || !state.users?.some(user => user.id === owners[0].userId) ||
+      scopeUser(owners[0].userId, organizationId) !== scopedOwnerUserId) return null;
+  return owners[0].userId;
 }

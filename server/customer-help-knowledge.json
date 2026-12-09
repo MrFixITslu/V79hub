@@ -1,7 +1,7 @@
 {
-  "version": "customer-manual-v2.1-20261105",
-  "sourceEdition": "V79 Hub Apps User Manual v2",
-  "reviewedAt": "2026-11-05",
+  "version": "customer-manual-v2.2-candidate-20261126",
+  "sourceEdition": "V79 Hub Apps User Manual v2.2 (conditional Academy access)",
+  "reviewedAt": "2026-11-26",
   "audience": "customer",
   "articles": [
     {
@@ -33,11 +33,11 @@
       "steps": [
         "Select My Apps. Read the How sign-in works panel before choosing a product.",
         "Select Launch on Tiquet, FFPRO, Marketing or POS. Let the secure launch finish before deciding that access has failed.",
-        "For Academy, use its separate learner account. CombatZone opens its own public booking experience.",
+        "For Academy, follow the sign-in mode shown by your workspace: when Hub-managed access is enabled, launch Academy through My Apps with your assigned subscription; otherwise use the existing Academy learner account. CombatZone opens its own public booking experience.",
         "Use Back to Vision79 Hub or Back to Hub inside the product when you need the launcher again. If a direct product bookmark returns you to Hub, launch the product again from My Apps."
       ],
       "check": "The destination shows the expected product name and the correct workspace. A loading screen alone does not confirm successful access.",
-      "note": "App access is determined by account role and assigned modules. A link being visible does not mean every operation is permitted.",
+      "note": "App access is determined by account role, assigned modules and current subscription. A link being visible does not mean every operation is permitted.",
       "tags": "login sign in access launch app loading stuck return bookmark"
     },
     {
@@ -800,19 +800,19 @@
       "id": "manual-6-2",
       "section": "6.2",
       "app": "academy",
-      "title": "Create a learner account or sign in",
-      "route": "Academy > Sign in or Start learning",
+      "title": "Sign in to Academy and protect learner progress",
+      "route": "Hub > My Apps > Academy, or Academy > Sign in",
       "summary": "Save course access and progress under the correct learner identity.",
-      "before": "Academy uses its own learner account. Hub sign-in does not automatically establish that learner session.",
+      "before": "Check which sign-in mode is enabled in your workspace. Hub-managed Academy requires a verified Hub session and active assigned Academy access; legacy Academy uses its own learner account.",
       "steps": [
-        "For an existing account, choose Already registered? Sign in if the registration form is shown.",
-        "Enter the learner’s email and password in the sign-in form. For a new account, use the account-creation form with Full name, Email and a password meeting the displayed requirement.",
-        "After sign-in, confirm the learner identity and return to the intended course.",
-        "If the password is rejected, use the recovery direction on screen: contact the Academy administrator for a reset. Do not create a duplicate learner to recover old progress."
+        "If your workspace uses Hub-managed Academy, sign in to Hub, complete any requested verification and choose Academy in My Apps. If access is denied, check the subscription and ask the workspace administrator about your app assignment.",
+        "If Academy still presents a separate learner sign-in, use your existing learner account. Only create a new learner account when you have no existing learning history.",
+        "After sign-in, confirm your learner identity and intended course. Course-specific enrolment and purchase rules still apply.",
+        "If you already have progress under a separate account, contact Academy support for verified account linking before creating a duplicate. For legacy password recovery, follow the recovery direction on screen."
       ],
-      "check": "The Academy itself shows a signed-in learner state before you expect enrolment or progress to persist.",
-      "note": "Academy uses a separate learner account. The manual does not verify authenticated lesson-player controls. Never provide your password in help chat.",
-      "tags": "academy login register account password reset sign in learner access"
+      "check": "Academy shows your signed-in learner identity and the intended course progress. Hub access alone does not confirm access to a particular paid course.",
+      "note": "Hub-managed access is conditional on workspace availability. Never share passwords, authenticator codes or recovery codes in help chat. Contact support if existing progress is missing.",
+      "tags": "academy login register account password reset sign in learner access subscription hub assignment progress linking"
     },
     {
       "id": "manual-6-3",
