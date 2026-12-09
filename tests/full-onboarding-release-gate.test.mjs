@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -163,6 +164,7 @@ test("invite-only onboarding release gate keeps two SMBs isolated across all cus
   });
 
   const request = (path, options = {}) => fetch(origin + path, { redirect: "manual", ...options });
+  const loginFixture=fixtureLogin(origin);
   for (let i = 0; i < 300; i++) {
     try {
       if ((await request("/api/health")).ok) break;
@@ -171,7 +173,7 @@ test("invite-only onboarding release gate keeps two SMBs isolated across all cus
     await new Promise(resolve => setTimeout(resolve, 50));
   }
 
-  const operatorLogin = await request("/api/auth/login", {
+  const operatorLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "admin", password: "owner-password-123456789" }),
@@ -381,8 +383,8 @@ test("invite-only onboarding release gate keeps two SMBs isolated across all cus
   const manualAdminPath = "/api/admin/billing/manual/orders";
   assert.equal((await request(manualAdminPath)).status, 401);
   assert.equal((await request(manualAdminPath, { headers: { Cookie: a.cookie } })).status, 403);
-  assert.equal((await request(manualAdminPath, { headers: operatorHeaders })).status, 403,
-    "unverified owner session must not reconcile bank transfers");
+  assert.equal((await request(manualAdminPath, { headers: operatorHeaders })).status, 200,
+    "MFA-verified operator may review pending manual orders");
 
   const confirmPath = manualAdminPath + "/" + pendingInvoice.order.id + "/confirm";
   const syntheticClaim = JSON.stringify({
@@ -391,10 +393,13 @@ test("invite-only onboarding release gate keeps two SMBs isolated across all cus
     receivedAmount: 199, bankStatementVerified: false,
     confirmation: "CONFIRM " + pendingInvoice.order.id,
   });
-  for (const headers of [manualHeadersA, manualHeadersB, operatorHeaders]) {
+  for (const headers of [manualHeadersA, manualHeadersB]) {
     const denied = await request(confirmPath, { method: "POST", headers, body: syntheticClaim });
-    assert.equal(denied.status, 403, "customer or owner without fresh MFA cannot settle invoice");
+    assert.equal(denied.status, 403, "customer cannot settle invoice");
   }
+  const unverifiedFunds = await request(confirmPath, { method: "POST", headers: operatorHeaders, body: syntheticClaim });
+  assert.equal(unverifiedFunds.status, 409, "even an MFA-verified operator cannot settle unverified funds");
+  assert.equal((await unverifiedFunds.json()).code, "bank_statement_not_verified");
   const afterClaim = await (await request("/api/billing/summary", { headers: { Cookie: a.cookie } })).json();
   assert.equal(afterClaim.status, "trial", "manual invoice and unverified claims must not activate paid access");
   const afterOrders = await (await request("/api/billing/orders", { headers: { Cookie: a.cookie } })).json();
