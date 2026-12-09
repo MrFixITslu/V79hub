@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -118,13 +119,14 @@ test("workspace team invitations stay owner-controlled and isolated across SMBs"
   });
 
   const request = (path, options = {}) => fetch(origin + path, { redirect: "manual", ...options });
+  const loginFixture=fixtureLogin(origin);
   for (let i = 0; i < 300; i++) {
     try { if ((await request("/api/health")).ok) break; } catch {}
     if (i === 299) assert.fail(logs || "Hub did not start");
     await new Promise(resolve => setTimeout(resolve, 50));
   }
 
-  const operatorLogin = await request("/api/auth/login", {
+  const operatorLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "admin", password: "owner-password-123456789" }),
@@ -440,7 +442,7 @@ test("workspace team invitations stay owner-controlled and isolated across SMBs"
   const choices = await ambiguousLogin.json();
   assert.deepEqual(new Set(choices.organizations.map(org => org.id)), new Set([firstOrgId, secondOrgId]));
 
-  const alphaLogin = await request("/api/auth/login", {
+  const alphaLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -490,7 +492,7 @@ test("workspace team invitations stay owner-controlled and isolated across SMBs"
   assert.deepEqual(Object.keys((await alphaConnectionsAfterRemoval.json()).apps), []);
   assert.equal((await request("/api/apps/pos/launch", { headers: { Cookie: alphaAfterRemovalCookie } })).status, 403);
 
-  const betaLogin = await request("/api/auth/login", {
+  const betaLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

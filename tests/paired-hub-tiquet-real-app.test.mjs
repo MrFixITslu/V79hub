@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
@@ -107,7 +108,8 @@ test("real ephemeral G3 Hub and pinned Tiquet enforce paired SSO and two-tenant 
   await ready(tiquet,"/health/ready",tiquetProcess,async r=>(await r.json()).database==="connected");
   assert.equal((await req(tiquet,"/api/jobs")).status,401);
   assert.equal((await req(tiquet,"/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:"someone@example.test",password:"bad"})})).status,410);
-  const login=await req(hub,"/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"admin",password:"paired-ci-admin-password-only-2026"})});
+  const loginFixture=fixtureLogin(hub);
+  const login=await loginFixture({method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"admin",password:"paired-ci-admin-password-only-2026"})});
   await readOk(login,200);
   const adminCookie=cookieFrom(login);
   const operatorHeaders={Cookie:adminCookie,Origin:hub,"content-type":"application/json"};

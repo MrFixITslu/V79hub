@@ -15,9 +15,10 @@ const managedByHost: Record<string, string> = {
 };
 
 export function managedLaunchPath(
-  app?: Pick<EcosystemApp, "id" | "appUrl"> | null,
+  app?: Pick<EcosystemApp, "id" | "appUrl" | "ssoSupported"> | null,
   fallback = "",
 ): string | null {
+  if (app?.id==="app-academy" && app.ssoSupported) return "/api/apps/academy/launch";
   if (app?.id && managedById[app.id]) return managedById[app.id];
 
   const candidate = app?.appUrl || fallback;
@@ -30,7 +31,7 @@ export function managedLaunchPath(
 }
 
 export function appLaunchUrl(
-  app?: Pick<EcosystemApp, "id" | "appUrl" | "launchReady"> | null,
+  app?: Pick<EcosystemApp, "id" | "appUrl" | "ssoSupported" | "launchReady"> | null,
   fallback = "",
 ): string | null {
   if (app?.launchReady === false) return null;
@@ -47,7 +48,7 @@ export function appLaunchUrl(
 }
 
 export function isManagedHubApp(
-  app?: Pick<EcosystemApp, "id" | "appUrl"> | null,
+  app?: Pick<EcosystemApp, "id" | "appUrl" | "ssoSupported"> | null,
   fallback = "",
 ): boolean {
   return Boolean(managedLaunchPath(app, fallback));

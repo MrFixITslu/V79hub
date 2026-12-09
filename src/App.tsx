@@ -144,6 +144,7 @@ export default function App() {
           const msg = JSON.parse(event.data);
           if (msg.type === "USERS_UPDATED" && user.permissions?.includes("team")) setUsers(msg.payload);
           if (msg.type === "ECOSYSTEM_APPS_UPDATED") setEcosystemApps(msg.apps);
+          if (msg.type === "DASHBOARD_INVALIDATED") window.dispatchEvent(new CustomEvent("v79:dashboard-invalidated", {detail: msg.product}));
         } catch (err) {
           console.error("WS parse error", err);
         }
@@ -158,6 +159,59 @@ export default function App() {
       closed = true;
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
       socket?.close();
+    };
+  }, [user]);
+
+  // Trusted browser interaction renews idle time; status polling never does.
+  // Server expiration is authoritative. Hide the workspace once the last
+  // confirmed remaining lifetime elapses, even if connectivity is lost.
+  useEffect(() => {
+    if (!user) return;
+    let stopped = false;
+    let pending = false;
+    let lastActivity = -Infinity;
+    let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
+    const clearSession = () => {
+      if (stopped) return;
+      setUser(null); setAuthToken(null); setUsers([]); setEcosystemApps([]);
+      setOrganizationName("V79 Digital"); setAccountMenuOpen(false);
+    };
+    const check = async (activity = false) => {
+      if (stopped || pending) return;
+      pending = true;
+      const sent = performance.now();
+      try {
+        const r = await fetch(activity ? "/api/auth/activity" : "/api/auth/session-status", {
+          method: activity ? "POST" : "GET", cache:"no-store", signal:controller.signal,
+        });
+        if (stopped) return;
+        if (r.status === 401) { clearSession(); return; }
+        if (!r.ok) return;
+        const {remainingMs} = await r.json();
+        if (stopped || !Number.isFinite(remainingMs) || remainingMs < 0) return;
+        if (expiryTimer) clearTimeout(expiryTimer);
+        expiryTimer = setTimeout(clearSession, Math.max(0, remainingMs - (performance.now() - sent)));
+      } catch { /* A failed request never extends the confirmed deadline. */ }
+      finally { pending = false; }
+    };
+    const onActivity = (e: Event) => {
+      if (!e.isTrusted || document.hidden || pending || performance.now() - lastActivity < 30_000) return;
+      lastActivity = performance.now();
+      void check(true);
+    };
+    const onVisibility = () => { if (!document.hidden) void check(); };
+    window.addEventListener("pointerdown",onActivity);
+    window.addEventListener("keydown",onActivity);
+    document.addEventListener("visibilitychange",onVisibility);
+    const poll = window.setInterval(() => { if (!document.hidden) void check(); },30_000);
+    void check();
+    return () => {
+      stopped=true; controller.abort(); clearInterval(poll);
+      if(expiryTimer) clearTimeout(expiryTimer);
+      window.removeEventListener("pointerdown",onActivity);
+      window.removeEventListener("keydown",onActivity);
+      document.removeEventListener("visibilitychange",onVisibility);
     };
   }, [user]);
 

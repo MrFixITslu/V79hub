@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { request as httpRequest } from "node:http";
+import { totpCode } from "../server/security-contract.mjs";
 import { signPlatformRequest } from "../server/platform-contract.mjs";
 
 if (process.env.GITHUB_ACTIONS !== "true" || process.env.V79_EPHEMERAL_CI !== "1" ||
@@ -35,12 +36,23 @@ for(const [name,url] of hosts){
 }
 // Stage A must travel through the real four-app provisioners before any
 // entitlement or launch test. Neither the secrets nor invite/launch tickets
-// are logged. MFA is deliberately disabled ONLY in this disposable CI stack.
+// are logged. MFA enrolment is exercised only with disposable synthetic identities.
 const base="http://v79-hub:3040";
 if (process.env.STAGE_ADMIN_PASSWORD?.length < 24) {
   throw Error("Synthetic administrator secret missing from CI-only staging container");
 }
-const adminLogin=await fetch(base+"/api/auth/login",{
+async function syntheticLogin(options){
+  const first=await fetch(base+"/api/auth/login",{...options,redirect:"manual"});
+  if(first.status!==202)return first;
+  assert.equal(first.headers.get("set-cookie"),null);
+  const challenge=await first.json();
+  assert.equal(challenge.mfaRequired,true);assert.equal(challenge.setupRequired,true);
+  assert.match(challenge.secret,/^[A-Z2-7]+$/);
+  const complete=await fetch(base+"/api/auth/mfa/complete-login",{method:"POST",redirect:"manual",headers:{"content-type":"application/json"},body:JSON.stringify({challengeId:challenge.challengeId,code:totpCode(challenge.secret,challenge.serverTime)})});
+  assert.equal(complete.status,200,"synthetic MFA enrolment must complete");
+  return complete;
+}
+const adminLogin=await syntheticLogin({
   method:"POST",redirect:"manual",
   headers:{"content-type":"application/json"},
   body:JSON.stringify({username:"admin",password:process.env.STAGE_ADMIN_PASSWORD}),
@@ -116,7 +128,7 @@ for(const [product,serviceId,secret] of products){
 // Exercise real Hub authentication using actual production login and /me
 // routes, while rejecting cross-tenant session reuse and operator access.
 async function loginCustomer(letter) {
-  const login=await fetch(base+"/api/auth/login",{
+  const login=await syntheticLogin({
     method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({
       username:"owner-"+letter+"@example.invalid",

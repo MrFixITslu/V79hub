@@ -1,3 +1,5 @@
+import { AiProviderSettings } from "./AiProviderSettings";
+import { MfaSetupQr } from "./MfaSetupQr";
 import { useEffect, useState } from "react";
 import { Lock, KeyRound, ShieldCheck, Copy, CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react";
 import { ViewState } from "../types";
@@ -117,6 +119,8 @@ export function WorkspaceSecurity({ onNavigate }: { onNavigate: (view: ViewState
           </div>
         </section>
 
+        <AiProviderSettings />
+
         {message && (
           <div className={"rounded-xl border px-4 py-3 text-xs flex items-start gap-2 " + (message.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200" : "border-rose-500/25 bg-rose-500/10 text-rose-200")}>
             {message.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
@@ -144,6 +148,7 @@ export function WorkspaceSecurity({ onNavigate }: { onNavigate: (view: ViewState
             {!status?.enabled && challengeId && (
               <div className="mt-5 space-y-4">
                 <div className="rounded-xl border border-[#1a3854] bg-[#06101d] p-4">
+                  <MfaSetupQr uri={provisioningUri} setupKey={secret} />
                   <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Setup key</div>
                   <div className="mt-2 flex items-center gap-2">
                     <code className="flex-1 break-all text-xs text-[#65c9ff]">{secret}</code>

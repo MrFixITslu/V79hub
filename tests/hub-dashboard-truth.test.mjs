@@ -4,7 +4,7 @@ import { register } from "tsx/esm/api";
 register();
 const {
   numericMetric, countMetric, percentMetric, summaryCurrency, moneyMetric,
-  openJobsMetric, hasUsableSummary, connectionCopy,
+  openJobsMetric, hasUsableSummary, connectionCopy, isFreshSourceTimestamp,
 } = await import("../src/lib/dashboardTruth.ts");
 
 test("valid zero is preserved, missing/invalid values never become zero", () => {
@@ -33,6 +33,24 @@ test("money requires a trustworthy product-provided currency, never assumes XCD"
   assert.match(moneyMetric(-8, { currency: "XCD" }), /8\.00/);
 });
 
+test("currency aliases must agree and unknown ISO-looking codes never label money", () => {
+  for (const metrics of [
+    {currencyCode:"XCD",currency:"USD"},
+    {currency:"XCD",currency_code:"EUR"},
+    {currencyCode:"ZZZ"},
+    {currency:"XXX"},
+    {currencyCode:"EC$",currency:"XCD"},
+    {currency:"XCD",currency_code:123},
+  ]) {
+    assert.equal(summaryCurrency(metrics),null);
+    assert.equal(moneyMetric(500,metrics),"—");
+    assert.equal(moneyMetric(0,metrics),"—");
+  }
+  assert.equal(summaryCurrency({currencyCode:" xcd ",currency:"XCD",currency_code:"xcd"}),"XCD");
+  assert.equal(summaryCurrency({currencyCode:null,currency:"USD",currency_code:" "}),"USD");
+  assert.match(moneyMetric(25,{currency:"XCD"}),/25\.00/);
+});
+
 test("open-job totals distinguish absent, invalid, and actual zero statuses", () => {
   assert.equal(openJobsMetric(undefined), null);
   assert.equal(openJobsMetric({}), null);
@@ -40,6 +58,10 @@ test("open-job totals distinguish absent, invalid, and actual zero statuses", ()
   assert.equal(openJobsMetric({ open: 0, closed: 12 }), 0);
   assert.equal(openJobsMetric({ open: 4, in_progress: "2", resolved: 6 }), 6);
   assert.equal(openJobsMetric({ open: -1 }), null);
+  // Tiquet terminal statuses: completed, paid and cancelled.
+  assert.equal(openJobsMetric({ cancelled: 5, invoiced: 1 }), 1);
+  assert.equal(openJobsMetric({ paid: 2, completed: 3, cancelled: 4 }), 0);
+  assert.equal(openJobsMetric({ request: 1, estimation: 1, "in-progress": 1, review: 1, invoiced: 1 }), 5);
 });
 
 test("status ok without actual metrics is not a successful data summary", () => {
@@ -48,6 +70,20 @@ test("status ok without actual metrics is not a successful data summary", () => 
   assert.equal(hasUsableSummary({ status: "restricted", metrics: { sales: 99 } }), false);
   assert.equal(hasUsableSummary({ status: "ok", metrics: { sales: 0 } }), true);
   assert.equal(hasUsableSummary({ status: "ok", metrics: { jobsByStatus: { open: 0, closed: 1 } } }), true);
+});
+
+test("freshness requires a zoned source timestamp within the permitted clock window", () => {
+  const now = Date.parse("2026-11-26T22:00:00Z");
+  for (const offset of [-30000, -1, 0, 5000]) {
+    assert.equal(isFreshSourceTimestamp(new Date(now+offset).toISOString(),now),true);
+  }
+  for (const offset of [-30001,5001,86400000]) {
+    assert.equal(isFreshSourceTimestamp(new Date(now+offset).toISOString(),now),false);
+  }
+  for (const invalid of [null,undefined,"","2026-11-26","2026-11-26T22:00:00","not-a-date",0]) {
+    assert.equal(isFreshSourceTimestamp(invalid,now),false);
+  }
+  assert.equal(isFreshSourceTimestamp("2026-11-26T18:00:00-04:00",now),true);
 });
 
 test("no-app, failed, and partial states cannot show an all-clear", () => {

@@ -14,6 +14,7 @@ function fixture() {
       memberships: [
         { organizationId: "org-a", userId: "owner-a", role: "owner", status: "active" },
       ],
+      organizationPlans: [{ organizationId: "org-a", status: "active", accessPolicyType: "paid", paidThroughAt: new Date(Date.now() + 86400000).toISOString() }],
       appEntitlements: [
         { organizationId: "org-a", appId: "app-marketing", enabled: true },
       ],
@@ -49,6 +50,7 @@ for (const [description, change] of [
   ["wrong Marketing owner", x => { x.identity.marketingUserId = "other-user"; }],
   ["wrong Hub owner", x => { x.identity.hubOwnerUserId = "other-owner"; }],
   ["inactive organisation", x => { x.state.organizations[0].status = "suspended"; }],
+  ["expired subscription", x => { x.state.organizationPlans[0].paidThroughAt = new Date(0).toISOString(); }],
   ["disabled entitlement", x => { x.state.appEntitlements[0].enabled = false; }],
   ["inactive mapping", x => { x.state.appTenantMappings[0].status = "pending"; }],
   ["multiple active owners", x => {
