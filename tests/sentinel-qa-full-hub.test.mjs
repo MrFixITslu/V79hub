@@ -294,13 +294,27 @@ for (const backend of ["json", "postgres"]) {
     await stop(running.child);
     const sessionFile=path.join(dir,"hub-sessions.json");
     const oldSessions=JSON.parse(await readFile(sessionFile,"utf8"));
-    oldSessions.sessions.push({tokenHash:crypto.createHash("sha256").update(staleToken).digest("hex"),
+    const fixtureNow=Date.now();
+    const legacyToken="v79_tok_"+random();
+    const legacyCookie="v79_hub_session="+legacyToken;
+    const legacySession={tokenHash:crypto.createHash("sha256").update(legacyToken).digest("hex"),
       userId:f.owner,organizationId:f.ownerOrg,username:"admin",role:"admin",
-      expiresAt:Date.now()+3600000,mfaVerified:false});
+      expiresAt:fixtureNow+3600000,mfaVerified:false};
+    oldSessions.sessions.push(legacySession);
+    oldSessions.sessions.push({...legacySession,tokenHash:crypto.createHash("sha256").update(staleToken).digest("hex"),
+      createdAt:fixtureNow,lastActivityAt:fixtureNow,absoluteExpiresAt:fixtureNow+86400000});
     await writeFile(sessionFile,JSON.stringify(oldSessions),{mode:0o600});
     await start(true);
+    assert.equal((await request("/api/auth/me",{cookie:legacyCookie})).status,401,"legacy sessions without lifetime provenance require a fresh login");
+    assert.equal((await request("/api/admin/sentinel-qa/status",{cookie:legacyCookie})).status,401);
     assert.equal((await request("/api/auth/me",{cookie:staleCookie})).status,200);
     assert.equal((await request("/api/admin/sentinel-qa/status",{cookie:staleCookie})).status,403);
+    // Preserve the negative security cases after mandatory product MFA at login.
+    assert.equal((await request("/api/admin/billing/manual/orders",{cookie:staleCookie})).status,403);
+    assert.equal((await request("/api/admin/billing/manual/orders/v79_synthetic/confirm",{method:"POST",cookie:staleCookie,body:{bankStatementVerified:false}})).status,403);
+    assert.equal((await request("/api/agent/proposals",{cookie:staleCookie})).status,403);
+    assert.equal((await request("/api/agent/proposals",{method:"POST",cookie:staleCookie,body:{operation:"draft_inventory_review",targetSystem:"pos"}})).status,403);
+    assert.equal((await request("/api/agent/proposals/01234567-89ab-4cde-8000-0123456789ab/decision",{method:"POST",cookie:staleCookie,body:{decision:"approve",expectedRevision:1}})).status,403);
     assert.equal((await request(create,{method:"POST",cookie:staleCookie,body:ack})).status,403);
     assert.equal((await request(create+"/"+f.customerOrg+"/cleanup-preview",{cookie:staleCookie})).status,403);
     assert.equal((await request(create+"/"+f.customerOrg+"/cleanup",{method:"POST",cookie:staleCookie,body:{}})).status,403);

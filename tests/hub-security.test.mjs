@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
@@ -87,6 +88,7 @@ test('private data, retired embedded APIs and one-time app launch', {timeout:300
     await rm(dir,{recursive:true,force:true});
   });
   const request=(path,options={})=>fetch(origin+path,{redirect:'manual',...options});
+  const loginFixture=fixtureLogin(origin);
   for(let i=0;i<150;i++){try{if((await request('/api/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
   let health;try{health=await request('/api/health');}catch{throw new Error(`Hub failed to start: ${errors}`);}
   assert.equal(health.status,200,errors);
@@ -96,7 +98,7 @@ test('private data, retired embedded APIs and one-time app launch', {timeout:300
   assert.equal((await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'admin',password:'password123'})})).status,401);
   assert.equal((await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'x'.repeat(121),password:'wrong'})})).status,400);
   assert.equal((await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'admin',password:'x'.repeat(1025)})})).status,400);
-  const login=await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'admin',password:'a-unique-admin-password-1234'})});
+  const login=await loginFixture({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'admin',password:'a-unique-admin-password-1234'})});
   assert.equal(login.status,200,errors);
   const preservedStore=JSON.parse(await readFile(storeFile,'utf8'));
   assert.equal(preservedStore.inventory[0].id,'legacy-stock-must-survive');
@@ -159,7 +161,7 @@ test('private data, retired embedded APIs and one-time app launch', {timeout:300
   const createdUser=await create.clone().json();
   const afterInvite=JSON.parse(await readFile(storeFile,'utf8'));
   assert.equal(afterInvite.memberships.some(member=>member.userId===createdUser.id),true);
-  const viewerLogin=await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'viewer',password:'viewer-password-1234'})});
+  const viewerLogin=await loginFixture({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'viewer',password:'viewer-password-1234'})});
   const viewerCookie=viewerLogin.headers.get('set-cookie').split(';')[0];
   const financeCallsBeforeViewer=financeSummaryCalls;
   const viewerSummary=await (await request('/api/dashboard/summary',{headers:{Cookie:viewerCookie}})).json();
@@ -183,7 +185,7 @@ test('private data, retired embedded APIs and one-time app launch', {timeout:300
   assert.equal((await request('/api/users',{method:'POST',headers,body:JSON.stringify({username:'bad-name',password:'valid-password-1234',fullName:{unexpected:true}})})).status,400);
   const persistedAfterRejects=JSON.parse(await readFile(storeFile,'utf8'));
   assert.equal(persistedAfterRejects.users.find(user=>user.id===otherAdminId).username,'otheradmin');
-  const otherLogin=await request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'otheradmin',password:'another-admin-password-1234'})});
+  const otherLogin=await loginFixture({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'otheradmin',password:'another-admin-password-1234'})});
   assert.equal(otherLogin.status,200);
   assert.equal((await otherLogin.clone().json()).user.platformOperator,false);
   const otherCookie=otherLogin.headers.get('set-cookie').split(';')[0];

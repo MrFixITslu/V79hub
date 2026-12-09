@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -104,13 +105,14 @@ test("POS customer provisioning activates only the exact Hub tenant and enables 
   });
 
   const request = (path, options = {}) => fetch(origin + path, { redirect: "manual", ...options });
+  const loginFixture=fixtureLogin(origin);
   for (let i = 0; i < 300; i++) {
     try { if ((await request("/api/health")).ok) break; } catch {}
     if (i === 299) assert.fail(logs || "Hub did not start");
     await new Promise(resolve => setTimeout(resolve, 50));
   }
 
-  const login = await request("/api/auth/login", {
+  const login = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "admin", password: "owner-password-123456789" }),

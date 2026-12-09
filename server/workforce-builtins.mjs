@@ -4,6 +4,11 @@ import {createHash} from "node:crypto";
 // Build-time pinned skills. The registry may add advisory guidance but NEVER
 // overwrite these trusted originals or replace the agent's runtime pins.
 const ROLES = Object.freeze([
+  {"id": "design", "name": "design", "focus": "Read-only specialist guidance; no execution authority", "sha": "caeb2ef68c6ba6c68cf32f6e06c877004b9c9db4"},
+  {"id": "creative-reviewer", "name": "creative-reviewer", "focus": "Read-only specialist guidance; no execution authority", "sha": "8d55afd149a747e8a8ba9946f67b767f454bddbd"},
+  {"id": "head-marketing", "name": "head-marketing", "focus": "Read-only specialist guidance; no execution authority", "sha": "cf30708838168d075230c76e41f2f0d99874c0d7"},
+  {"id": "website-studio", "name": "V79 Website Studio", "focus": "Read-only specialist guidance; no execution authority", "sha": "e00701a97f202cb0c8f251a87c490b03952ea1fa"},
+  {"id": "interactive-learning", "name": "V79 Interactive Learning", "focus": "Read-only specialist guidance; no execution authority", "sha": "52b3e4e5d9c6765fd1de6ad4b2cffb779d1fb528"},
   {id:"ceo", name:"CEO", focus:"Strategic decisions, portfolio risk and founder priorities", sha:"29108d06d5fa30ad491dec022331811df134b376"},
   {id:"coo", name:"COO", focus:"Daily operations, service delivery and tracked blockers", sha:"46f5e0fe40c328aa4b66ad137e9b58b7bab703e1"},
   {id:"finance", name:"Finance", focus:"Verified finance signals, budgets and risk without transactions", sha:"be38136760e41013f0106d5a244807726d7999a5"},

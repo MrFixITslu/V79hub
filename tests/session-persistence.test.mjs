@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -74,7 +75,7 @@ test("Hub session survives restart without persisting the raw cookie token", { t
     await rm(dir, { recursive: true, force: true });
   });
 
-  const login = await fetch(origin + "/api/auth/login", {
+  const login = await fixtureLogin(origin)({
     method: "POST",
     redirect: "manual",
     headers: { "content-type": "application/json" },

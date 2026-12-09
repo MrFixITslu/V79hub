@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -222,13 +223,14 @@ test("team access release gate provisions, scopes and revokes POS Tiquet and Mar
   });
 
   const request = (path, options = {}) => fetch(origin + path, { redirect: "manual", ...options });
+  const loginFixture=fixtureLogin(origin);
   for (let i = 0; i < 300; i++) {
     try { if ((await request("/api/health")).ok) break; } catch {}
     if (i === 299) assert.fail(logs || "Hub did not start");
     await new Promise(resolve => setTimeout(resolve, 50));
   }
 
-  const operatorLogin = await request("/api/auth/login", {
+  const operatorLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "admin", password: "owner-password-123456789" }),
@@ -357,7 +359,7 @@ test("team access release gate provisions, scopes and revokes POS Tiquet and Mar
   assert.equal(mocks.pos.teamDeprovisioned.length, 0);
   assert.equal((await request("/api/apps/pos/launch", { headers: { Cookie: managerCookie } })).status, 401);
 
-  const relogin = await request("/api/auth/login", {
+  const relogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -381,7 +383,7 @@ test("team access release gate provisions, scopes and revokes POS Tiquet and Mar
   assert.equal(roleChange.status, 200, await roleChange.clone().text());
   assert.equal(mocks.pos.teamDeprovisioned.length, 1);
 
-  const viewerLogin = await request("/api/auth/login", {
+  const viewerLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

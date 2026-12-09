@@ -15,7 +15,7 @@ const validName = value =>
   value === value.trim() &&
   !/[\x00-\x1f\x7f]/.test(value);
 
-export function createMarketingRenameHandler({ verify, secret, rename }) {
+export function createMarketingRenameHandler({ verify, secret, rename, resolveScopedOwner = (_organizationId, _scopedOwnerUserId) => null }) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
 
@@ -43,12 +43,14 @@ export function createMarketingRenameHandler({ verify, secret, rename }) {
     }
 
     const {
-      organizationId, hubOwnerUserId, marketingBusinessId,
+      organizationId, hubOwnerUserId: legacyOwnerUserId, scopedOwnerUserId, marketingBusinessId,
       marketingUserId, expectedName, name, eventId, occurredAt,
     } = b;
 
     if (
-      ![organizationId, hubOwnerUserId, marketingBusinessId,
+      (legacyOwnerUserId !== undefined) === (scopedOwnerUserId !== undefined) ||
+      !validId(scopedOwnerUserId ?? legacyOwnerUserId) ||
+      ![organizationId, marketingBusinessId,
         marketingUserId, eventId].every(validId) ||
       !validName(name) ||
       !validName(expectedName) ||
@@ -58,6 +60,13 @@ export function createMarketingRenameHandler({ verify, secret, rename }) {
       !Number.isFinite(Date.parse(occurredAt))
     ) {
       return res.status(400).json({ error: "Invalid rename fields" });
+    }
+
+    const hubOwnerUserId = scopedOwnerUserId !== undefined
+      ? resolveScopedOwner(organizationId, scopedOwnerUserId)
+      : legacyOwnerUserId;
+    if (!validId(hubOwnerUserId)) {
+      return res.status(403).json({ error: "Rename authorisation failed" });
     }
 
     // Stable across retries, independent of the HMAC request timestamp.
@@ -95,6 +104,11 @@ export function createMarketingRenameHandler({ verify, secret, rename }) {
 
     try {
       const result = await rename(input);
+      // A replay of an old event must not confirm an obsolete name.
+      const currentName = result.state?.organizations?.find(o => o.id === organizationId)?.name;
+      if (currentName !== name) {
+        return res.status(409).json({ error: "Organisation name changed; reload before retrying" });
+      }
       return res.status(result.duplicate ? 200 : 202).json({
         accepted: true,
         applied: result.applied,

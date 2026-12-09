@@ -25,6 +25,7 @@ async function request({
   timestamp = "timestamp-1",
   rename = async () => ({
     applied: true, duplicate: false, revision: 2,
+    state: { organizations: [{ id: "org-a", name: "New Name" }] },
   }),
 } = {}) {
   const rawBody = JSON.stringify(body);
@@ -86,6 +87,7 @@ test("retries retain stable audit identity and payload", async () => {
     timestamp: "timestamp-2",
     rename: async () => ({
       applied: false, duplicate: true, revision: 2,
+      state: { organizations: [{ id: "org-a", name: "New Name" }] },
     }),
   });
   assert.deepEqual(a.calls[0], b.calls[0]);
@@ -146,4 +148,11 @@ test("rejects conflicting duplicate event IDs", async () => {
     },
   });
   assert.equal(res.code, 409);
+});
+
+
+test("rejects a stale duplicate receipt without confirming an obsolete name", async () => {
+  const { res } = await request({ rename: async () => ({ applied: false, duplicate: true, revision: 3, state: { organizations: [{ id: "org-a", name: "Newer Name" }] } }) });
+  assert.equal(res.code, 409);
+  assert.equal(res.payload.accepted, undefined);
 });

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { Pool } from "pg";
 import { PostgresStoreRepository } from "./postgres-store.mjs";
+import { initializeFreshStore } from "./fresh-install-store.mjs";
 
 export function createHubStorePersistence({
   backend = "json",
@@ -110,6 +111,11 @@ export function createHubStorePersistence({
     });
   }
 
+  async function bootstrapEmpty(expectedDatabase, initialFactory) {
+    if (mode !== "postgres" || !activePool) throw new Error("Fresh installation requires PostgreSQL.");
+    return initializeFreshStore(activePool, expectedDatabase, initialFactory);
+  }
+
   async function close() {
     await persistChain.catch(() => {});
     if (ownsPool) await activePool.end();
@@ -118,6 +124,7 @@ export function createHubStorePersistence({
   return {
     mode,
     load,
+    bootstrapEmpty,
     save,
     renameOrganizationWithOutbox,
     deliveryRepository: repository,

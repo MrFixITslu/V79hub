@@ -1,9 +1,10 @@
-import {REVIEW_OPERATION, validateReviewPayload, assertReviewCanBeProposed} from "./workforce-specialist-delivery.mjs";
+import {REVIEW_OPERATION, validateReviewPayload, assertReviewCanBeProposed, REVIEW_ROLES, taskDigest} from "./workforce-specialist-delivery.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { GOOGLE_OPERATIONS, validateGooglePayload } from './workforce-google.mjs';
+import {WORKSPACE_OPERATIONS,validateWorkspacePayload} from './workforce-workspace.mjs';
 
-export const WORK_SYSTEMS = Object.freeze(["hub", "tiquet", "marketing", "ffpro", "pos", "academy", "website", "games", "sentinel", "lasertag", "gmail", "calendar"]);
-export const WORK_OPERATIONS = Object.freeze([REVIEW_OPERATION, "create_work_item", "validate_release", "deploy_release", "rollback_release", ...GOOGLE_OPERATIONS]);
+export const WORK_SYSTEMS = Object.freeze(["hub", "tiquet", "marketing", "ffpro", "pos", "academy", "website", "games", "sentinel", "lasertag", "gmail", "calendar", "workspace"]);
+export const WORK_OPERATIONS = Object.freeze([REVIEW_OPERATION, "create_work_item", "update_work_item", "validate_release", "deploy_release", "rollback_release", ...GOOGLE_OPERATIONS,...WORKSPACE_OPERATIONS]);
 const SHA = /^[a-f0-9]{64}$/;
 const COMMIT = /^[a-f0-9]{40}$/;
 const MAX = 2000;
@@ -24,8 +25,18 @@ export function validateWorkRequest(input) {
     validateReviewPayload(input.payload);
   } else if (GOOGLE_OPERATIONS.includes(input.operation)) {
     validateGooglePayload(input.operation, input.system, input.payload);
-  } else if (["gmail", "calendar"].includes(input.system)) {
+  } else if (WORKSPACE_OPERATIONS.includes(input.operation)) {
+    validateWorkspacePayload(input.operation,input.system,input.payload);
+    if(input.operation==="create_project_folder"&&input.idempotencyKey!=="project-folder-"+createHash("sha256").update(input.payload.eventId).digest("hex"))
+      throw Error("Project folder idempotency key must match the approved event");
+  } else if (["gmail", "calendar", "workspace"].includes(input.system)) {
     throw new Error("Google systems require a bounded Google operation");
+  } else if (input.operation === "update_work_item") {
+    const p=input.payload;
+    if(!exact(p,["taskId","expectedTaskDigest","assignedTo","status","evidence"])||
+       typeof p.taskId!=="string"||!/^[A-Za-z0-9-]{1,128}$/.test(p.taskId)||!SHA.test(p.expectedTaskDigest)||
+       !REVIEW_ROLES.includes(p.assignedTo)||!["open","completed"].includes(p.status)||!text(p.evidence,500))
+      throw Error("Invalid bounded work-item update");
   } else if (input.operation === "create_work_item") {
     if (!exact(input.payload, ["detail"]) || !text(input.payload.detail, 2000)) throw new Error("Invalid work item");
   } else if (!exact(input.payload, ["commitSha", "manifestSha256"]) ||
@@ -36,7 +47,7 @@ export function workDigest(input) {
   const request = validateWorkRequest(input);
   return createHash("sha256").update(JSON.stringify([
     request.operation, request.system, request.summary,
-    (request.operation === REVIEW_OPERATION || GOOGLE_OPERATIONS.includes(request.operation)) ? Object.keys(request.payload).sort().map(k=>[k,request.payload[k]]) :
+    (request.operation === REVIEW_OPERATION || request.operation === "update_work_item" || GOOGLE_OPERATIONS.includes(request.operation) || WORKSPACE_OPERATIONS.includes(request.operation)) ? Object.keys(request.payload).sort().map(k=>[k,request.payload[k]]) :
       request.operation === "create_work_item" ? request.payload.detail : [request.payload.commitSha, request.payload.manifestSha256],
     request.idempotencyKey,
   ])).digest("hex");
@@ -62,6 +73,7 @@ export function proposeWork(state, input, { organizationId, actor, now = Date.no
   const prior = state.jobs.find(j => j.organizationId === organizationId && j.idempotencyKey === request.idempotencyKey);
   if (prior) { if (prior.digest !== digest) fail("Idempotency conflict"); return prior; }
   if (request.operation === REVIEW_OPERATION && assertReviewCanBeProposed(state, request.payload, organizationId).system !== request.system) fail("Task system mismatch");
+  if(request.operation==="update_work_item")verifiedAdministrativeTask(state,request.payload,organizationId,request.system);
   if (state.jobs.length >= MAX) fail("Action capacity reached");
   const job = { ...request, id: randomUUID(), organizationId, createdBy: actor, digest,
     status: "pending", revision: 1, createdAt: new Date(now).toISOString(),
@@ -124,6 +136,30 @@ export function createApprovedWorkItem(state, id, { organizationId, actor, expec
   state.tasks.push(task); job.status = "succeeded"; job.revision++;
   job.result = { taskId: task.id, at: new Date(now).toISOString() };
   event(state, job, actor, "work_item_created", now); return job;
+}
+export function administrativeTaskDigest(task) {
+ return createHash("sha256").update(JSON.stringify([taskDigest(task),task.assignedTo,task.status,task.lastAdminUpdateId||null,task.lastReviewJobId||null])).digest("hex");
+}
+function verifiedAdministrativeTask(state,p,org,system){
+ const task=state.tasks.find(t=>t.id===p.taskId&&t.organizationId===org);
+ const source=task&&state.jobs.find(j=>j.id===task.jobId&&j.organizationId===org);
+ if(!task||task.status!=="open"||task.system!==system||source?.operation!=="create_work_item"||
+    source.status!=="succeeded"||source.result?.taskId!==task.id||source.approval?.digest!==source.digest||
+    administrativeTaskDigest(task)!==p.expectedTaskDigest)fail("Work item changed or unavailable");
+ if(state.jobs.some(j=>j.organizationId===org&&j.operation===REVIEW_OPERATION&&j.payload?.taskId===task.id&&
+    (["pending","approved","running","uncertain"].includes(j.status)||(j.status==="succeeded"&&!j.result?.ownerAccepted))))fail("Resolve specialist review before updating task");
+ return task;
+}
+export function executeApprovedTaskUpdate(state,id,{organizationId,actor,expectedRevision,now=Date.now()}){
+ const job=find(state,id,organizationId);revision(job,expectedRevision);
+ if(state.paused||!actor||job.operation!=="update_work_item"||!approved(job,now))fail("Work item update requires current approval");
+ const task=verifiedAdministrativeTask(state,job.payload,organizationId,job.system);
+ task.assignedTo=job.payload.assignedTo;task.status=job.payload.status;
+ task.lastAdminUpdateId=job.id;task.updatedAt=new Date(now).toISOString();
+ if(task.status==="completed"){task.completedAt=task.updatedAt;task.completion={kind:"owner-approved-administrative-evidence",by:actor,evidence:job.payload.evidence};}
+ job.status="succeeded";job.revision++;
+ job.result={taskId:task.id,at:task.updatedAt};
+ event(state,job,actor,"work_item_updated",now);return job;
 }
 export function pauseWork(state, paused, { actor, now = Date.now() }) {
   if (typeof paused !== "boolean" || !actor) fail("Invalid pause request");

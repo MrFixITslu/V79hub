@@ -10,7 +10,7 @@ export const HELP_APPS = Object.freeze([
   {id:'pos', name:'POS', description:'Products, registers, sales, refunds and stock.'},
   {id:'ffpro', name:'FFPRO', description:'Transactions, budgets, receipts, projects and forecasts.'},
   {id:'marketing', name:'Marketing', description:'Business profile, campaigns, graphics and publishing.'},
-  {id:'academy', name:'Academy', description:'Courses, separate learner access and progress.'},
+  {id:'academy', name:'Academy', description:'Courses, workspace sign-in, course access and progress.'},
   {id:'combatzone', name:'CombatZone', description:'Laser tag packages, teams and booking requests.'},
 ]);
 const appIds = new Set(HELP_APPS.map(a=>a.id));
