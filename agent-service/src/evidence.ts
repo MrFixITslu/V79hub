@@ -87,7 +87,11 @@ function statusFor(
   const ageMs = nowMs - sourceMs;
   // A source observation cannot come from well AFTER the Hub envelope that
   // purportedly collected it. Tolerate only the existing 120s clock skew.
-  if (!Number.isFinite(sourceMs) || !Number.isFinite(envelopeMs) ||
+  const collectionAgeMs = nowMs - envelopeMs;
+  // Apply the same envelope freshness rule as verifySignedOwnerSnapshot
+  // even when constructing a ledger directly.
+  if (!Number.isFinite(sourceMs) || !Number.isFinite(collectionAgeMs) ||
+      collectionAgeMs < -120_000 || collectionAgeMs > 900_000 ||
       sourceMs - envelopeMs > 120_000 || ageMs < -120_000) {
     return { state: "unknown", ageSeconds: null };
   }

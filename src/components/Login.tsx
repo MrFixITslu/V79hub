@@ -42,7 +42,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [organizationId, setOrganizationId] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryEnabled, setRecoveryEnabled] = useState(false);
-  const [supportEmail, setSupportEmail] = useState("vision79slu@gmail.com");
+  const [supportEmail, setSupportEmail] = useState("support@v79sl.com");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [challengeId, setChallengeId] = useState("");

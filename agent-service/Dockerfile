@@ -9,6 +9,8 @@ COPY tsconfig.json ./
 COPY src ./src
 COPY workforce ./workforce
 COPY tests ./tests
+COPY scripts ./scripts
+COPY governance ./governance
 
 # Runtime user matches the owner-restricted 0600 secret's UID:GID in pilot staging.
 # No write access to /app is required; /tmp is supplied as tmpfs for read-only runs.

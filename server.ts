@@ -50,6 +50,7 @@ import { createOwnerStepUpRouter, rotateVerifiedSession } from "./server/owner-s
 import { HUB_MAX_SESSION_MS, newHubSessionLifetime, validHubSessionLifetime, touchHubSessionLifetime } from "./server/session-lifetime.mjs";
 import { productBindingEnabled, validLineage, productSessionActive } from "./server/product-session-binding.mjs";
 import { createSkillRegistry } from "./server/workforce-skill-registry.mjs";
+import { projectManagedSkillMap } from "./server/workforce-skill-context.mjs";
 import {createExecutiveGovernanceStore,createExecutiveGovernanceRouter} from "./server/executive-governance.mjs";
 import { createPackageStore } from "./server/workforce-skill-packages.mjs";
 import {scheduledSkillRouter} from "./server/workforce-skill-scheduled.mjs";
@@ -2776,7 +2777,7 @@ app.post("/api/team-invitation/accept", async (req, res) => {
 
 const resendApiKey = String(process.env.RESEND_API_KEY || "").trim();
 const hubEmailFrom = String(process.env.V79_HUB_EMAIL_FROM || "").trim();
-const hubRecoveryContact = normalizeEmail(process.env.V79_HUB_RECOVERY_EMAIL) || vision79OwnerEmail;
+const hubRecoveryContact = normalizeEmail(process.env.V79_HUB_RECOVERY_EMAIL) || "support@v79sl.com";
 const appPublicUrl = String(process.env.APP_URL || "").replace(/\/$/, "");
 let transactionalEmail: ReturnType<typeof createResendTransactionalSender> | null = null;
 if (resendApiKey && hubEmailFrom) {
@@ -5929,18 +5930,25 @@ app.post("/api/agent/chat", async (req, res) => {
       return res.json({output,model:"none",modelProvider:"deterministic",mode:"read-only",source:"approved SOP revisions",matches});
     }catch{return res.status(503).json({error:"Knowledge retrieval unavailable."});}
   }
-  let managedSkills: ReturnType<NonNullable<typeof skillRegistry>["assignedSkills"]> | undefined;
+  let managedSkills: ReturnType<typeof projectManagedSkillMap> | undefined;
   if (skillManagerEnabled()) {
     if (!skillRegistry) return res.status(503).json({ error: "Skill registry key is unavailable" });
-    try { managedSkills = skillRegistry.assignedSkills(); }
-    catch { return res.status(503).json({ error: "Skill registry verification failed" }); }
+    try { managedSkills = projectManagedSkillMap(skillRegistry.assignedSkills(), message); }
+    catch (error) {
+      if ((error as {status?:number})?.status===413)
+        return res.status(413).json({error:"Skill context transport budget exceeded; select a narrower task."});
+      return res.status(503).json({ error: "Skill registry verification failed" });
+    }
   }
 
   try {
+    const requestBody = JSON.stringify({ message, context, ...(managedSkills ? { managedSkills } : {}) });
+    if (Buffer.byteLength(requestBody,"utf8") > 128 * 1024)
+      return res.status(413).json({error:"Worker request exceeds the context transport budget."});
     const response = await fetch(`${agentInternalUrl}/api/agent/chat`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-v79-agent-token": agentApiToken },
-      body: JSON.stringify({ message, context, ...(managedSkills ? { managedSkills } : {}) }),
+      body: requestBody,
       signal: AbortSignal.timeout(90000),
     });
     const body = await response.text();

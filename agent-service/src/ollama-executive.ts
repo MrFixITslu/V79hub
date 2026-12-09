@@ -1,3 +1,5 @@
+import { WORKFORCE_GOVERNANCE } from "./workforce-governance.js";
+import { classifiedLocalFetch } from "./classified-model-transport.js";
 import { resolveOllamaNativeRuntime } from "./ollama-native.js";
 import type { ExecutiveRankingRequest, ExecutiveSelector } from "./executive-cycle.js";
 
@@ -10,7 +12,7 @@ export function createLocalExecutiveSelector(
   options: { env?: NodeJS.ProcessEnv; fetchImpl?: typeof fetch } = {},
 ): ExecutiveSelector {
   const runtime = resolveOllamaNativeRuntime(options.env);
-  const fetchImpl = options.fetchImpl || fetch;
+  const fetchImpl = classifiedLocalFetch(options.fetchImpl || fetch);
   return async (request: ExecutiveRankingRequest) => {
     if (request.candidates.length > 10) throw new Error("Too many findings");
     const prompt = JSON.stringify({
@@ -37,9 +39,9 @@ export function createLocalExecutiveSelector(
         messages: [
           {
             role: "system",
-            content: request.stage === "coo"
+            content: WORKFORCE_GOVERNANCE + "\n\n" + (request.stage === "coo"
               ? "You are V79 Digital's COO reviewer. You do not have tools or authority to approve, send, or change anything. Respond ONLY in JSON: {\"findingIds\":[\"existing-id\", ...]}. Include only IDs from the input. Prioritize urgent issues. Do not invent information."
-              : "You are V79 Digital's CEO reviewer. You do not have tools or authority to approve, send, or change anything. Respond ONLY in JSON: {\"findingIds\":[\"existing-id\", ...]}. Include only IDs from the input; review COO ordering for customer and business risk. Do not invent information.",
+              : "You are V79 Digital's CEO reviewer. You do not have tools or authority to approve, send, or change anything. Respond ONLY in JSON: {\"findingIds\":[\"existing-id\", ...]}. Include only IDs from the input; review COO ordering for customer and business risk. Do not invent information."),
           },
           { role: "user", content: prompt },
         ],

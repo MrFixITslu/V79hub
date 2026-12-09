@@ -1,13 +1,14 @@
+import { assertInspectableRequest } from "./classified-model-transport.js";
+import {specialistIntegrationReport} from './specialist-integrations.js';
+import {reviewSpecialistTask} from "./specialist-task-review.js";
 import "dotenv/config";
 import express from "express";
 import fs from "node:fs";
-import { run } from "@openai/agents";
-import { managerAgent } from "./agents.js";
 import { BUSINESS_SYSTEMS } from "./business.js";
 import { checkApproval, type ActionRisk } from "./policy.js";
 import { isValidOwnerContext, type AgentContext } from "./context.js";
 import { agentModelRuntime } from "./model-runtime.js";
-import { readBusinessSnapshot } from "./tools.js";
+import { readBusinessSnapshot,readReviewKnowledge } from "./tools.js";
 import { compactOwnerSnapshot, deterministicFactAnswer, formatPriorityBrief, isPriorityBriefRequest } from "./grounding.js";
 import { prewarmOllamaOwnerAssistant } from "./ollama-native.js";
 import { buildEvidenceLedger, compactFromEvidence } from "./evidence.js";
@@ -65,6 +66,15 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
+// Inspect model-bearing requests before any specialist loads additional evidence.
+app.use("/api", (req, res, next) => {
+  if (req.method === "POST" && ["/agent/chat","/agent/executive-preview","/agent/development-proposal","/agent/task-review"].includes(req.path)) {
+    try { assertInspectableRequest(req.body); }
+    catch { return res.status(422).json({ error: "Input cannot be processed by an AI model under the information classification policy." }); }
+  }
+  next();
+});
+
 app.get("/api/agent/specialists", (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({ mode: "read-only", specialists: workforceRoster(), chatRoles: agentModelRuntime.provider === "ollama" ? chatRoleRoster() : [] });
@@ -83,6 +93,7 @@ app.get("/api/agent/capabilities", (_req, res) => {
     modelProvider: agentModelRuntime.provider,
     model: agentModelRuntime.model,
     routing: agentModelRuntime.provider === "ollama" ? "canonical-role-with-legacy-evidence-scope" : "deterministic-specialist",
+    privacyPolicy: { privateWorker: "local-only", unknownClassification: "local-only", cloudFallback: false, publicCloudWorker: "not-enabled", sharedClassificationSkill: "information-classification", policyVersion: "1.0.0", cloudExecution: "disabled", specialistDuplication: false },
     specialists: workforceRoster(),
     chatRoles: agentModelRuntime.provider === "ollama" ? chatRoleRoster() : [],
     can: [
@@ -117,6 +128,13 @@ app.post("/api/policy/check", (req, res) => {
     return res.status(400).json({ error: "Unknown risk category." });
   }
   return res.json(checkApproval(risk));
+});
+
+app.post('/api/agent/specialist-integrations',async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ if(req.get('origin')||req.get('cookie')||!req.body||Object.keys(req.body).join(',')!=='context'||!isValidOwnerContext(req.body.context||{}))return res.status(403).json({error:'Trusted owner context required'});
+ try{return res.json(specialistIntegrationReport(await readBusinessSnapshot(req.body.context),req.body.context));}
+ catch{return res.status(502).json({error:'Verified specialist integration evidence is unavailable'});}
 });
 
 app.post("/api/agent/evidence", async (req, res) => {
@@ -233,6 +251,18 @@ app.post("/api/agent/development-proposal", async (req, res) => {
   }
 });
 
+app.post("/api/agent/task-review", async (req,res)=>{
+  res.setHeader("Cache-Control","no-store");
+  const token=readApiToken();
+  if(!token || req.header("x-v79-agent-token")!==token || req.get("origin") || req.get("cookie"))
+    return res.status(403).json({error:"Trusted internal caller required"});
+  if(agentModelRuntime.provider!=="ollama")return res.status(503).json({error:"Local model required"});
+  try{
+    const review=await reviewSpecialistTask(req.body,{readSnapshot:readBusinessSnapshot,readKnowledge:readReviewKnowledge});
+    return res.json(review);
+  }catch{return res.status(503).json({error:"Specialist review unavailable; task remains incomplete"});}
+});
+
 app.post("/api/agent/chat", async (req, res) => {
   const message = String(req.body?.message || "").trim();
   const context = req.body?.context as AgentContext | undefined;
@@ -261,33 +291,6 @@ app.post("/api/agent/chat", async (req, res) => {
     const evidence = buildEvidenceLedger(snapshot, chosenSpecialist);
     const investigation = buildInvestigationBrief(evidence);
     const grounding = compactFromEvidence(evidence);
-    // Both local and cloud model providers must receive only the same reviewed
-    // aggregate evidence, never the raw Hub/product payload. Keep the local
-    // model context short while preserving all provenance in the API response.
-    const modelEvidence = evidence.records.map(record => ({
-      system: record.system, source: record.source, state: record.state,
-      reportedAt: record.reportedAt,
-      metrics: record.state === "available" ? record.metrics : [],
-    }));
-    const snapshotText = JSON.stringify({
-      collectedAt: evidence.collectedAt,
-      evidence: modelEvidence,
-      prioritySignals: grounding.prioritySignals,
-    });
-    const maxSnapshotChars = localFastPath ? 6000 : 12000;
-    const trustedSnapshot = snapshotText.length > maxSnapshotChars
-      ? snapshotText.slice(0, maxSnapshotChars) + "...[truncated]"
-      : snapshotText;
-    const groundedMessage = [
-      "TRUSTED CURRENT V79 BUSINESS SNAPSHOT:",
-      trustedSnapshot,
-      "",
-      "OWNER REQUEST:",
-      message,
-      "",
-      "Use the trusted snapshot for current business facts. Do not invent missing values.",
-      "If a requested fact is not present, say it is not available in the current snapshot.",
-    ].join("\n");
     if (localFastPath) {
       if (isPriorityBriefRequest(message) && grounding.prioritySignals.length) {
         return res.json({
@@ -340,6 +343,7 @@ app.post("/api/agent/chat", async (req, res) => {
           responseMode: proposal.responseMode,
           advisoryOutcome: proposal.advisoryOutcome,
           managedSkillVersionsApplied: proposal.advisoryOutcome === "accepted" ? managed.versions : [],
+          managedSkillContextSupplied: managed.coverage,
         });
       }
       const result = await runEvidenceBoundOwnerAssistant(message, evidence, {
@@ -360,24 +364,13 @@ app.post("/api/agent/chat", async (req, res) => {
         responseMode: result.responseMode,
         selectionOutcome: result.selectionOutcome,
         managedSkillVersionsApplied: managed?.versions || [],
+        managedSkillContextSupplied: managed?.coverage || [],
       });
     }
 
-    const result = await run(managerAgent, groundedMessage, { context });
-    return res.json({
-      evidence,
-      investigation,
-      output:
-        typeof result.finalOutput === "string"
-          ? result.finalOutput
-          : JSON.stringify(result.finalOutput),
-      specialist: result.lastAgent?.name || managerAgent.name,
-      mode: "read-only",
-      modelProvider: "openai",
-      model: agentModelRuntime.model,
-    });
+    return res.status(503).json({ error: "Private workforce requires a local model." });
   } catch (error) {
-    console.error("agent run failed", error);
+    console.error("agent run failed", error instanceof Error ? error.name : "error");
     return res.status(500).json({ error: "The agent could not complete this request." });
   }
 });
@@ -392,7 +385,7 @@ app.listen(port, "0.0.0.0", () => {
       })
       .catch((error) => {
         modelWarmState = "failed";
-        console.error("Ollama model prewarm failed", error);
+        console.error("Ollama model prewarm failed", error instanceof Error ? error.name : "error");
       });
   }
 });

@@ -59,8 +59,10 @@ test("read-only evidence endpoint enforces service token, founder scope and Hub 
       ...process.env, PORT: String(port), NODE_ENV: "production",
       V79_AGENT_API_TOKEN: token,
       V79_HUB_AGENT_SNAPSHOT_URL: `http://127.0.0.1:${bind.port}/internal/agent/snapshot`,
-      V79_AGENT_MODEL_PROVIDER: "openai",
-      OPENAI_API_KEY: "test_not_a_real_key",
+      V79_AGENT_MODEL_PROVIDER: "ollama",
+      OLLAMA_BASE_URL: "http://127.0.0.1:11434",
+      OLLAMA_OPENAI_BASE_URL: "http://127.0.0.1:11434/v1",
+      OLLAMA_PREWARM_TIMEOUT_MS: "300",
     },
     stdio: "ignore",
   });
