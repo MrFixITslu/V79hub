@@ -24,6 +24,8 @@ test('status and consume enforce the same live entitlement and do not renew the 
  const s=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
  const status=s.slice(s.indexOf('app.post("/api/platform/session/status"'),s.indexOf('function academyAllowed'));
  assert.match(status,/product!==expectedProduct/);
+ assert.match(status,/if \(!expectedProduct\) return res\.status\(401\)/);
+ assert.match(status,/if \(!productBindingEnabled\(expectedProduct\)\) return res\.status\(404\)/);
  assert.match(status,/verifyPlatformRequest/);assert.match(status,/productSessionActive/);
  assert.doesNotMatch(status,/touchHubSessionLifetime/);
  const consume=s.slice(s.indexOf('app.post("/api/platform/session/consume"'),s.indexOf('server.on("upgrade"'));

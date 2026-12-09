@@ -1754,7 +1754,8 @@ app.post("/api/platform/session/status", (req, res) => {
   const source = req.get("x-v79-service-id") || "";
   const managed = managedProduct(source);
   const expectedProduct = source === "v79-pos" ? "pos" : managed;
-  if (!expectedProduct || !productBindingEnabled(expectedProduct)) return res.status(404).json({active:false});
+  if (!expectedProduct) return res.status(401).json({active:false});
+  if (!productBindingEnabled(expectedProduct)) return res.status(404).json({active:false});
   const secret = expectedProduct === "pos" ? posServiceSecret : managed ? process.env[managedLaunch[managed].secretEnv] || "" : "";
   const raw = (req as any).rawBody;
   if (secret.length<32 || !Buffer.isBuffer(raw) || !verifyPlatformRequest({
