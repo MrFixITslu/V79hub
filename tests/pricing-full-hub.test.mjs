@@ -1,3 +1,4 @@
+import {fixtureLogin} from './helpers/fixture-mfa-login.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -52,6 +53,7 @@ test("full Hub pricing requests preserve trial, payments and entitlements across
   });
 
   const request = (url, options = {}) => fetch(origin + url, { redirect: "manual", ...options });
+  const loginFixture=fixtureLogin(origin);
   let ready = false;
   for (let i = 0; i < 300; i++) {
     try {
@@ -68,7 +70,7 @@ test("full Hub pricing requests preserve trial, payments and entitlements across
   })).status, 403);
   assert.equal((await request("/api/admin/onboarding/invitations")).status, 401);
 
-  const operatorLogin = await request("/api/auth/login", {
+  const operatorLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "admin", password: "owner-password-123456789" }),
@@ -263,7 +265,7 @@ test("full Hub pricing requests preserve trial, payments and entitlements across
   assert.equal(workspaceChoice.organizations.length, 2);
   assert.deepEqual(new Set(workspaceChoice.organizations.map(org => org.id)), new Set([firstOrgId, secondOrgId]));
 
-  const selectedLogin = await request("/api/auth/login", {
+  const selectedLogin = await loginFixture({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

@@ -8,7 +8,7 @@ import {createRequire} from 'node:module';
 import {createBusinessEventReceiver,createPlatformEventDispatcher} from '../server/business-events.mjs';
 import {createWebsiteLeadEventReceiver} from '../server/website-lead-events.mjs';
 import {signPlatformRequest} from '../server/platform-contract.mjs';
-const require=createRequire('/app-reconciled/package.json'),express=require('express');
+const require=createRequire(import.meta.url),express=require('express');
 test('real HTTP dispatch: Website preserved, Tiquet/FFPRO receipt, concurrent replay and tenant denial',async t=>{
  const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'v79-http-events-'));
  const keys={website:'w'.repeat(48),tiquet:'t'.repeat(48),ffpro:'f'.repeat(48)};
