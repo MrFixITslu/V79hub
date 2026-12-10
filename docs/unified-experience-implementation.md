@@ -12,7 +12,7 @@ Use the existing Hub as the identity, workspace, entitlement and billing authori
 | Embed the suite around existing apps | Quick navigation shell | Cross-origin session and stale-data problems; weak action/tenant boundary | Do not use for release |
 | Integrate the interface with the current Hub and app contracts | Preserves authoritative data and existing recovery paths | Requires deliberate adapter and parity work | Selected |
 
-The prototype's Firestore rules, client auth context and assistant adapter are not production authority. Do not copy its write paths or credentials into Hub. Prototype pricing (Starter EC$249, Business EC$549, Business Plus EC$624) conflicts with the current Hub catalogue (EC$149, EC$299, EC$499). Leave the existing catalogue and charges unchanged until the founder resolves this.
+The prototype's Firestore rules, client auth context and assistant adapter are not production authority. Do not copy its write paths or credentials into Hub. The founder confirmed the current Hub catalogue for the unified release on 10 December 2026 AST: Starter EC$149, Business EC$299 and Business Plus EC$499 per month. The AI Studio prototype's EC$249/549/624 figures are superseded. Reuse the Hub catalogue as the single pricing authority; do not copy prototype price constants or change existing charges.
 
 ## Source ownership
 
