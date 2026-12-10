@@ -3960,6 +3960,19 @@ app.post("/api/website-sso/conversion-handoff",async(req,res)=>{
  try{return res.json(await customerPortal.conversionHandoff(actor,body.reference,body.leadId,body.leadIdentityDigest));}
  catch{return res.status(409).json({error:"Verified conversion handoff unavailable."});}
 });
+app.post("/api/website-sso/commit-conversion",async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ if(!websiteSsoAuth(req,res))return;
+ const {handle,...body}=req.body||{};
+ const key=websiteSsoGrants.lookup(typeof handle==="string"?handle:"");
+ const current=()=>key?validWebsiteSsoSession(key,true):null;
+ const actor=current();
+ if(!actor||Date.now()-actor.mfaVerifiedAt!>300000||!customerPortal)return res.status(403).json({error:"Fresh founder MFA required."});
+ const end=sentinelWriteFence.beginStoreSave({sentinel:false});
+ try{return res.json(await customerPortal.commitConversion(actor,body,()=>{const a=current();return !!a&&a.userId===actor.userId&&a.organizationId===actor.organizationId&&Date.now()>=a.mfaVerifiedAt!&&Date.now()-a.mfaVerifiedAt!<=300000;}));}
+ catch{return res.status(409).json({error:"Exact durable commitment unavailable."});}
+ finally{end();}
+});
 app.post("/api/website-sso/revoke", (req, res) => {
   if (!websiteSsoAuth(req, res)) return;
   websiteSsoGrants.revoke(req.body?.handle);
