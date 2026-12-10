@@ -2909,7 +2909,9 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
 // Federated search is deliberately a user-level read, not a platform service
 // privilege. Keep the token server-side, bound to the current Hub session.
 const workspaceSearchBudget = new Map<string, { until: number; count: number }>();
-app.post("/api/workspace-search/pos", requireAuth, async (req, res) => {
+app.post("/api/workspace-search/:product", requireAuth, async (req, res) => {
+  const product=req.params.product;
+  if(product!=="pos"&&product!=="tiquet")return res.status(404).json({error:"Search unavailable"});
   res.setHeader("Cache-Control", "no-store");
   const session = (req as any).user as HubSession;
   if (req.headers.authorization || !sameOriginMutation(req) || !unifiedNavigationPilotAllowed(session))
@@ -2917,11 +2919,11 @@ app.post("/api/workspace-search/pos", requireAuth, async (req, res) => {
   const rawToken = cookieToken(req.headers.cookie);
   const lineage = rawToken ? sessionKey(rawToken) : "";
   const scopedUserId = posUserId(session.userId, session.organizationId);
-  const allowed = () => productBindingEnabled("pos") && Boolean(lineage) &&
+  const allowed = () => productBindingEnabled(product) && Boolean(lineage) &&
     sessions.get(lineage) === session && validHubSessionLifetime(session) && session.mfaVerified === true &&
     unifiedNavigationPilotAllowed(session) &&
     (session.organizationId !== posIdentity.organizationId || session.userId === posIdentity.ownerUserId) &&
-    currentProductEntitlement("pos", session.organizationId, scopedUserId).allowed === true;
+    currentProductEntitlement(product, session.organizationId, scopedUserId).allowed === true;
   if (!allowed()) return res.status(403).json({ error: "Search unavailable" });
   const q = req.body?.query;
   if (!req.body || Object.keys(req.body).length !== 1 || typeof q !== "string" ||
@@ -2938,20 +2940,34 @@ app.post("/api/workspace-search/pos", requireAuth, async (req, res) => {
   if (budget.count >= 20) return res.status(429).json({error:"Please wait before searching again"});
   budget.count++;
   try {
-    const response = await fetch(new URL("/v1/workspace-search",posServiceUrl),{
-      method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),
-      headers:{"Content-Type":"application/json",Authorization:`Bearer ${posJwt(scopedUserId,session.organizationId,lineage)}`},
-      body:JSON.stringify({query:q.trim()})
-    });
-    if (!response.ok) return res.status(503).json({error:"POS search unavailable"});
-    const data = await response.json();
-    if (!allowed() || data?.tenantId!==session.organizationId || data?.scopedUserId!==scopedUserId ||
-        !Array.isArray(data.results) || data.results.length>20 ||
-        data.results.some((r:any)=>!r||!["product","sale"].includes(r.type)||
-          ![r.id,r.label,r.reference].every(v=>typeof v==="string"&&v.length>0&&v.length<=500)))
-      return res.status(503).json({error:"POS search unavailable"});
+    const requestId=crypto.randomUUID();
+    let response:Response;
+    if(product==="pos"){
+      response=await fetch(new URL("/v1/workspace-search",posServiceUrl),{
+        method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),
+        headers:{"Content-Type":"application/json",Authorization:`Bearer ${posJwt(scopedUserId,session.organizationId,lineage)}`},
+        body:JSON.stringify({query:q.trim()})
+      });
+    }else{
+      const secret=process.env.V79_TIQ_WORKSPACE_SEARCH_SECRET||"";
+      if(secret.length<32)return res.status(503).json({error:"Search unavailable"});
+      const pathname="/api/platform/workspace-search", timestamp=String(Date.now());
+      const body=JSON.stringify({organizationId:session.organizationId,scopedUserId,hubSessionId:lineage,query:q.trim(),requestId});
+      response=await fetch(new URL(pathname,process.env.TIQUET_INTERNAL_URL||"http://v79-tiquet-manager:3000"),{
+        method:"POST",redirect:"error",signal:AbortSignal.timeout(8000),
+        headers:{"Content-Type":"application/json","x-v79-service-id":"v79-hub-search","x-v79-timestamp":timestamp,
+          "x-v79-signature":signPlatformRequest({method:"POST",pathname,timestamp,body,secret})},body
+      });
+    }
+    if(!response.ok)return res.status(503).json({error:"Search unavailable"});
+    const data=await response.json();
+    const types=product==="pos"?["product","sale"]:["job"];
+    if(!allowed()||data?.tenantId!==session.organizationId||data?.scopedUserId!==scopedUserId||
+      (product==="tiquet"&&data.requestId!==requestId)||!Array.isArray(data.results)||data.results.length>20||
+      data.results.some((r:any)=>!r||!types.includes(r.type)||![r.id,r.label,r.reference].every(v=>typeof v==="string"&&v.length>0&&v.length<=500)))
+      return res.status(503).json({error:"Search unavailable"});
     return res.json({results:data.results.map((r:any)=>({type:r.type,id:r.id,label:r.label,reference:r.reference}))});
-  } catch { return res.status(503).json({error:"POS search unavailable"}); }
+  }catch{return res.status(503).json({error:"Search unavailable"});}
 });
 
 app.get("/api/auth/session-status", requireAuth, (req, res) => {
