@@ -44,6 +44,7 @@ import { acceptTeamInvitationState, teamInvitationStatus } from "./server/team-i
 import { hasOwnerAssistantAccess, normalizeEmail } from "./server/agent-access.mjs";
 import { createAgentProposal, decideAgentProposal, listAgentProposals, appendAgentProposalAudit } from "./server/agent-approval-ledger.mjs";
 import { createWorkActionStore } from "./server/workforce-action-store.mjs";
+import {createWorkspaceNotificationLedger,workspaceSignals} from "./server/workspace-notifications.mjs";
 import { workforceActionRouters } from "./server/workforce-action-routes.mjs";
 import { createOwnerMfaStepUp } from "./server/owner-mfa-step-up.mjs";
 import { createOwnerStepUpRouter, rotateVerifiedSession } from "./server/owner-step-up.mjs";
@@ -4998,6 +4999,51 @@ app.get("/api/dashboard/summary", async (req, res) => {
     generatedAt: new Date().toISOString(),
     apps: Object.fromEntries(results),
   });
+});
+
+// Owner-only actionable dashboard signals; acknowledgement is not a
+// modification of the underlying financial or operational record.
+const notificationsLedger=hubSecurityKey.length>=32?createWorkspaceNotificationLedger({
+ file:path.join(DATA_DIR,"workspace-notifications-v1.json"),secret:hubSecurityKey,
+ backend:process.env.V79_HUB_STORE_BACKEND||"json",databaseUrl:process.env.DATABASE_URL||""
+}):null;
+server.on("close",()=>{void notificationsLedger?.close();});
+function notificationAllowed(req:Request,session:HubSession){
+ const token=cookieToken(req.headers.cookie);
+ return !req.headers.authorization&&!!token&&sessionFromToken(token)===session&&session.mfaVerified===true&&
+  unifiedNavigationPilotAllowed(session)&&activeMembership(store,session.userId,session.organizationId)?.role==="owner";
+}
+async function notificationSignals(session:HubSession){
+ const products=["ffpro","tiquet","marketing","pos"] as const;
+ const enabled=products.filter(p=>organizationCanAccessApp(store,session.organizationId,dashboardProductAppIds[p]!,posIdentity.organizationId));
+ const results=await Promise.all(enabled.map(async p=>[p,await readDashboardSummaryCoalesced(p,session.organizationId)] as const));
+ return workspaceSignals(Object.fromEntries(results.filter(([p])=>organizationCanAccessApp(store,session.organizationId,dashboardProductAppIds[p]!,posIdentity.organizationId))));
+}
+app.get("/api/workspace-notifications",async(req,res)=>{
+ const session=(req as any).user as HubSession;
+ if(!notificationsLedger||!notificationAllowed(req,session))return res.status(403).json({error:"Notifications unavailable"});
+ try{
+  const signals=await notificationSignals(session);
+  if(!notificationAllowed(req,session))return res.status(403).json({error:"Notifications unavailable"});
+  const items=await notificationsLedger.list(session.organizationId,session.userId,signals.rows);
+  if(!notificationAllowed(req,session))return res.status(403).json({error:"Notifications unavailable"});
+  return res.json({items:items.filter((r:any)=>organizationCanAccessApp(store,session.organizationId,dashboardProductAppIds[r.product as DashboardProduct]!,posIdentity.organizationId)),
+   unavailable:signals.unavailable.filter((p:any)=>organizationCanAccessApp(store,session.organizationId,dashboardProductAppIds[p as DashboardProduct]!,posIdentity.organizationId))});
+ }catch{return res.status(503).json({error:"Notifications unavailable"});}
+});
+app.post("/api/workspace-notifications/acknowledge",async(req,res)=>{
+ const session=(req as any).user as HubSession;
+ if(!notificationsLedger||!sameOriginMutation(req)||!notificationAllowed(req,session))return res.status(403).json({error:"Notifications unavailable"});
+ const id=req.body?.id;
+ if(!req.body||Object.keys(req.body).length!==1||typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id))return res.status(400).json({error:"Invalid signal"});
+ try{
+  const signals=await notificationSignals(session);
+  if(!notificationAllowed(req,session))return res.status(403).json({error:"Notifications unavailable"});
+  const result=await notificationsLedger.acknowledge(session.organizationId,session.userId,id,signals.rows,()=>notificationAllowed(req,session)&&
+   signals.rows.every((r:any)=>organizationCanAccessApp(store,session.organizationId,dashboardProductAppIds[r.product as DashboardProduct]!,posIdentity.organizationId)));
+  if(!notificationAllowed(req,session))return res.status(403).json({error:"Notifications unavailable"});
+  return res.json(result);
+ }catch(e:any){return res.status(e?.status===409?409:e?.status===403?403:503).json({error:e?.status===409?"Signal changed; refresh notifications.":"Acknowledgement unavailable"});}
 });
 
 const serviceHealthPaths: Record<DashboardProduct, string> = {

@@ -14,6 +14,7 @@ import { UserManagement } from "./components/UserManagement";
 import { AppSwitcher } from "./components/AppSwitcher";
 import { CommandPalette } from "./components/CommandPalette";
 import { CustomerHelp } from "./components/CustomerHelp";
+import { WorkspaceNotifications } from "./components/WorkspaceNotifications";
 import { HubOverview } from "./components/HubOverview";
 import { WorkspaceConnections } from "./components/WorkspaceConnections";
 import { WorkspaceTeam } from "./components/WorkspaceTeam";
@@ -21,7 +22,7 @@ import { WorkspaceSecurity } from "./components/WorkspaceSecurity";
 import { WorkspaceBilling } from "./components/WorkspaceBilling";
 import { AdminConsole } from "./components/AdminConsole";
 import { OwnerAssistant } from "./components/OwnerAssistant";
-import { CheckCircle2, AlertCircle, RotateCw, Bell, Sun, Moon, ShieldCheck, LogOut, ChevronDown } from "lucide-react";
+import { CheckCircle2, AlertCircle, RotateCw, Sun, Moon, ShieldCheck, LogOut, ChevronDown } from "lucide-react";
 
 export default function App() {
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -419,15 +420,7 @@ export default function App() {
             >
               <RotateCw className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              disabled
-              title="Notifications are not yet configured"
-              aria-label="Notifications are not yet configured"
-              className="hidden sm:flex w-9 h-9 rounded-xl border border-[#1a3854] bg-[#091728] text-slate-600 items-center justify-center cursor-default"
-            >
-              <Bell className="w-4 h-4" />
-            </button>
+            {unifiedNavigationPilot && user.workspaceOwner && <WorkspaceNotifications key={requestScope}/>}
             <AppSwitcher
               apps={ecosystemApps}
               onNavigateToEcosystem={() => setCurrentView("connections")}
