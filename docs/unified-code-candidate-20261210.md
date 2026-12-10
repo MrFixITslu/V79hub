@@ -237,3 +237,19 @@ P1 dispositions {'SOURCE_CANDIDATE': 169, 'SOURCE_PARTIAL': 5, 'CONDITIONAL_BLOC
 | FFPRO | `9806921350f3338671ac92ba03355512abe8bd9d` | 0 |
 
 No compile, functional tests, builds, migrations, registry activation, remote publication or deployment performed. All current acceptance NOT RUN. No new spend. G01–G05 remain open overall; G06–G13 pending. Preserve prior branches, no force push or production change.
+
+## Approved policy implementation continuation
+
+Founder approved all three recovery/commercial policies for isolated staging. 19 source commits since bd024e9. Hub/Website/Tiquet/FFPRO implement durable commitment and exact downstream lineage; POS/Hub implement cold offline grant/vault and independent lost-device review, approval and compensation receipt. Final scope fixes reject changed cashier/tenant and require post-expiry count; Tiquet pins committed minor-unit value; prior commitments survive disabling creation pilot. Patch assertions were corrected before commits; diff checks only. No runtime proof.
+
+| Component | Exact source before checkpoint commit | Behind last observed main |
+|---|---|---:|
+| Hub+Workforce | `54e71b5df0f082e1ed4ce767167177aa7bc0dc9a` | 0 |
+| Academy | `3bc482b243e131ec40da4027098de5986a772d4d` | 0 |
+| POS | `b3e4cc47c64f538f96dea691fa63cb47e2b036e4` | 0 |
+| Tiquet | `2cc6fa25339142f67c86866ba665136574b3c17a` | 0 |
+| Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
+| Marketing | `716965697974cdca178c921090f06804b77f0a70` | 0 |
+| FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
+
+318 acceptance cases remain mapped; no formal acceptance PASS. Remaining work: source parity/legacy coverage, specialist activation, conditional integration scope, browser/DB/API/security/concurrency and migration acceptance, rollback, backup and capacity gates. Actual commercial cancellation/financial compensation not automated. Browser keys not hardware attestation, offline revocation/hostile clock limitations. Acer last observed 186883356/959786032 KiB (19.47%) available, fails >25% gate. No builds, tests, migrations, pushes, deployment, spend or external communication. G01–G05 open; G06–G13 pending.

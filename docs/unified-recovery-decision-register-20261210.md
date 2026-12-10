@@ -1,4 +1,4 @@
-# Remaining recovery and release decisions — proposed, not approved
+# Recovery and commercial policies — approved for isolated staging implementation
 
 ## Secure cold offline restart
 A. Verified online sign-in after device/browser restart, keep encrypted export and reserve cash/stock during existing authenticated offline tab. Current implemented design, smallest attack surface; does not meet cold offline restart acceptance.
@@ -14,3 +14,12 @@ Reference checkpoint060. Prefer approved durable obligation with exact immutable
 
 ## Independent work and operational gate
 Remaining code/feature parity and exact source reconciliation can proceed independently. Current inventory is static; no feature-completion claim. Acer capacity remains below policy, source freeze not approved, release CI/build/staging/backup/approval/deploy/verify still outstanding. New search credentials must be distinct and configured only with appropriate scope. No production changes.
+
+## Superseding founder decision — 2026-12-10 AST
+Founder approved B (device-bound time-limited encrypted cold restart, reserved stock), independent lost-device reconciliation with documented evidence and founder-approved compensation, and durable commercial commitment with reviewed cancellation/compensation. No production authorisation. Earlier proposed-only restrictions above are superseded to this extent.
+
+### Design and REDTEAM gates
+- Cold: separate static-only offline shell, Ed25519 server grant, P256 nonexportable WebCrypto key, encrypted vault, PBKDF2 600k passphrase, Web Locks/CAS, maximum four hours, exact cashier/tenant/device/revision/register/session, reserved stock cash only, signed receipt replay under original online identity. No reusable Hub token. Preserve existing legacy path. Browser keys are not hardware attestation; no trustworthy offline clock or immediate disconnected revocation. Managed device only; test clock rollback, stolen device, copied vault, wrong identity, expiry, duplicate replay, cache and concurrent tab behaviour. Key rotation requires prior reconciliation.
+- Lost: disable device, preserve reservation and register obligation; independent manager records post-expiry fresh count and posted-sale evidence, founder fresh MFA exact signed incident approval valid five minutes, recheck live position, transactional reserved-stock release and stock loss adjustment; cash variance documented without fabricated sale or cash movement. No expiry-only release. Validate roles, physical segregation, evidence retention, duplicate resolution and rollback; actual cash handling remains separately authorised.
+- Commercial: Hub immutable exact commitment precedes Website conversion; stable event ID, distinct provider/customer, Tiquet v3 receipt pins currency/value, FFPRO independently verifies exact Tiquet job via Hub. Disabling new commitments does not erase prior commitments. Founder review ledger records cancellation/compensation evidence without financial effect. Actual cancellation or compensation must use separately authorised existing procedures; no automatic payment, refund or deletion. Test v2 compatibility, downgrade resistance, stale approvals, retry and inter-service failures.
+- Additive POS migrations 20261210170000_offline_recovery_incidents and 20261210180000_offline_cold_grants; additive Tiquet/FFPRO schema columns. No migration applied. Preserve and verify old data, backup/restore and rollback with open obligations. Pilot flags default off; stage configuration/credentials and exact app deployment gates remain required.

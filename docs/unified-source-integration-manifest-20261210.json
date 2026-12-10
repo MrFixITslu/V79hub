@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T18:59:53.609228-04:00",
+  "observed_at_ast": "2026-12-10T19:20:16.388443-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "Previously observed GitHub main heads rechecked locally; remote heads not freshly queried this continuation.",
+  "main_evidence": "Previously observed GitHub main heads checked against local candidate ancestry; no fresh remote query.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,11 +11,11 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "c948289ca06016ca1b522f8a3a5017d3be30a08d",
-      "tree": "b93daa2dd3f39e515676310590d8aecfd15001fc",
+      "source_commit": "54e71b5df0f082e1ed4ce767167177aa7bc0dc9a",
+      "tree": "5427f6c82a51df35678e09bad0319ae7721c63f1",
       "behind": 0,
-      "ahead": 49,
-      "worktree_clean": false,
+      "ahead": 56,
+      "worktree_clean": true,
       "main_is_ancestor": true
     },
     {
@@ -37,10 +37,10 @@
       "worktree": "ux-pos-offline-contract-20261210",
       "branch": "review/ux-pos-offline-contract-20261210",
       "github_main_observed": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
-      "source_commit": "5a0983df5d68ca9f618c62c5c7edeb3ce947ddf6",
-      "tree": "d31e285e13fd597c34b78da6a469263f72531e63",
+      "source_commit": "b3e4cc47c64f538f96dea691fa63cb47e2b036e4",
+      "tree": "8eed1de58ff52d66af9f076df860aca6051604b1",
       "behind": 0,
-      "ahead": 30,
+      "ahead": 36,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -50,10 +50,10 @@
       "worktree": "ux-tiquet-closure-ack-20261210",
       "branch": "review/unified-tiquet-integration-20261210",
       "github_main_observed": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
-      "source_commit": "76ab732522a16f223219374cd7ea272c93ef094d",
-      "tree": "803241ac1c267464e23c6e8359e25331fc44000c",
+      "source_commit": "2cc6fa25339142f67c86866ba665136574b3c17a",
+      "tree": "c22764339c024f631457e779970548893b2771c5",
       "behind": 0,
-      "ahead": 35,
+      "ahead": 38,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -63,10 +63,10 @@
       "worktree": "ux-website-explicit-crm-link-20261210",
       "branch": "review/ux-website-explicit-crm-link-20261210",
       "github_main_observed": "ae8c159ceb4479c9a16fe8933e0fb6d45b77693b",
-      "source_commit": "67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3",
-      "tree": "1fd1ce977dfdab941b7008519d27626787b5838d",
+      "source_commit": "2134c8cd81557bf86f2dba4053d740ec74565386",
+      "tree": "19a1f52b03f97b0ee6230e8cb310e61eaf9aab1c",
       "behind": 0,
-      "ahead": 5,
+      "ahead": 7,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -89,10 +89,10 @@
       "worktree": "ux-ffpro-alpine-20261209",
       "branch": "review/ux-ffpro-alpine-20261209",
       "github_main_observed": "8b92392140ede8a197810f45018c68fdbdc31a3b",
-      "source_commit": "9806921350f3338671ac92ba03355512abe8bd9d",
-      "tree": "9d14711a42bcbdfff97e4bd308882ccf80002c74",
+      "source_commit": "6d20d2470d77877287c363b1a4277d14ddabad99",
+      "tree": "394e0bc8c6bfe33718ae239a2e695c3906e6fe11",
       "behind": 0,
-      "ahead": 6,
+      "ahead": 8,
       "worktree_clean": true,
       "main_is_ancestor": true
     }
@@ -118,5 +118,6 @@
       "VALIDATION_REQUIRED": 4
     },
     "formal_acceptance": "NOT RUN"
-  }
+  },
+  "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval."
 }
