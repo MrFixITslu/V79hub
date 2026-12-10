@@ -221,13 +221,15 @@ export function WorkforceSkillManager() {
       else await readDetail(snapshot.id);
     },archive?"Skill archived and assignments disabled.":"Skill restored as inactive. Review and explicitly reactivate the exact version.");
   };
-  const loadCandidate=(id:string)=>act(async()=>{
+  const loadCandidate=(id:string)=>{
     if((name||content)&&!window.confirm("Replace the current editor draft? Saved library versions will not be changed."))return;
+    return act(async()=>{
     const result=await callApi<{skill:Candidate&{content:string}}>("/candidates/"+encodeURIComponent(id));
     if(result.skill.id!==id||result.skill.status!=="review-only")throw Error("Candidate receipt mismatch");
     resetDraft();setName(result.skill.name);setContent(result.skill.content);setWorkers([result.skill.worker]);
     setMessage("Specialist draft loaded for review. Save and validate it before separate fresh-MFA activation. No permissions or actions are granted.");
   },"Specialist draft available for review only.");
+  };
   const loadImpeccablePreset = () => {
     resetDraft();
     setName(IMPECCABLE_PRESET.name);

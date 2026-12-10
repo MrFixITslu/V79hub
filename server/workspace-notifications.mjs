@@ -7,8 +7,12 @@ import {PostgresStoreRepository} from './postgres-store.mjs';
 
 const products=['ffpro','tiquet','marketing','pos'];
 const hex=/^[a-f0-9]{64}$/;
-const count=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:null;
-const finite=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+const finite=v=>{
+ if(typeof v==='number')return Number.isFinite(v)?v:null;
+ if(typeof v!=='string'||!/^[-+]?(?:[0-9]+[.]?[0-9]*|[.][0-9]+)(?:e[+-]?[0-9]+)?$/i.test(v.trim()))return null;
+ const n=Number(v);return Number.isFinite(n)?n:null;
+};
+const count=v=>{const n=finite(v);return n!==null&&Number.isSafeInteger(n)&&n>=0?n:null;};
 const fresh=(v,now)=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&now-Date.parse(v)<=30000&&Date.parse(v)-now<=5000;
 export function workspaceSignals(summaries,now=Date.now()){
  const rows=[],unavailable=[];
@@ -23,7 +27,7 @@ export function workspaceSignals(summaries,now=Date.now()){
   if(product==='tiquet'){
    const entries=m.jobsByStatus&&typeof m.jobsByStatus==='object'&&!Array.isArray(m.jobsByStatus)?Object.entries(m.jobsByStatus):[];
    if(entries.length&&entries.every(([,v])=>count(v)!==null)){
-    value=entries.reduce((n,[status,v])=>n+(/^(resolved|closed|complete|completed|paid|cancelled|canceled)$/i.test(status.trim())?0:v),0);
+    value=entries.reduce((n,[status,v])=>n+(/^(resolved|closed|complete|completed|paid|cancelled|canceled)$/i.test(status.trim())?0:count(v)),0);
     if(!Number.isSafeInteger(value))value=null;
     if(value>0)title='Open service jobs require review';
    }
@@ -36,6 +40,7 @@ export function workspaceSignals(summaries,now=Date.now()){
 export function createWorkspaceNotificationLedger({file,secret,backend='json',databaseUrl='',pool=null,now=Date.now}){
  if(typeof secret!=='string'||secret.length<32||!['json','postgres'].includes(backend))throw Error('Notification ledger configuration invalid');
  const hmac=(kind,value)=>createHmac('sha256',secret).update('v79-notifications-v1:'+kind+'\0'+JSON.stringify(value)).digest('hex');
+ if(backend==='postgres'&&!pool&&!String(databaseUrl).trim())throw Error('Notification database URL required');
  const activePool=backend==='postgres'?(pool||new Pool({connectionString:databaseUrl})):null;
  const repo=activePool?new PostgresStoreRepository(activePool,{storeKey:'workspace-notifications-v1'}):null;
  const empty=()=>({schema:1,acks:[]});
@@ -53,7 +58,7 @@ export function createWorkspaceNotificationLedger({file,secret,backend='json',da
   try{const st=await fd.stat();if(!st.isFile()||st.size>12*1024*1024)throw Error('Invalid notification ledger file');return open(JSON.parse(await fd.readFile('utf8')));}finally{await fd.close();}
  }
  let ready;
- async function pgReady(){ready??=(async()=>{await repo.ensureSchema();await repo.initialize(seal(empty()));})().catch(e=>{ready=undefined;throw e;});await ready;}
+ async function pgReady(){ready??=(async()=>{await repo.initialize(seal(empty()));})().catch(e=>{ready=undefined;throw e;});await ready;}
  async function read(){if(repo){const row=await repo.load();return row?open(row.state):empty();}return fileRead();}
  async function mutate(fn){
   if(repo){await pgReady();const result=await repo.transact(async e=>{const s=open(e),r=fn(s);Object.assign(e,seal(s));return r;});return result.result;}
@@ -76,6 +81,7 @@ export function createWorkspaceNotificationLedger({file,secret,backend='json',da
  async function acknowledge(org,user,id,signals,stillAllowed){
   if(!hex.test(id)||!signals.some(r=>signalId(org,user,r)===id))throw Object.assign(Error('Signal is no longer current'),{status:409});
   return mutate(s=>{if(!stillAllowed())throw Object.assign(Error('Session changed'),{status:403});
+   if(!signals.some(r=>fresh(r.sourceReportedAt,now())&&signalId(org,user,r)===id))throw Object.assign(Error('Signal changed'),{status:409});
    const actor=scope(org,user),at=now();s.acks=s.acks.filter(a=>a[2]>=at-2*86400000);
    if(!s.acks.some(a=>a[0]===actor&&a[1]===id)){if(s.acks.length>=50000)throw Error('Notification ledger capacity reached');s.acks.push([actor,id,at]);}
    return {ok:true,id,acknowledged:true};
