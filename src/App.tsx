@@ -30,6 +30,7 @@ export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [organizationName, setOrganizationName] = useState("V79 Digital");
+  const [organizationId, setOrganizationId] = useState("");
   const [isVerifyingSession, setIsVerifyingSession] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
   const [ecosystemApps, setEcosystemApps] = useState<EcosystemApp[]>([]);
@@ -97,10 +98,11 @@ export default function App() {
           const data = await res.json();
           setUser(data.user);
           setOrganizationName(data.organization?.name || "V79 Digital");
+          setOrganizationId(typeof data.organization?.id === "string" ? data.organization.id : "");
         } else {
           setAuthToken(null);
           setUser(null);
-          setOrganizationName("V79 Digital");
+          setOrganizationName("V79 Digital"); setOrganizationId("");
         }
       } catch (err) {
         console.error("Session verification failed:", err);
@@ -176,7 +178,7 @@ export default function App() {
     const clearSession = () => {
       if (stopped) return;
       setUser(null); setAuthToken(null); setUsers([]); setEcosystemApps([]);
-      setOrganizationName("V79 Digital"); setAccountMenuOpen(false);
+      setOrganizationName("V79 Digital"); setOrganizationId(""); setAccountMenuOpen(false);
     };
     const check = async (activity = false) => {
       if (stopped || pending) return;
@@ -234,7 +236,7 @@ export default function App() {
     }
     setAuthToken(null);
     setUser(null);
-    setOrganizationName("V79 Digital");
+    setOrganizationName("V79 Digital"); setOrganizationId("");
     setUsers([]);
     setCurrentViewState("overview");
     window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
@@ -457,7 +459,7 @@ export default function App() {
         )}
 
         {(currentView === "overview" || currentView === "dashboard") && (
-          <HubOverview ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
+          <HubOverview key={JSON.stringify([user.id, organizationId, user.platformOperator === true, user.appIds || []])} ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
         )}
 
         {currentView === "connections" && canView("connections") && (

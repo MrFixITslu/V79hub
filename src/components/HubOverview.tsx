@@ -17,6 +17,7 @@ import {
 import "../workspace.css";
 import { EcosystemApp, User, ViewState } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
+import { canAccessHubView } from "../lib/hubNavigation";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -323,7 +324,8 @@ export function HubOverview({
   const visibleKeys = new Set(visibleAppCards.map((card) => card.key));
 
   // Display only fresh, verified source metrics. Missing timestamps are not proof of freshness.
-  const summaries = dashboard?.apps && Object.fromEntries(Object.entries(dashboard.apps).map(([key,summary])=>{
+  const summaries = dashboard?.apps && Object.fromEntries(Object.entries(dashboard.apps)
+    .filter(([key]) => visibleKeys.has(key as ProductKey)).map(([key,summary])=>{
     if (summary?.status==="ok" && statusMeta(summary).label==="Stale / unverified") return [key,{...summary,status:"unavailable",metrics:{}}];
     return [key,summary];
   })) as DashboardSummary["apps"]|undefined;
@@ -331,7 +333,10 @@ export function HubOverview({
     if (!dashboard) return;
     const changes:Array<{key:ProductKey;label:string;before:string;after:string;at:string}>=[];
     for(const card of appCards){
-      if (card.key==="website" && !user.platformOperator) continue;
+      if (card.key === "website" ? !user.platformOperator : !ecosystemApps.some(app => app.id === card.id || app.shortName === card.shortName)) {
+        previousMetrics.current.delete(card.key);
+        continue;
+      }
       const summary=dashboard.apps[card.key];
       if(!summary||statusMeta(summary).label!=="Data available"){previousMetrics.current.delete(card.key);continue;}
       const now=new Map(card.metrics(summary.metrics||{}).map(m=>[m.label,m.value]));
@@ -340,7 +345,7 @@ export function HubOverview({
       previousMetrics.current.set(card.key,now);
     }
     if(changes.length)setActivity(current=>[...changes.reverse(),...current].slice(0,12));
-  },[dashboard,user.platformOperator]);
+  },[dashboard,user.platformOperator,ecosystemApps]);
   const ffpro = summaries?.ffpro?.metrics || {};
   const tiquet = summaries?.tiquet?.metrics || {};
   const marketing = summaries?.marketing?.metrics || {};
@@ -457,7 +462,7 @@ export function HubOverview({
             <h1 id="workspace-welcome">{greeting}{user.fullName ? `, ${user.fullName.trim().split(/\s+/)[0]}` : ""}.</h1>
             <p>Your business, one command centre.</p>
             <div className="v79-hero-actions">
-              <button type="button" onClick={() => onNavigate("connections")} className="v79-primary">Explore my apps <ArrowUpRight size={18} /></button>
+              {canAccessHubView("connections", user) && <button type="button" onClick={() => onNavigate("connections")} className="v79-primary">Explore my apps <ArrowUpRight size={18} /></button>}
               <span>{organizationName}</span>
             </div>
           </div>
@@ -479,7 +484,7 @@ export function HubOverview({
         <section className="v79-apps" aria-labelledby="workspace-apps">
           <div className="v79-section-heading">
             <div><div className="v79-eyebrow">YOUR CONNECTED TOOLS</div><h2 id="workspace-apps">Your workspace apps</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>
-            <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>
+            {canAccessHubView("connections", user) && <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>}
           </div>
           <div className="v79-app-grid">
             {visibleAppCards.map((card) => {
