@@ -78,7 +78,7 @@ async function callApi<T>(url:string, data?:Record<string, unknown>):Promise<T> 
 export function WorkforceSkillManager() {
   const [catalog,setCatalog] = useState<Metadata[]>([]);
   const [showArchived,setShowArchived] = useState(false);
-  const [maxSkillBytes,setMaxSkillBytes] = useState(32000);
+  const [maxSkillBytes,setMaxSkillBytes] = useState(1024 * 1024 - 4096);
   const [builtins,setBuiltins] = useState<BuiltIn[]>([]);
   const [selectedBuiltin,setSelectedBuiltin] = useState<BuiltInDetail|null>(null);
   const [builtInError,setBuiltInError] = useState("");
@@ -253,7 +253,7 @@ export function WorkforceSkillManager() {
       <div>
         <div className="flex items-center gap-2 text-cyan-300 text-xs uppercase font-semibold tracking-widest"><BookOpen size={16}/> AI workforce</div>
         <h2 className="mt-1 text-2xl font-bold">Skill Library &amp; Manager</h2>
-        <p className="mt-1 text-sm text-slate-400">Select a custom skill to edit its instructions and versions. Uploaded ZIP packages are managed separately below.</p>
+        <p className="mt-1 text-sm text-slate-400">Save the complete skill document. Workers receive full text or explicitly labelled, task-relevant excerpts within their context budget. ZIP reference packages are managed separately below.</p>
       </div>
       <button type="button" onClick={resetDraft} className={primaryButton}><Plus size={16} className="inline mr-1"/>New skill</button>
     </div>

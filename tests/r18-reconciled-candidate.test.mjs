@@ -64,8 +64,29 @@ test("R4 evidence record preserves exact historical and reviewed source pins", (
   assert.deepEqual(record.r3_pins,historicalR3);
   assert.deepEqual(record.r4_pins,frozenR4);
 });
-for (const [file, sha] of Object.entries(frozenR4)) {
-  test("Reviewed R4 release Git blob: " + file, () => {
+// The immutable R3/R4 records above remain unchanged. This local candidate
+// transition restores bounded skill transport and the approved support contact.
+const candidateTransition = {
+  "server.ts": {
+    "prior": "c1d83ead869721e0f49829f99fc2a4e9202e6f36",
+    "candidate": "4051c55ec50d323204293505036d244e1f9779e2"
+  },
+  "src/components/Login.tsx": {
+    "prior": "ce6658d1af922000e7a6999186d48f41fe27192c",
+    "candidate": "8486e066c861b25ee3f03dd8d71fb2131bf95128"
+  }
+};
+test("Candidate transition preserves the historical record and explicitly identifies changed source", () => {
+  const transition = JSON.parse(readFileSync("docs/launch/hub-ux-source-transition-20261209.json","utf8"));
+  assert.equal(transition.status,"LOCAL_CANDIDATE_TRANSITION_NOT_RELEASE_APPROVAL");
+  assert.equal(transition.parent,"74f2bf73a71e5a1fd29c58635f6cd176f096e093");
+  assert.equal(transition.previous_record_sha256,createHash("sha256").update(readFileSync(transition.previous_record)).digest("hex"));
+  assert.deepEqual(transition.changed_pins,candidateTransition);
+  for(const [file, change] of Object.entries(candidateTransition))assert.equal(change.prior,frozenR4[file]);
+});
+const candidatePins = {...frozenR4,...Object.fromEntries(Object.entries(candidateTransition).map(([file,change])=>[file,change.candidate]))};
+for (const [file, sha] of Object.entries(candidatePins)) {
+  test("Candidate release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
   });
 }

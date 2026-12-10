@@ -97,7 +97,7 @@ test("disabled model means deterministic read-only brief; no remote calls", asyn
 test("local Ollama requests use exactly two constrained roles, only JSON ids and no tools", async () => {
   const payloads: Record<string, unknown>[] = [];
   const selector = createLocalExecutiveSelector({
-    env: { OLLAMA_BASE_URL: "http://ollama.test:11434", OLLAMA_AGENT_MODEL: "fixture-model",
+    env: { OLLAMA_BASE_URL: "http://workforce-model:11434", OLLAMA_AGENT_MODEL: "fixture-model",
       OLLAMA_MAX_TOKENS: "100", OLLAMA_CONTEXT_SIZE: "1536" } as NodeJS.ProcessEnv,
     fetchImpl: (async (_url, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;

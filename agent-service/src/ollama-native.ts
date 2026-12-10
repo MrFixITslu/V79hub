@@ -1,3 +1,6 @@
+import { WORKFORCE_GOVERNANCE } from "./workforce-governance.js";
+import { classifiedLocalFetch } from "./classified-model-transport.js";
+import { assertPrivateProvider, localModelBaseURL, localModelName } from "./model-route-policy.js";
 export type OllamaNativeRuntime = {
   baseURL: string;
   model: string;
@@ -24,13 +27,21 @@ function parseKeepAlive(value: string | undefined): string | number {
 }
 
 export function resolveOllamaNativeRuntime(env: NodeJS.ProcessEnv = process.env): OllamaNativeRuntime {
+  assertPrivateProvider(String(env.V79_AGENT_MODEL_PROVIDER || "ollama").trim().toLowerCase());
   return {
-    baseURL: String(env.OLLAMA_BASE_URL || "http://ollama:11434").trim().replace(/\/+$/, ""),
-    model: String(env.OLLAMA_AGENT_MODEL || "qwen2.5:1.5b").trim(),
+    baseURL: localModelBaseURL(String(env.OLLAMA_BASE_URL || "http://ollama:11434").trim(), "native"),
+    model: localModelName(String(env.OLLAMA_AGENT_MODEL || "qwen2.5:1.5b")),
     timeoutMs: positiveInteger(env.OLLAMA_REQUEST_TIMEOUT_MS, 90_000),
     keepAlive: parseKeepAlive(env.OLLAMA_KEEP_ALIVE),
     maxTokens: outputTokens(env.OLLAMA_MAX_TOKENS),
     contextSize: positiveInteger(env.OLLAMA_CONTEXT_SIZE, 2048),
+  };
+}
+
+function inferenceProfile(env: NodeJS.ProcessEnv) {
+  return {
+    ...(env.OLLAMA_NUM_THREADS ? {num_thread: Math.min(4, positiveInteger(env.OLLAMA_NUM_THREADS, 2))} : {}),
+    ...(env.OLLAMA_USE_MMAP === "0" ? {use_mmap: false} : {}),
   };
 }
 
@@ -47,7 +58,7 @@ export async function prewarmOllamaOwnerAssistant(
 ) {
   const env = options.env || process.env;
   const runtime = resolveOllamaNativeRuntime(env);
-  const fetchImpl = options.fetchImpl || fetch;
+  const fetchImpl = classifiedLocalFetch(options.fetchImpl || fetch);
   const timeoutMs = positiveInteger(env.OLLAMA_PREWARM_TIMEOUT_MS, 120_000);
   const response = await fetchImpl(`${runtime.baseURL}/api/generate`, {
     method: "POST",
@@ -55,6 +66,7 @@ export async function prewarmOllamaOwnerAssistant(
     body: JSON.stringify({
       model: runtime.model,
       prompt: "",
+      ...(Object.keys(inferenceProfile(env)).length ? {options: {num_ctx: runtime.contextSize, ...inferenceProfile(env)}} : {}),
       stream: false,
       keep_alive: runtime.keepAlive,
     }),
@@ -74,11 +86,12 @@ export async function runOllamaOwnerAssistant(
     env?: NodeJS.ProcessEnv;
     fetchImpl?: typeof fetch;
     specialistInstructions?: string;
-    responseFormat?: "json";
+    responseFormat?: "json" | Record<string,unknown>;
+    inferenceOptions?: {numThreads: number; useMmap: boolean};
   } = {},
 ) {
   const runtime = resolveOllamaNativeRuntime(options.env);
-  const fetchImpl = options.fetchImpl || fetch;
+  const fetchImpl = classifiedLocalFetch(options.fetchImpl || fetch);
   const response = await fetchImpl(`${runtime.baseURL}/api/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -91,6 +104,8 @@ export async function runOllamaOwnerAssistant(
         temperature: 0,
         num_predict: runtime.maxTokens,
         num_ctx: runtime.contextSize,
+        ...inferenceProfile(options.env || process.env),
+        ...(options.inferenceOptions ? {num_thread: options.inferenceOptions.numThreads, use_mmap: options.inferenceOptions.useMmap} : {}),
       },
       messages: [
         {
@@ -104,6 +119,7 @@ export async function runOllamaOwnerAssistant(
             "When PRIORITY SIGNALS are present, follow their severity order: high before medium before info. Never rank a generic zero-activity observation above a high-severity signal.",
             "Do not claim you changed, sent, deployed, refunded, booked, or edited anything.",
             "Keep answers concise and professional. Prefer at most five short bullets unless the owner asks for more detail.",
+            WORKFORCE_GOVERNANCE,
             options.specialistInstructions || "",
           ].join(" "),
         },
