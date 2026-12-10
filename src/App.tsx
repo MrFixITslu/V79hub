@@ -112,6 +112,7 @@ export default function App() {
         } else {
           setAuthToken(null);
           setUser(null);
+          setUnifiedNavigationPilot(false); setUsers([]); setEcosystemApps([]);
           setOrganizationName("V79 Digital"); setOrganizationId("");
         }
       } catch (err) {
@@ -207,6 +208,8 @@ export default function App() {
     const controller = new AbortController();
     const clearSession = () => {
       if (stopped) return;
+      hubDataRequest.current?.abort();
+      setUnifiedNavigationPilot(false);
       setUser(null); setAuthToken(null); setUsers([]); setEcosystemApps([]);
       setOrganizationName("V79 Digital"); setOrganizationId(""); setAccountMenuOpen(false);
     };
@@ -268,10 +271,12 @@ export default function App() {
     } catch {
       // Clear local state even if the network request fails.
     }
+    hubDataRequest.current?.abort();
     setAuthToken(null);
     setUser(null);
+    setUnifiedNavigationPilot(false);
     setOrganizationName("V79 Digital"); setOrganizationId("");
-    setUsers([]);
+    setUsers([]); setEcosystemApps([]);
     setCurrentViewState("overview");
     window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
   };
@@ -494,7 +499,7 @@ export default function App() {
         )}
 
         {(currentView === "overview" || currentView === "dashboard") && (
-          <HubOverview key={JSON.stringify([user.id, organizationId, user.platformOperator === true, user.appIds || []])} ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
+          <HubOverview key={JSON.stringify([requestScope, user.platformOperator === true])} ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
         )}
 
         {currentView === "connections" && canView("connections") && (
