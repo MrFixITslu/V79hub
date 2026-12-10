@@ -303,3 +303,17 @@ Acer remains below disk and I/O thresholds; second Dell not connected in availab
 | Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
 | Marketing | `8bcb60f2fa3bdddeb5215d9e7a1dd8e72f69a825` | 0 |
 | FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
+
+## Continuation — manual Marketing handoff and conditional scope
+
+Tiquet 8af4278/359c0e5: exact manual reference, scoped lookup, additive durable claim table, transaction-level duplicate prevention, existing client required, exact creation receipt and UI precheck. Marketing bf6377b: copy exact ID and explain manual claim. Two helper regression fixtures written, not run. Manual origin and consent remain staff declarations, one claim per enquiry; not automated. Drive existing approval-bound source confirmed; POS finance and Marketing recipients not established. Proposed explicit conditional deferrals documented, not approved. No credentials or live providers used. QA002/UX017/UX039 remain open; no freeze or formal acceptance. Previous capacity blocker remains; no new host verification.
+
+| Component | Exact source before documentation commit | Behind last observed main |
+|---|---:|---:|
+| Hub+Workforce | `a8ac1f89c5a97721dd912ac55de5f8b809c2b7e1` | 0 |
+| Academy | `3bc482b243e131ec40da4027098de5986a772d4d` | 0 |
+| POS | `737b2de224d763cae0c1e45c09017be4d226486c` | 0 |
+| Tiquet | `359c0e59ce90dd8ff4613736508442979027c700` | 0 |
+| Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
+| Marketing | `bf6377b4b8d3a5917525c9fa9816b534a960a2cb` | 0 |
+| FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |

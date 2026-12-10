@@ -61,3 +61,7 @@ All supplementary scenarios NOT RUN. Website administration and owner Workforce 
 - POS-CASH-01: legacy offline form reloads shared device allocation before display; reject stale/frozen device, invalid quantity precision, non-positive or fractional-cent cash. Test exact queued duplicate, changed register, concurrent tabs and storage failure. Physical cash handling still requires single active cashier per device.
 - POS-CASH-02: cold grant checkout prevalidates reserved quantities, catalogue price/tax and cash total before confirmation; server precision check on new receipts, historical exact replay retained. Lost-device cash evidence limited to two decimal places. Test both sides against existing calculateSale fixtures.
 - COMMIT-04: Tiquet planning rejects missing CRM conversion receipt and incomplete commitment fields before outbox insert. Exact v3 commitment/value snapshot retained; historical v2 receipts remain supported, downgrade of a fingerprinted receipt rejected. Authored two synthetic regression cases, not run.
+
+## Manual handoff acceptance — NOT RUN
+
+- MKT-HANDOFF-01: exact enquiry ID copy; authorised existing client selection; scoped lookup, concurrent claim, rollback on failed creation, persisted claim after deletion, exact creation receipt, cross-account rejection, session change and uncertain response reconciliation. Manual reference is unverified, not source consent or automatic delivery.
