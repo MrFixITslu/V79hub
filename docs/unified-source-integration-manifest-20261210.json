@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T18:43:01.240152-04:00",
+  "observed_at_ast": "2026-12-10T18:48:41.016850-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "GitHub connector compare main...main rechecked during current continuation; same seven heads; Git local ancestry verified",
+  "main_evidence": "Prior live GitHub main comparison at f03136c, locally rechecked ancestry; current remote heads not freshly queried in this continuation.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,11 +11,11 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "94cecf975b76b373733a8603434d80564953001c",
-      "tree": "fdd5fea6ea23d781670ae9a942b5ba4b06fd324a",
+      "source_commit": "7b5b20743b092ca6310f07f59175e419b7c34f02",
+      "tree": "40ce72617da992a0234e6b85e39df811ede76d95",
       "behind": 0,
-      "ahead": 43,
-      "worktree_clean": true,
+      "ahead": 45,
+      "worktree_clean": false,
       "main_is_ancestor": true
     },
     {
@@ -50,10 +50,10 @@
       "worktree": "ux-tiquet-closure-ack-20261210",
       "branch": "review/unified-tiquet-integration-20261210",
       "github_main_observed": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
-      "source_commit": "1d24fd620ebbbf05b6cd1465a8fd2cdbe97ae89f",
-      "tree": "593aa25110eecfc2a6795c76cfa1d6bbeae918a6",
+      "source_commit": "d04eff26795cb8b32106aadfc5ff3c62d13f552d",
+      "tree": "219d43b99d959d168a9181014cb206a7d38d014d",
       "behind": 0,
-      "ahead": 32,
+      "ahead": 33,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -108,9 +108,16 @@
     "P0": 120,
     "P1": 198,
     "total": 318,
-    "P1_source_candidate": 158,
-    "P1_review": 34,
-    "P1_external_scope": 6,
+    "P1_dispositions": {
+      "SOURCE_CANDIDATE": 168,
+      "SOURCE_PARTIAL": 4,
+      "IMPLEMENTATION_GAP": 2,
+      "CONDITIONAL_BLOCKED": 2,
+      "CONDITIONAL_VALIDATION": 8,
+      "DRAFT_ONLY": 4,
+      "EXTERNAL_SCOPE": 6,
+      "VALIDATION_REQUIRED": 4
+    },
     "formal_acceptance": "NOT RUN"
   }
 }
