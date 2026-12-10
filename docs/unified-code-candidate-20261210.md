@@ -82,3 +82,22 @@ POS: narrow offline cash contract; exact replay fingerprint stored in existing P
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
 
 G03/G04 partial: Hub overview, role-filtered navigation and data freshness logic inspected; source-level parity does not certify all 318 cases. Continue cross-app workflow parity in Website/Marketing/FFPRO/Workforce. POS remaining risk: historic external offline clients may not match new narrow contract; legacy receipts without hash require operator review. Device-specific catalogue revision issuance, concurrent bootstrap, recovery of browser data and cross-device close timing remain outstanding. Late sales are visible in current ledger reconciliation, not prevented from arriving after close. No full suite, image build, CI, push, staging or production change; each new commit passed Git diff checks. G01–G05 open; later gates pending.
+
+## Continuation — P0 crosswalk, scoped pilot, customer help and catalogue proof
+
+Recovered actual prototype ZIP and 278 case IDs; expanded register has 120 P0 of 318. New tracked P0 crosswalk docs/unified-p0-source-crosswalk-20261210.md (commit 51cffd1): 74 candidate locators, 5 gaps, 4 conditional integration cases, 36 verification gates, 1 policy dependency. All formal acceptance remains NOT RUN. This is not a completed feature parity claim. No implementation may be called accepted until its exact scope is tested.
+
+POS: device-bound signed catalogue proof using existing encryption key with separate domain; transactional revision issuance with bounded specific unique conflict retry, regression fixture written. Existing clients must refresh old snapshots; legacy pending transactions without proof require controlled reconciliation, no silent loss or deletion. Hub: abort and discard stale workspace requests, clear state and guard WebSocket responses, default-off named workspace navigation/help pilot, connect reviewed customer help with no live record or action access. Marketing: explicit manual handoff reference, client-side tenant filter; no automation or claimed Tiquet receipt.
+
+| App | Exact local source SHA before this documentation commit | Worktree |
+|---|---|---|
+| Hub | `51cffd1a9025d456a8bcda230217c77028ca11fb` | clean |
+| Academy | `2076c1b5737e784f955eecece67cf5a317906a35` | clean |
+| POS | `14d6734c30a691fac49e3c744a0f853afb3702f0` | clean |
+| Tiquet | `d73a757937dbca6a05cab14f6ab6ea79d9ef1cc9` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | clean |
+| Marketing | `5eb1e2d12f9cbe56b7034dabfb82373e69ef46ac` | clean |
+| FFPRO | `99835c36f7e7668a15569488fb9ad2f731bc6ec4` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
+
+Outstanding: QA002 full feature inventory including 198 P1 cases, UX017 record-level search scope (currently page-only), POS041/UX027 secure offline restart and device recovery, UX039 full legacy fallback/rollback beyond the pilot additions. Conditional MKT021 manual linkage, E2E003 Drive authorisation, E2E008 POS/finance and E2E009 POS/marketing actual integration applicability. UX026 durable commercial commitment withdrawal/compensation policy per checkpoint060. Existing commercial paths preserved. Academy privacy/billing/publication, FFPRO prior restricted fixtures, independent acceptance, capacity gate, exact source reconciliation, CI and production approvals remain open. No remote publication, spending, provider action, production mutation, image build or full functional test run. Git diff checks pass; no typecheck or runtime claim.
