@@ -1993,6 +1993,13 @@ function requireAuth(req: Request, res: Response, next: () => void) {
     const origin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : `${req.protocol}://${req.get("host")}`;
     if (req.get("origin") !== origin) return res.status(403).json({ error: "Invalid request origin" });
   }
+  // Optional expected browser context narrows the authenticated cookie; it
+  // never grants identity. Old clients without this header remain compatible.
+  const expectedOrganization=req.get("x-v79-expected-organization");
+  const expectedUser=req.get("x-v79-expected-user");
+  if ((expectedOrganization!==undefined||expectedUser!==undefined)&&
+      (expectedOrganization!==session.organizationId||expectedUser!==session.userId))
+    return res.status(409).json({error:"Workspace changed. Sign in again.",code:"WORKSPACE_CHANGED"});
   // Only the explicit same-origin activity endpoint renews the idle deadline.
   // Background API reads, WebSockets and SSO status checks do not extend sessions.
   (req as any).user = session;
@@ -2506,8 +2513,8 @@ app.post("/api/auth/google/challenge",(req,res)=>{
 app.post("/api/auth/google/login",async(req,res)=>{
   if(!hubGoogleLoginEnabled)return res.status(503).json({error:"Google sign-in is not configured."});
   if(!sameOriginMutation(req))return res.status(403).json({error:"Invalid request origin"});
-  const {credential,nonce,organizationId}=req.body||{};
-  if(typeof credential!=="string"||credential.length>12000||typeof nonce!=="string"||nonce.length>100||
+  const {credential,nonce,organizationId,chooseWorkspace}=req.body||{};
+  if((chooseWorkspace!==undefined&&typeof chooseWorkspace!=="boolean")||typeof credential!=="string"||credential.length>12000||typeof nonce!=="string"||nonce.length>100||
      (organizationId!==undefined&&(typeof organizationId!=="string"||organizationId.length>160)))
     return res.status(400).json({error:"Invalid Google sign-in request."});
   const expires=googleNonces.get(nonce);
@@ -2526,7 +2533,7 @@ app.post("/api/auth/google/login",async(req,res)=>{
   const memberships=activeMembershipsForUser(store,user.id) as Membership[];
   const selected=typeof organizationId==="string"&&organizationId
     ? memberships.find(m=>m.organizationId===organizationId)
-    : user.id===posIdentity.ownerUserId
+    : user.id===posIdentity.ownerUserId&&chooseWorkspace!==true
       ? memberships.find(m=>m.organizationId===posIdentity.organizationId)
       : memberships.length===1?memberships[0]:null;
   if(!selected){
@@ -2548,8 +2555,8 @@ app.post("/api/auth/google/login",async(req,res)=>{
 });
 
 app.post("/api/auth/login", async (req, res) => {
-  const { username, password, organizationId } = req.body || {};
-  if (typeof username !== "string" || typeof password !== "string" || !username.trim() || username.length > 120 || !password || password.length > 1024 ||
+  const { username, password, organizationId, chooseWorkspace } = req.body || {};
+  if ((chooseWorkspace!==undefined&&typeof chooseWorkspace!=="boolean")||typeof username !== "string" || typeof password !== "string" || !username.trim() || username.length > 120 || !password || password.length > 1024 ||
       (organizationId !== undefined && (typeof organizationId !== "string" || organizationId.length > 160))) {
     return res.status(400).json({ error: "Valid username and password required" });
   }
@@ -2574,7 +2581,7 @@ app.post("/api/auth/login", async (req, res) => {
   const memberships = activeMembershipsForUser(store, foundUser.id) as Membership[];
   const selectedMembership = typeof organizationId === "string" && organizationId
     ? memberships.find((member: Membership) => member.organizationId === organizationId)
-    : foundUser.id === posIdentity.ownerUserId
+    : foundUser.id === posIdentity.ownerUserId && chooseWorkspace !== true
       ? memberships.find((member: Membership) => member.organizationId === posIdentity.organizationId)
       : memberships.length === 1 ? memberships[0] : null;
   if (!selectedMembership) {
@@ -2908,6 +2915,14 @@ function unifiedNavigationPilotAllowed(session: HubSession) {
     new Set((process.env.V79_UNIFIED_NAVIGATION_PILOT_ORGS || "").split(",").map(v => v.trim()).filter(Boolean)).has(session.organizationId);
 }
 
+// Reauthentication-only switching: never transfer MFA or privileges into a
+// different workspace. Enable only for the named unified pilot with the
+// four core product-lineage switches already enabled.
+function workspaceSwitchAvailable(session:HubSession){
+  return unifiedNavigationPilotAllowed(session)&&
+    activeMembershipsForUser(store,session.userId).length>1&&
+    (["pos","tiquet","ffpro","marketing"] as const).every(product=>productBindingEnabled(product));
+}
 app.get("/api/auth/me", requireAuth, (req, res) => {
   const session = (req as any).user;
   const user = store.users.find((u) => u.id === session.userId);
@@ -2918,7 +2933,7 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
   const ownerAgent = hasOwnerAssistantAccess({ user, membership, organizationId: session.organizationId, ownerOrganizationId: posIdentity.organizationId, ownerUserId: posIdentity.ownerUserId, ownerEmail: process.env.V79_HUB_ADMIN_EMAIL });
   const unifiedNavigationPilot = unifiedNavigationPilotAllowed(session);
   res.setHeader("Cache-Control", "no-store");
-  res.json({ user: { ...sanitizeUserForOrganization(user, session.organizationId), platformOperator: isPlatformOperatorIdentity(user.id, session.organizationId), ownerAgent }, organization: store.organizations.find(org => org.id === session.organizationId), features: { unifiedNavigationPilot } });
+  res.json({ user: { ...sanitizeUserForOrganization(user, session.organizationId), platformOperator: isPlatformOperatorIdentity(user.id, session.organizationId), ownerAgent }, organization: store.organizations.find(org => org.id === session.organizationId), features: { unifiedNavigationPilot, workspaceSwitch:workspaceSwitchAvailable(session) } });
 });
 
 // Federated search is deliberately a user-level read, not a platform service
@@ -2997,7 +3012,7 @@ app.post("/api/workspace-search/:product", requireAuth, async (req, res) => {
 app.get("/api/auth/session-status", requireAuth, (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const session = (req as any).user as HubSession;
-  res.json({ remainingMs: Math.max(0, session.expiresAt - Date.now()) });
+  res.json({ remainingMs: Math.max(0, session.expiresAt - Date.now()),organizationId:session.organizationId,userId:session.userId });
 });
 
 app.post("/api/auth/activity", requireAuth, (req, res) => {
@@ -3014,9 +3029,22 @@ app.post("/api/auth/activity", requireAuth, (req, res) => {
     try { persistSessions(); }
     catch { Object.assign(session,prior); return res.status(503).json({error:"Session activity could not be saved"}); }
   }
-  return res.json({remainingMs:Math.max(0,session.expiresAt-Date.now())});
+  return res.json({remainingMs:Math.max(0,session.expiresAt-Date.now()),organizationId:session.organizationId,userId:session.userId});
 });
 
+app.post("/api/auth/switch-workspace",requireAuth,(req,res)=>{
+  res.setHeader("Cache-Control","no-store");
+  const session=(req as any).user as HubSession,token=cookieToken(req.headers.cookie);
+  if(req.headers.authorization||!sameOriginMutation(req)||!workspaceSwitchAvailable(session)||
+    req.get("x-v79-expected-organization")!==session.organizationId||req.get("x-v79-expected-user")!==session.userId)
+    return res.status(403).json({error:"Workspace switch unavailable"});
+  try{
+    if(!token||sessions.get(sessionKey(token))!==session||!deleteSessionToken(token))
+      return res.status(409).json({error:"Current session could not be revoked"});
+    res.setHeader("Set-Cookie",sessionCookie("",0));
+    return res.json({revoked:true,reauthenticationRequired:true});
+  }catch{return res.status(503).json({error:"Session revocation could not be durably confirmed. Do not switch; contact support."});}
+});
 app.post("/api/auth/logout", requireAuth, (req, res) => {
   const authHeader = req.headers.authorization;
   deleteSessionToken(authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : cookieToken(req.headers.cookie));

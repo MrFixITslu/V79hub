@@ -37,6 +37,9 @@ export default function App() {
   const [users, setUsers] = useState<User[]>([]);
   const [ecosystemApps, setEcosystemApps] = useState<EcosystemApp[]>([]);
   const [unifiedNavigationPilot, setUnifiedNavigationPilot] = useState(false);
+  const [workspaceSwitchEnabled,setWorkspaceSwitchEnabled]=useState(false);
+  const [workspaceInvalidated,setWorkspaceInvalidated]=useState(false);
+  const [switchingWorkspace,setSwitchingWorkspace]=useState(false);
   const requestScope = user && organizationId ? JSON.stringify([user.id, organizationId, user.permissions, user.appIds]) : "";
   const requestScopeRef = useRef(requestScope);
   requestScopeRef.current = requestScope;
@@ -94,6 +97,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if(workspaceInvalidated)return;
     if (inviteToken || teamInviteToken) {
       setIsVerifyingSession(false);
       return;
@@ -107,6 +111,7 @@ export default function App() {
           const data = await res.json();
           if (controller.signal.aborted) return;
           setUnifiedNavigationPilot(data.features?.unifiedNavigationPilot === true);
+          setWorkspaceSwitchEnabled(data.features?.workspaceSwitch===true);
           setUser(data.user);
           setOrganizationName(data.organization?.name || "V79 Digital");
           setOrganizationId(typeof data.organization?.id === "string" ? data.organization.id : "");
@@ -128,7 +133,7 @@ export default function App() {
     };
     verifySession();
     return () => controller.abort();
-  }, [authToken, inviteToken, teamInviteToken]);
+  }, [authToken, inviteToken, teamInviteToken,workspaceInvalidated]);
 
   const fetchHubData = useCallback(async () => {
     if (!requestScope || requestScope !== requestScopeRef.current) return;
@@ -201,7 +206,7 @@ export default function App() {
   // Server expiration is authoritative. Hide the workspace once the last
   // confirmed remaining lifetime elapses, even if connectivity is lost.
   useEffect(() => {
-    if (!user) return;
+    if (!user||!organizationId||workspaceInvalidated) return;
     let stopped = false;
     let pending = false;
     let lastActivity = -Infinity;
@@ -214,6 +219,19 @@ export default function App() {
       setUser(null); setAuthToken(null); setUsers([]); setEcosystemApps([]);
       setOrganizationName("V79 Digital"); setOrganizationId(""); setAccountMenuOpen(false);
     };
+    const invalidateWorkspace=()=>{
+      if(stopped)return;
+      requestScopeRef.current="";
+      hubDataRequest.current?.abort();
+      setWorkspaceInvalidated(true);setIsVerifyingSession(false);
+      setUser(null);setAuthToken(null);setUsers([]);setEcosystemApps([]);
+      setOrganizationId("");setOrganizationName("V79 Digital");setAccountMenuOpen(false);
+      setUnifiedNavigationPilot(false);setWorkspaceSwitchEnabled(false);
+    };
+    const onWorkspaceStorage=(e:StorageEvent)=>{
+      if(e.key==="v79-hub-workspace-revoked")invalidateWorkspace();
+    };
+    window.addEventListener("storage",onWorkspaceStorage);
     const check = async (activity = false) => {
       if (stopped || pending) return;
       pending = true;
@@ -221,12 +239,16 @@ export default function App() {
       try {
         const r = await fetch(activity ? "/api/auth/activity" : "/api/auth/session-status", {
           method: activity ? "POST" : "GET", cache:"no-store", signal:controller.signal,
+          headers:{"x-v79-expected-organization":organizationId,"x-v79-expected-user":user.id},
         });
         if (stopped) return;
+        if(r.status===409){invalidateWorkspace();return;}
         if (r.status === 401) { clearSession(); return; }
         if (!r.ok) return;
-        const {remainingMs} = await r.json();
-        if (stopped || !Number.isFinite(remainingMs) || remainingMs < 0) return;
+        const {remainingMs,organizationId:actualOrg,userId:actualUser} = await r.json();
+        if(stopped)return;
+        if(actualOrg!==organizationId||actualUser!==user.id){invalidateWorkspace();return;}
+        if (!Number.isFinite(remainingMs) || remainingMs < 0) return;
         if (expiryTimer) clearTimeout(expiryTimer);
         expiryTimer = setTimeout(clearSession, Math.max(0, remainingMs - (performance.now() - sent)));
       } catch { /* A failed request never extends the confirmed deadline. */ }
@@ -249,8 +271,9 @@ export default function App() {
       window.removeEventListener("pointerdown",onActivity);
       window.removeEventListener("keydown",onActivity);
       document.removeEventListener("visibilitychange",onVisibility);
+      window.removeEventListener("storage",onWorkspaceStorage);
     };
-  }, [user]);
+  }, [user,organizationId,workspaceInvalidated]);
 
   const handleLoginSuccess = (authenticatedUser: User, _token: string) => {
     setIsVerifyingSession(true);
@@ -259,6 +282,8 @@ export default function App() {
     setUsers([]); setEcosystemApps([]);
     setAuthToken("cookie");
     setUser(authenticatedUser);
+    const loginUrl=new URL(window.location.href);loginUrl.searchParams.delete("chooseWorkspace");
+    window.history.replaceState(window.history.state,"",loginUrl.pathname+loginUrl.search+loginUrl.hash);
     const requested = readHubView(window.location.search);
     const authorizedView = canAccessHubView(requested, authenticatedUser) ? requested : "overview";
     setCurrentViewState(authorizedView);
@@ -266,6 +291,19 @@ export default function App() {
     showToast(`Welcome back, ${authenticatedUser.fullName || authenticatedUser.username}!`);
   };
 
+  const handleSwitchWorkspace=async()=>{
+    if(!user||!organizationId||!workspaceSwitchEnabled||switchingWorkspace)return;
+    if(!window.confirm("Save your work in all apps first. Sign out this Hub session, then sign in again and choose a workspace? Any offline POS obligations remain open."))return;
+    setSwitchingWorkspace(true);
+    try{
+      const response=await fetch("/api/auth/switch-workspace",{method:"POST",cache:"no-store",headers:{"x-v79-expected-organization":organizationId,"x-v79-expected-user":user.id}});
+      const result=await response.json();
+      if(!response.ok||result.revoked!==true||result.reauthenticationRequired!==true)throw Error(result.error||"Revocation not confirmed");
+      requestScopeRef.current="";hubDataRequest.current?.abort();
+      try{localStorage.setItem("v79-hub-workspace-revoked",crypto.randomUUID());}catch{}
+      window.location.replace("/?chooseWorkspace=1");
+    }catch(e){showToast(e instanceof Error?e.message:"Workspace switch unavailable","error");setSwitchingWorkspace(false);}
+  };
   const handleLogout = async () => {
     try {
       if (user) await fetch("/api/auth/logout", { method: "POST" });
@@ -354,6 +392,11 @@ export default function App() {
     );
   }
 
+  if(workspaceInvalidated)return <main className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 gap-4">
+    <h1 className="text-xl font-semibold">Workspace session changed</h1>
+    <p className="text-slate-300 text-center">This tab no longer has a confirmed workspace. Reload Hub before continuing.</p>
+    <button type="button" className="rounded-lg bg-blue-600 px-4 py-3" onClick={()=>window.location.replace("/")}>Reload Hub</button>
+  </main>;
   if (!user) return <Login onLoginSuccess={handleLoginSuccess} />;
 
   const isAdmin = user.platformOperator === true;
@@ -399,6 +442,7 @@ export default function App() {
 
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {workspaceSwitchEnabled&&<button type="button" disabled={switchingWorkspace} onClick={()=>void handleSwitchWorkspace()} className="sm:hidden rounded-lg border border-slate-700 px-2 py-2 text-xs" aria-label="Switch workspace by signing in again">Switch</button>}
             {unifiedNavigationPilot && <CommandPalette key={requestScope} user={user} onViewChange={setCurrentView} />}
             {unifiedNavigationPilot && <CustomerHelp key={requestScope} />}
             <button
@@ -458,6 +502,10 @@ export default function App() {
                     <ShieldCheck className="w-4 h-4 text-[#55c7ff]" />
                     Security
                   </button>
+                  {workspaceSwitchEnabled&&<button role="menuitem" type="button" disabled={switchingWorkspace}
+                    onClick={()=>void handleSwitchWorkspace()} className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.05] disabled:opacity-50">
+                    Switch workspace (sign in again)
+                  </button>}
                   <button
                     role="menuitem"
                     onClick={() => { setAccountMenuOpen(false); void handleLogout(); }}
