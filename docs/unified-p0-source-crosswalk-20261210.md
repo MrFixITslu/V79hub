@@ -47,7 +47,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | POS-017 | Inventory ledger | CANDIDATE | POS | apps/api/src/modules/sales/routes.ts, apps/api/src/modules/inventory/routes.ts, apps/api/src/modules/inventory/costing.test.ts | Candidate locator; integrated acceptance pending |
 | POS-018 | FIFO costing | CANDIDATE | POS | apps/api/src/modules/sales/routes.ts, apps/api/src/modules/inventory/routes.ts, apps/api/src/modules/inventory/costing.test.ts | Candidate locator; integrated acceptance pending |
 | POS-031 | Layaway/deposits | CANDIDATE | POS | apps/api/src/modules/orders/routes.ts, apps/api/src/modules/payments/routes.ts | Candidate locator; integrated acceptance pending |
-| POS-041 | Offline POS | GAP | POS | apps/api/src/modules/sync/routes.ts, apps/api/src/modules/sales/offlineCashReplay.ts, apps/api/src/lib/offline-catalog-proof.test.ts | Cash replay and device binding implemented; offline reload and independent device recovery not implemented; formal case open |
+| POS-041 | Offline POS | GAP | POS | apps/api/src/modules/sync/routes.ts, apps/api/src/modules/sales/offlineCashReplay.ts, apps/api/src/lib/offline-catalog-proof.test.ts | Encrypted queue recovery and server device reconciliation implemented; online re-authentication required after restart. Cold offline checkout not implemented; migration and browser validation pending |
 | POS-042 | Payment provider | CANDIDATE | POS | apps/api/src/modules/payments/routes.ts, apps/api/src/modules/sales/routes.ts | Candidate locator; integrated acceptance pending |
 | MKT-019 | Publishing outcomes | CANDIDATE | Marketing | src/lib/studioPublishingRoutes.ts, src/lib/deliveryRetry.ts, tests/studioPublicationBridge.test.ts | Candidate locator; integrated acceptance pending |
 | MKT-021 | Lead handoff | CONDITIONAL | Marketing | src/components/CustomerPipelineView.tsx | Manual handoff reference implemented; no automatic creation, receipt or guaranteed deduplication |
@@ -118,7 +118,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-014 | Tenant and customer IDOR | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
 | UX-015 | Client portal isolation | CANDIDATE | Hub | server/customer-portal.mjs | Existing client mapping boundary; two-client acceptance pending |
 | UX-016 | Permission matrix | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
-| UX-017 | Cross-module search privacy | GAP | Hub | src/components/CommandPalette.tsx | Page search only; no cross-module private-record search implemented; do not pretend full feature parity |
+| UX-017 | Cross-module search privacy | GAP | Hub | src/components/CommandPalette.tsx | POS first federated read adapter implemented with user session, permission/location checks and minimal results; other app adapters and direct record links remain open |
 | UX-018 | Notification privacy | CANDIDATE | Hub | src/App.tsx | Hub stale response/notification guards implemented; all apps and drafts still need browser coverage |
 | UX-019 | Assistant knowledge separation | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
 | UX-020 | Assistant injection resistance | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
@@ -128,14 +128,14 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-024 | Secure files | CANDIDATE | FFPRO | server/routes/files.js, tests/security.test.js | Also verify Tiquet, Hub portal and Academy files |
 | UX-025 | Event delivery and deduplication | CANDIDATE | Hub | server/business-events.mjs | Cross-service exact receipt and ordering acceptance pending |
 | UX-026 | Commercial controls | POLICY | FFPRO | server/tiquetProjectCosts.js | Existing local commercial controls preserved; proposed cross-service durable commitment requires explicit withdrawal/compensation policy; do not invent |
-| UX-027 | POS concurrency and offline | GAP | POS | apps/api/src/modules/sync/routes.ts, apps/api/src/modules/sales/routes.ts | Cash-only queue in authenticated tab; reload/offline restart and distributed stock/closure acceptance outstanding |
+| UX-027 | POS concurrency and offline | GAP | POS | apps/api/src/modules/sync/routes.ts, apps/api/src/modules/sales/routes.ts | Durable issued-device closure obligations and atomic local freeze implemented; cold offline restart, lost-device policy and distributed stock allocation remain open. Existing OFFLINE_OVERSELL exception behavior conflicts with no-oversell expectation |
 | UX-028 | Provider isolation | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-034 | Database isolation | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-035 | Data migration rehearsal | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-036 | Backup and isolated restore | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-037 | Rollback and forward compatibility | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-038 | Audit and observability | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
-| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | New navigation/help default-off named workspace pilot implemented; whole-suite legacy fallback/rollback not established |
+| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | Named default-off navigation/help/POS search pilot implemented; source rollback and migration compatibility not yet demonstrated |
 | UX-040 | Production read-only smoke | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 
 ## Disposition totals

@@ -101,3 +101,20 @@ POS: device-bound signed catalogue proof using existing encryption key with sepa
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
 
 Outstanding: QA002 full feature inventory including 198 P1 cases, UX017 record-level search scope (currently page-only), POS041/UX027 secure offline restart and device recovery, UX039 full legacy fallback/rollback beyond the pilot additions. Conditional MKT021 manual linkage, E2E003 Drive authorisation, E2E008 POS/finance and E2E009 POS/marketing actual integration applicability. UX026 durable commercial commitment withdrawal/compensation policy per checkpoint060. Existing commercial paths preserved. Academy privacy/billing/publication, FFPRO prior restricted fixtures, independent acceptance, capacity gate, exact source reconciliation, CI and production approvals remain open. No remote publication, spending, provider action, production mutation, image build or full functional test run. Git diff checks pass; no typecheck or runtime claim.
+
+## Continuation — durable POS recovery/reconciliation and first federated record adapter
+
+POS local commits 00154d4, 6a1f480, 4810cf1, 721eb63, 5ba6bd7, 4d641be, f804a7e: encrypted cashier/workspace recovery export/import; independent recovery panel after online authentication; new additive OfflineRegisterLease table/migration (NOT applied); server issued-device obligations, close gate, exact reconcile receipt, cross-tab atomic queue freeze; reassignment held if unresolved; register count; static module auth allowlist correction; minimal permission/location-scoped POS search. Hub d170364: same-origin named pilot search through current entitled, MFA-verified session and bound user JWT, checks returned tenant/user, minimal projection. POS search only, other adapters not complete.
+
+| App | Exact source SHA before this documentation commit | Worktree |
+|---|---|---|
+| Hub | `d1703644e73c9c336244d8e79a92c7959fedd3f8` | clean |
+| Academy | `2076c1b5737e784f955eecece67cf5a317906a35` | clean |
+| POS | `f804a7e8542bc05908b5656fd98ded1ac3dde317` | clean |
+| Tiquet | `d73a757937dbca6a05cab14f6ab6ea79d9ef1cc9` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | clean |
+| Marketing | `5eb1e2d12f9cbe56b7034dabfb82373e69ef46ac` | clean |
+| FFPRO | `99835c36f7e7668a15569488fb9ad2f731bc6ec4` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
+
+P0 crosswalk updated; supplemental acceptance scenarios in docs/unified-p0-offline-and-search-acceptance-20261210.md. Outstanding: secure cold offline checkout is not implemented (online verification required); browser-local queue not encrypted at rest, portable export encrypted; lost device policy and migration transition for pre-lease snapshots; existing offline oversell exception vs strict no-oversell requirement; remaining search adapters and direct record links; QA002 full reachable-feature inventory, UX039 actual rollback, conditional integration and commercial policy dependencies. All 120 P0 cases remain formal NOT RUN, no compile, migration, builds, staging, publication, new expenditure or production changes. Git diff checks passed. G01–G05 still open; G06–G13 pending. Do not claim complete or bypass gates.
