@@ -1100,7 +1100,7 @@ const posPublicKey = crypto.createPublicKey(posPrivateKey);
 const posKeyId = crypto.createHash("sha256").update(posPublicKey.export({ format: "der", type: "spki" })).digest("hex").slice(0, 20);
 type LaunchProduct = "pos" | "ffpro" | "tiquet" | "marketing" | "academy";
 const academySsoEnabled = process.env.V79_HUB_ACADEMY_SSO_ENABLED === "1";
-const launchTickets = new Map<string, { userId: string; tenantId: string; product: LaunchProduct; expiresAt: number; hubSessionId?: string }>();
+const launchTickets = new Map<string, { userId: string; tenantId: string; product: LaunchProduct; expiresAt: number; hubSessionId?: string; academyPurpose?: "launch" | "link" }>();
 function pruneAuthState(now = Date.now()) {
   let sessionsChanged = false;
   for (const [key, session] of sessions) {
@@ -1123,10 +1123,10 @@ const managedLaunch = {
 function managedProduct(source: string): keyof typeof managedLaunch | null {
   return (Object.keys(managedLaunch) as (keyof typeof managedLaunch)[]).find(product => managedLaunch[product].serviceId === source) || null;
 }
-function launchTicket(userId: string, tenantId: string, product: LaunchProduct, hubSessionId?: string) {
+function launchTicket(userId: string, tenantId: string, product: LaunchProduct, hubSessionId?: string, academyPurpose: "launch" | "link" = "launch") {
   for (const [key, entry] of launchTickets) if (entry.expiresAt < Date.now() || (entry.userId === userId && entry.product === product)) launchTickets.delete(key);
   const ticket = crypto.randomBytes(32).toString("base64url");
-  launchTickets.set(crypto.createHash("sha256").update(ticket).digest("hex"), { userId, tenantId, product, expiresAt: Date.now() + 120000, ...(hubSessionId ? { hubSessionId } : {}) });
+  launchTickets.set(crypto.createHash("sha256").update(ticket).digest("hex"), { userId, tenantId, product, expiresAt: Date.now() + 120000, ...(hubSessionId ? { hubSessionId } : {}), ...(product === "academy" ? { academyPurpose } : {}) });
   return ticket;
 }
 function posUserId(userId: string, organizationId: string) {
@@ -1790,17 +1790,18 @@ app.post("/api/platform/academy/session/consume",(req,res)=>{
   res.setHeader("Cache-Control","no-store");
   if(!verifyAcademyService(req,"/api/platform/academy/session/consume")) return res.status(401).json({error:"Invalid service credentials"});
   const ticket=req.body?.ticket;
-  if(typeof ticket!=="string" || !/^[A-Za-z0-9_-]{32,180}$/.test(ticket)) return res.status(400).json({error:"Invalid ticket"});
+  const purpose=req.body?.purpose === undefined ? "launch" : req.body.purpose;
+  if((purpose!=="launch" && purpose!=="link") || typeof ticket!=="string" || !/^[A-Za-z0-9_-]{32,180}$/.test(ticket)) return res.status(400).json({error:"Invalid ticket"});
   const hash=crypto.createHash("sha256").update(ticket).digest("hex");
   const entry=launchTickets.get(hash);
-  if(!entry || entry.product!=="academy" || entry.expiresAt<=Date.now() || !entry.hubSessionId) return res.status(401).json({error:"Ticket unavailable"});
+  if(!entry || entry.product!=="academy" || (entry.academyPurpose ?? "launch")!==purpose || entry.expiresAt<=Date.now() || !entry.hubSessionId) return res.status(401).json({error:"Ticket unavailable"});
   launchTickets.delete(hash);
   const session=sessions.get(entry.hubSessionId);
   if(!session || session.userId!==entry.userId || session.organizationId!==entry.tenantId || !academyAllowed(session)) return res.status(403).json({error:"Academy access unavailable"});
   const user=store.users.find(u=>u.id===entry.userId);
   const email=validEmail(user?.email);
   if(!user || !email) return res.status(409).json({error:"Learner identity unavailable"});
-  return res.json({product:"academy",allowed:true,hubSessionId:entry.hubSessionId,
+  return res.json({product:"academy",allowed:true,purpose,hubSessionId:entry.hubSessionId,
     organizationId:entry.tenantId,scopedUserId:posUserId(entry.userId,entry.tenantId),
     email,name:user.fullName||email});
 });
@@ -6081,10 +6082,10 @@ app.get("/api/apps/academy/launch",(req,res)=>{
   let target:URL;
   try { target=managedLaunchTarget("academy",academyPublicUrl,process.env.APP_URL); }
   catch { return res.status(503).json({error:"Academy URL unavailable"}); }
-  // A link ticket follows the same verified entitlement and one-use consume path.
-  // Only the fixed Academy linking page differs from the normal launch target.
-  if(req.query.link==="1") target.pathname="/link";
-  target.searchParams.set("ticket",launchTicket(session.userId,session.organizationId,"academy",lineage));
+  // Bind the one-use ticket to its intended operation, not just the redirect.
+  const purpose=req.query.link==="1" ? "link" : "launch";
+  if(purpose==="link") target.pathname="/link";
+  target.searchParams.set("ticket",launchTicket(session.userId,session.organizationId,"academy",lineage,purpose));
   res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
   return res.redirect(302,target.toString());
 });
