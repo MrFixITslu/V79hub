@@ -3967,11 +3967,21 @@ app.post("/api/website-sso/commit-conversion",async(req,res)=>{
  const key=websiteSsoGrants.lookup(typeof handle==="string"?handle:"");
  const current=()=>key?validWebsiteSsoSession(key,true):null;
  const actor=current();
- if(!actor||Date.now()-actor.mfaVerifiedAt!>300000||!customerPortal)return res.status(403).json({error:"Fresh founder MFA required."});
+ if(!actor||!key||!validHubSessionLifetime(sessions.get(key))||Date.now()<actor.mfaVerifiedAt!||Date.now()-actor.mfaVerifiedAt!>300000||!customerPortal)return res.status(403).json({error:"Fresh founder MFA required."});
  const end=sentinelWriteFence.beginStoreSave({sentinel:false});
- try{return res.json(await customerPortal.commitConversion(actor,body,()=>{const a=current();return !!a&&a.userId===actor.userId&&a.organizationId===actor.organizationId&&Date.now()>=a.mfaVerifiedAt!&&Date.now()-a.mfaVerifiedAt!<=300000;}));}
+ try{return res.json(await customerPortal.commitConversion(actor,body,()=>{const a=current();return !!a&&!!key&&validHubSessionLifetime(sessions.get(key))&&a.userId===actor.userId&&a.organizationId===actor.organizationId&&Date.now()>=a.mfaVerifiedAt!&&Date.now()-a.mfaVerifiedAt!<=300000;}));}
  catch{return res.status(409).json({error:"Exact durable commitment unavailable."});}
  finally{end();}
+});
+app.post("/api/platform/commercial-commitment/verify",async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ const service=req.get("x-v79-service-id"),product=service==="v79-tiquet"?"tiquet":service==="v79-ffpro"?"ffpro":null;
+ const secret=product==="tiquet"?process.env.V79_TIQUET_LAUNCH_SECRET||"":product==="ffpro"?process.env.V79_FFPRO_LAUNCH_SECRET||"":"";
+ const raw=(req as any).rawBody;
+ if(!product||secret.length<32||!Buffer.isBuffer(raw)||!verifyPlatformRequest({method:"POST",pathname:"/api/platform/commercial-commitment/verify",body:raw.toString("utf8"),timestamp:req.get("x-v79-timestamp")||"",signature:req.get("x-v79-signature")||"",secret}))
+  return res.status(401).json({allowed:false});
+ try{if(!customerPortal)throw Error("Unavailable");return res.json(await customerPortal.verifyCommittedConversion(req.body,product));}
+ catch{return res.status(409).json({allowed:false});}
 });
 app.post("/api/website-sso/revoke", (req, res) => {
   if (!websiteSsoAuth(req, res)) return;

@@ -330,6 +330,19 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
     return append(s,"portalCommercialCommitments",{...terms,commitmentDigest:createHash("sha256").update(JSON.stringify(terms)).digest("hex"),state:"committed"});
    });
   },
+  async verifyCommittedConversion(b,product){
+   const common="commitmentDigest,commitmentId,contractValueMinor,currency,customerOrganizationId,eventId,providerOrganizationId";
+   const required=product==="tiquet"?common+",acceptanceReference,billingEmail,proposalId,scope":common;
+   if(!exact(b,required.split(",").sort().join(","))||!uuid(b.commitmentId)||! /^[a-f0-9]{64}$/.test(b.commitmentDigest||"")||
+    b.providerOrganizationId!==ownerOrganizationId||b.currency!=="XCD"||!Number.isSafeInteger(b.contractValueMinor))throw fail(400,"Exact commitment identity required.");
+   const s=await operations.portalRead(),c=(s.portalCommercialCommitments||[]).find(x=>x.id===b.commitmentId);
+   if(!c||c.state!=="committed"||c.commitmentDigest!==b.commitmentDigest||
+    c.providerOrganizationId!==b.providerOrganizationId||c.customerOrganizationId!==b.customerOrganizationId||
+    c.eventId!==b.eventId||c.contractValueMinor!==b.contractValueMinor||c.currency!==b.currency||
+    (product==="tiquet"&&(c.acceptanceReference!==b.acceptanceReference||c.proposalId!==b.proposalId||c.billingEmail!==b.billingEmail||c.scope!==b.scope)))
+     throw fail(409,"Commitment mismatch.");
+   return {allowed:true,commitmentId:c.id,commitmentDigest:c.commitmentDigest,eventId:c.eventId,providerOrganizationId:c.providerOrganizationId,customerOrganizationId:c.customerOrganizationId};
+  },
   async reviewCommitment(actor,b){
    if(process.env.V79_COMMERCIAL_COMMITMENT_ENABLED!=="1")throw fail(503,"Commitment pilot disabled.");
    if(!exact(b,"commitmentDigest,commitmentId,evidence,kind")||!uuid(b.commitmentId)||! /^[a-f0-9]{64}$/.test(b.commitmentDigest||"")||
