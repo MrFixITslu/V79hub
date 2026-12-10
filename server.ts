@@ -2954,7 +2954,7 @@ app.post("/api/workspace-search/:product", requireAuth, async (req, res) => {
     }else{
       const adapters={
         tiquet:{secret:process.env.V79_TIQ_WORKSPACE_SEARCH_SECRET,base:process.env.TIQUET_INTERNAL_URL||"http://v79-tiquet-manager:3000"},
-        ffpro:{secret:process.env.V79_FFPRO_WORKSPACE_SEARCH_SECRET,base:process.env.FFPRO_INTERNAL_URL||"http://v79-ffpro:3000"},
+        ffpro:{secret:process.env.V79_FFPRO_WORKSPACE_SEARCH_SECRET,base:process.env.FFPRO_INTERNAL_URL||"http://fire-finance-app:3010"},
         marketing:{secret:process.env.V79_MARKETING_WORKSPACE_SEARCH_SECRET,base:process.env.MARKETING_INTERNAL_URL||"http://v79marketing-app:3070"},
         academy:{secret:process.env.V79_ACADEMY_WORKSPACE_SEARCH_SECRET,base:process.env.ACADEMY_INTERNAL_URL||"http://v79_course_builder:3030"}
       };
