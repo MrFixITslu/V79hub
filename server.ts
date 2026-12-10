@@ -5515,6 +5515,41 @@ const customerPortal=operationsCentreStore ? createCustomerPortal({
  readProject:(organizationId:string,projectId:string,eventDigest:string)=>readApprovedProjectReceipt({dataDir:DATA_DIR,organizationId,eventId:"project.approved:"+projectId,expectedDigest:eventDigest}),
  readProgress:(organizationId:string,receipt:any)=>readProjectProgress({dataDir:DATA_DIR,organizationId,projectId:receipt.projectId,jobId:receipt.jobId,approvalId:receipt.approvalId})
 }):null;
+// Founder approval is an exact, short-lived signed receipt, not a POS
+// login, data-sharing grant, or automatic inventory operation.
+app.post("/api/operations-centre/pos-recovery-approval",requireAuth,async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ const owner=ownerApprovalContext(req),session=(req as any).user as HubSession;
+ const eligible=()=>Boolean(owner&&isPlatformOperatorIdentity(owner.userId,owner.organizationId)&&
+  ownerApprovalContext(req)&&sessionFromToken(cookieToken(req.headers.cookie))===session&&
+  Number.isFinite(session.mfaVerifiedAt)&&Date.now()>=session.mfaVerifiedAt!&&Date.now()-session.mfaVerifiedAt!<=300000);
+ if(process.env.V79_POS_LOST_DEVICE_RECOVERY_ENABLED!=="1"||!operationsCentreStore||posServiceSecret.length<32||
+  req.headers.authorization||!sameOriginMutation(req)||!eligible())return res.status(403).json({error:"Fresh founder MFA and recovery pilot required."});
+ const b=req.body||{},validId=(v:unknown)=>typeof v==="string"&&/^[A-Za-z0-9_.:-]{1,180}$/.test(v);
+ if(Object.keys(b).sort().join(",")!=="evidence,fingerprint,incidentId,tenantId"||
+  !validId(b.tenantId)||!validId(b.incidentId)||typeof b.fingerprint!=="string"||!/^[a-f0-9]{64}$/.test(b.fingerprint)||
+  typeof b.evidence!=="string"||b.evidence.trim().length<8||b.evidence.length>4000||
+  !store.organizations.some(o=>o.id===b.tenantId&&o.status==="active"))return res.status(400).json({error:"Exact incident and reviewed evidence required."});
+ const end=sentinelWriteFence.beginStoreSave({sentinel:false});
+ try{
+  const receipt=await operationsCentreStore.portalMutation(owner!, (state:any)=>{
+   if(!eligible())throw Error("Founder approval expired");
+   const approvals=state.posRecoveryApprovals??=[];
+   const prior=approvals.filter((r:any)=>r.tenantId===b.tenantId&&r.incidentId===b.incidentId&&r.fingerprint===b.fingerprint).at(-1);
+   if(prior&&prior.expiresAt>Date.now()&&prior.evidence===b.evidence.trim())return prior;
+   if(approvals.length>=2000)throw Error("Recovery ledger capacity reached");
+   const issuedAt=Date.now(),approvalId=crypto.randomUUID(),approverScopedUserId=posUserId(owner!.userId,b.tenantId);
+   const record={approvalId,tenantId:b.tenantId,incidentId:b.incidentId,fingerprint:b.fingerprint,approverScopedUserId,
+     issuedAt,expiresAt:issuedAt+300000,evidence:b.evidence.trim(),approvedBy:owner!.userId};
+   approvals.push(record);return record;
+  });
+  if(!eligible())return res.status(403).json({error:"Founder approval session expired."});
+  const {approvalId,tenantId,incidentId,fingerprint,approverScopedUserId,issuedAt,expiresAt}=receipt;
+  const signature=crypto.createHmac("sha256",posServiceSecret).update(JSON.stringify(["v79-pos-lost-device-v1",approvalId,tenantId,incidentId,fingerprint,approverScopedUserId,issuedAt,expiresAt])).digest("hex");
+  return res.json({approvalId,tenantId,incidentId,fingerprint,approverScopedUserId,issuedAt,expiresAt,signature});
+ }catch{return res.status(409).json({error:"Recovery approval unavailable."});}
+ finally{end();}
+});
 mountCustomerPortal(app,{portal:customerPortal,requireAuth,
  ownerContext:(req:Request)=>{const a=ownerApprovalContext(req);return a&&isPlatformOperatorIdentity(a.userId,a.organizationId)?a:null;},
  sessionContext:(req:Request)=>({userId:(req as any).user?.userId,organizationId:(req as any).user?.organizationId}),
