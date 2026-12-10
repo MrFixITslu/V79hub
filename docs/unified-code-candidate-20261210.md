@@ -271,3 +271,19 @@ P1 dispositions {'SOURCE_CANDIDATE': 169, 'SOURCE_PARTIAL': 9, 'CONDITIONAL_BLOC
 | Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
 | Marketing | `716965697974cdca178c921090f06804b77f0a70` | 0 |
 | FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
+
+## Continuation — module isolation, campaign drafts and capacity assessment
+
+Hub c74ae81: main views, individual product cards and toolbar modules isolated with React boundaries; generic fallback, explicit retry, no write replay. Marketing 8bcb60f: campaign draft/busy guards, desktop/mobile navigation, identity-keyed remount, native beforeunload. These are source implementations, not runtime acceptance. Added two acceptance scenarios; corrected stale P1 disposition footer; counts {'SOURCE_CANDIDATE': 169, 'SOURCE_PARTIAL': 9, 'CONDITIONAL_BLOCKED': 2, 'CONDITIONAL_VALIDATION': 8, 'EXTERNAL_SCOPE': 6, 'VALIDATION_REQUIRED': 4}.
+
+Acer connector briefly offline then recovered. Read-only capacity observation: 186717124/959786032 KiB available; >25% gate fails, I/O some avg60 36.36%, RAM 5117 MiB available, swap 1877/2047 MiB used; single observation only. Docker capacity query stalled; stopped own diagnostic, no cleanup. Capacity decision report added. No builds, tests, migrations, live integrations, registry activation, publication, expenditure or deployment. Conditional integrations and full feature coverage remain open.
+
+| Component | Exact source before checkpoint commit | Behind last observed main |
+|---|---|---:|
+| Hub+Workforce | `c74ae81d5e06fab82873af6a3199d74544ee4b68` | 0 |
+| Academy | `3bc482b243e131ec40da4027098de5986a772d4d` | 0 |
+| POS | `96a55c8010e1cd631d264b2c1a8b77e9d4b53882` | 0 |
+| Tiquet | `2cc6fa25339142f67c86866ba665136574b3c17a` | 0 |
+| Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
+| Marketing | `8bcb60f2fa3bdddeb5215d9e7a1dd8e72f69a825` | 0 |
+| FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
