@@ -135,3 +135,20 @@ POS 491f20c/adf1593/5dc97e4/62b94c1: explicit manager reservation using existing
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
 
 Remaining: secure cold offline restart, lost-device stock/cash recovery policy, pre-lease migration transition, real DB/browser stock concurrency, safe existing product/location change handling; FFPRO/Marketing/Academy and other applicable search adapters/direct links; full reachable feature parity and exact rollback, commercial policy, conditional integration and capacity gates. Explicit manager stock allocation chosen to avoid automatically holding all merchant inventory. Physical stock must be set aside; server cannot prove this. G01–G05 remain open; G06–G13 pending. No full test suite, compile, build, migration, staging, remote publication, new spending or production change. All current acceptance cases remain NOT RUN. Git diff checks passed.
+
+## Continuation — five customer-facing search adapters and rollback decision record
+
+FFPRO 23bcf3f/a9da671: signed read-only shared project projection, current mapping and exact membership/owner organisation checks; no finance data. Marketing 96522ea/891488b: mapped business and live content.read permission; campaign projection. Academy 8042a48/8d20758: exact linked learner and active Hub session, own currently readable published enrolments only. Hub 29bc821/ebf98b0: five product selector and separate keys, exact response identity/request/type; corrected FFPRO default origin to existing fire-finance-app:3010. New test fixtures written but not run. No Website/Workforce privileged search in customer surface; direct record links not implemented.
+
+| App | Exact source SHA before this documentation commit | Worktree |
+|---|---|---|
+| Hub | `ebf98b00b57ff237d52eca78fed374b21be0c9f1` | clean |
+| Academy | `8d2075855ec8baeab93a132b2ad4bad200c7084b` | clean |
+| POS | `62b94c1ec6aad3f5e9de9f7a13ef40a1e4444b84` | clean |
+| Tiquet | `df24fc2c16e6de2ff7aa760ae678298800546050` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | clean |
+| Marketing | `891488b9779e486f4b2d359ee3a02fc7dd9b9672` | clean |
+| FFPRO | `a9da6718d106be4f372c98e7b33ab793c7588d48` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
+
+Updated P0 crosswalk and acceptance additions, saved docs/unified-pilot-rollback-runbook-20261210.md. Rollback plan is not a rehearsed rollback. POS active leases/reservations forbid downgrade to a binary unaware of obligations; lost-device policy, pre-lease transition and cold offline restart unresolved. Full dynamic feature parity, direct record links, commercial authority decision060, conditional integrations, source reconciliation and disk readiness remain open. Acer df measured 80% used (187634448 KiB available); below required free capacity. No full test suite, compile, build, migration, staging, remote publication, new spending or production change. Git diff checks passed. G01–G05 remain open; G06–G13 pending.

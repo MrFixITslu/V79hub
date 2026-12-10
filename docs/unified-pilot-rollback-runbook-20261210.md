@@ -1,0 +1,27 @@
+# Unified suite pilot and rollback runbook — proposed, not executed
+
+## Release boundaries
+The existing sidebar, launch routes and each app's owning permissions remain authoritative. Hub pilot flag defaults off: V79_UNIFIED_NAVIGATION_PILOT_ENABLED=0; V79_UNIFIED_NAVIGATION_PILOT_ORGS empty. Set only the named synthetic staging organisations when approved. Customer search is a minimal read-only projection across five apps, not a central store. Dedicated search keys must be distinct and securely provisioned per paired Hub/application (Tiquet, FFPRO, Marketing, Academy). POS uses a bound user token. Do not reuse launch, provision, platform or encryption secrets. No key values in this document. Website administration and Workforce stay on their existing privileged surfaces.
+
+## Stop criteria
+Stop cutover for a wrong-tenant/role result, revoked-session access, incorrect financial total, unresolved cash or stock, loss of key access, inconsistent receipts, failing health, missing exact image provenance, inadequate resource margin or non-recoverable data. Security or financial integrity failure takes precedence over availability.
+
+## Pilot-only fallback (least disruptive)
+1. Record observed failure, current exact image digests, flag state and affected tenant; stop pilot enrolment.
+2. Disable V79_UNIFIED_NAVIGATION_PILOT_ENABLED and remove named organisations in approved deployment configuration. Disable dedicated search credentials by approved configuration change if required. Do not print secrets or weaken MFA/session/entitlements.
+3. Apply only the affected app configuration change after authorisation, using existing release controls. Verify no pilot navigation/help/search through refreshed sessions, protected search routes deny, existing sidebar/launch and business paths remain available. Preserve existing data and pending records.
+4. This fallback does not undo POS business-rule or schema changes. Never represent flag-off as a complete rollback.
+
+## Application image rollback
+1. Obtain prior validated image digest, exact candidate digest, rendered compose/run specification, data/config/key backup evidence, and matching post-write backward compatibility test. No rebuild, mutable tag, or ecosystem-wide restart as a substitute.
+2. If POS OfflineRegisterLease has active obligations or InventoryReservation referenceType OFFLINE_REGISTER_LEASE has active reservations, **do not start an older binary that ignores those obligations**. Freeze new offline preparation, reconcile devices, cash and reservations in current compatible runtime or approved recovery procedure; keep same IDs and receipts. No expiry-based release, forced close, destructive schema drop or fabricated balance adjustment.
+3. Pre-migration legacy queues/snapshots must be reconciled in the old compatible runtime before upgrade; document unverified references and affected operators, don't erase the browser queue. Rehearse on cloned data first. The migration is additive but semantic backward compatibility is not proven.
+4. For other apps, check Academy account link/session/purchase persistence, FFPRO exact project/finance evidence, Tiquet closure and outbox, Website CRM conversion, Marketing profile/concurrency, Hub session/key state and Workforce grants. Prior storage tests apply only to exact tested artifacts and data scope.
+5. After explicit app rollback approval, use exact previous validated digest only if compatibility is demonstrated. Otherwise prefer a forward fix or contained read-only/maintenance operation rather than restore old data over new transactions. Restore must be isolated and reconciled; never overwrite production automatically.
+6. Verify health, tenant separation, login/MFA/entitlement, financial reconciliation, outbox idempotency, encrypted key access, application-specific smoke and all unaffected app IDs. Record exact evidence.
+
+## Readiness and next release
+All 318 case IDs indexed; 120 P0 and 198 P1. Index and static route scan are not reachability or acceptance proof. Freeze only after approved scope/remaining gaps and source reconciliation, then exact build/CI and consolidated staging acceptance. For real staging/deployment, meet sustained IO pressure and CPU IO wait below 25%, disk available above 25%, sufficient RAM and no conflicting backups. Latest Acer df shows 187634448 KiB available (~19.55% of filesystem total), below threshold. Do not delete backups or prune volumes without authorisation. Reassess approved target or capacity remediation. Production per-app approval remains mandatory. Prior staging activation evidence at checkpoint089 was for older candidates; do not apply it to these new commits.
+
+## Open decisions
+Commercial durable commitment withdrawal/compensation per checkpoint060: recommended preserve authorised obligation once committed, with reviewed cancellation/compensating action; founder approval required before implementation. Lost-device cash/stock recovery requires auditable operator evidence and authorised exception policy; no automatic release. Cold offline restart without live Hub verification remains out of implementation; secure enrolled device identity and bounded offline authorisation policy require design approval, not storing reusable Hub credentials. Conditional Drive and cross-app POS integrations require approved applicability. No deployment, config mutation, migration or test execution performed by this runbook.

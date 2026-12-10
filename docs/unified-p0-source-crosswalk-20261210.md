@@ -118,7 +118,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-014 | Tenant and customer IDOR | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
 | UX-015 | Client portal isolation | CANDIDATE | Hub | server/customer-portal.mjs | Existing client mapping boundary; two-client acceptance pending |
 | UX-016 | Permission matrix | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
-| UX-017 | Cross-module search privacy | GAP | Hub | src/components/CommandPalette.tsx | POS and Tiquet federated read adapters implemented; user-level POS permissions, Tiquet live mapping/job permission and dedicated key; other app adapters, direct record links and exact acceptance remain open |
+| UX-017 | Cross-module search privacy | GAP | Hub | src/components/CommandPalette.tsx | Five customer-facing adapters implemented: POS products/sale reference, Tiquet jobs, FFPRO explicitly shared projects, Marketing permitted campaigns, Academy own readable enrolments. Website administration/Workforce remain privileged and excluded. Direct record links, wider approved scope and exact acceptance remain open |
 | UX-018 | Notification privacy | CANDIDATE | Hub | src/App.tsx | Hub stale response/notification guards implemented; all apps and drafts still need browser coverage |
 | UX-019 | Assistant knowledge separation | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
 | UX-020 | Assistant injection resistance | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
@@ -135,7 +135,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-036 | Backup and isolated restore | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-037 | Rollback and forward compatibility | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-038 | Audit and observability | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
-| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | Named default-off navigation/help/POS and Tiquet search pilot implemented; source rollback and migration compatibility not yet demonstrated |
+| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | Named default-off navigation/help/five-app search pilot implemented; new rollback decision runbook written; migration compatibility and exact rollback rehearsal remain open |
 | UX-040 | Production read-only smoke | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 
 ## Disposition totals
