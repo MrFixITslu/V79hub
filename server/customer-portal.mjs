@@ -332,7 +332,7 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
   },
   async verifyCommittedConversion(b,product){
    const common="commitmentDigest,commitmentId,contractValueMinor,currency,customerOrganizationId,eventId,providerOrganizationId";
-   const required=product==="tiquet"?common+",acceptanceReference,billingEmail,proposalId,scope":common;
+   const required=product==="tiquet"?common+",acceptanceReference,billingEmail,proposalId,scope":common+",jobId";
    if(!exact(b,required.split(",").sort().join(","))||!uuid(b.commitmentId)||! /^[a-f0-9]{64}$/.test(b.commitmentDigest||"")||
     b.providerOrganizationId!==ownerOrganizationId||b.currency!=="XCD"||!Number.isSafeInteger(b.contractValueMinor))throw fail(400,"Exact commitment identity required.");
    const s=await operations.portalRead(),c=(s.portalCommercialCommitments||[]).find(x=>x.id===b.commitmentId);
@@ -341,6 +341,11 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
     c.eventId!==b.eventId||c.contractValueMinor!==b.contractValueMinor||c.currency!==b.currency||
     (product==="tiquet"&&(c.acceptanceReference!==b.acceptanceReference||c.proposalId!==b.proposalId||c.billingEmail!==b.billingEmail||c.scope!==b.scope)))
      throw fail(409,"Commitment mismatch.");
+   if(product==="ffpro"){
+    const proof=await conversionProof(c.providerOrganizationId,b.jobId,createHash("sha256").update(c.acceptanceReference).digest("hex"));
+    if(proof.eventId!==c.eventId||proof.commitmentId!==c.id||proof.commitmentDigest!==c.commitmentDigest||proof.customerOrganizationId!==c.customerOrganizationId)
+      throw fail(409,"Exact Tiquet conversion receipt required.");
+   }
    return {allowed:true,commitmentId:c.id,commitmentDigest:c.commitmentDigest,eventId:c.eventId,providerOrganizationId:c.providerOrganizationId,customerOrganizationId:c.customerOrganizationId};
   },
   async reviewCommitment(actor,b){
