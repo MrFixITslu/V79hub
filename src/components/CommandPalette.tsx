@@ -26,9 +26,14 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
   const [recordStatus,setRecordStatus]=useState("");
   const [searchBusy,setSearchBusy]=useState(false);
   const recordRequest=useRef<AbortController|null>(null);
-  const products = ([{id:"pos",appId:"app-v79pos",name:"POS"},{id:"tiquet",appId:"app-tiquet",name:"Tiquet"}] as const)
-    .filter(product=>user.appIds?.includes(product.appId));
-  const [selectedProduct,setSelectedProduct]=useState<"pos"|"tiquet">("pos");
+  const products = ([
+    {id:"pos",appId:"app-v79pos",name:"POS",hint:"Permitted catalogue names, SKUs or exact sale references."},
+    {id:"tiquet",appId:"app-tiquet",name:"Tiquet",hint:"Permitted job titles or exact references."},
+    {id:"ffpro",appId:"app-ffpro",name:"FFPRO",hint:"Shared project names or exact references. No financial amounts."},
+    {id:"marketing",appId:"app-marketing",name:"Marketing",hint:"Permitted campaign names or exact references."},
+    {id:"academy",appId:"app-academy",name:"Academy",hint:"Your own accessible enrolled course titles or references."}
+  ] as const).filter(product=>user.appIds?.includes(product.appId));
+  const [selectedProduct,setSelectedProduct]=useState<"pos"|"tiquet"|"ffpro"|"marketing"|"academy">("pos");
   const product=products.find(p=>p.id===selectedProduct)||products[0];
   const clearRecords=()=>{
     recordRequest.current?.abort();recordRequest.current=null;
@@ -162,12 +167,12 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
               {product && <section className="border-t border-slate-700 p-3 space-y-2">
                 <h3 className="text-sm font-semibold">Application records (pilot)</h3>
                 <label className="block text-xs text-slate-300">Application
-                  <select value={product.id} onChange={e=>{clearRecords();setSelectedProduct(e.target.value as "pos"|"tiquet");}}
+                  <select value={product.id} onChange={e=>{clearRecords();setSelectedProduct(e.target.value as typeof selectedProduct);}}
                     className="ml-2 rounded border border-slate-600 bg-slate-900 px-2 py-1">
                     {products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </label>
-                <p className="text-xs text-slate-400">{product.id==="pos"?"Search permitted catalogue names, SKUs or exact sale references.":"Search permitted job titles or exact references."} Other apps retain their own search.</p>
+                <p className="text-xs text-slate-400">{product.hint}</p>
                 <button type="button" disabled={searchBusy||query.trim().length<2} onClick={()=>void searchRecords()}
                   className="rounded-lg border border-slate-600 px-3 py-2 text-sm disabled:opacity-50">{searchBusy?"Searching…":"Search "+product.name+" records"}</button>
                 {recordStatus&&<p role="status" className="text-sm">{recordStatus}</p>}
