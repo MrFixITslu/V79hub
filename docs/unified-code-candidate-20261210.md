@@ -65,3 +65,20 @@ Code-only phase: POS captures original tenant/user/register/session during prepa
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
 
 Pending: G03/G04 parity and G05 remaining source gaps; consolidated typechecking, functional and security tests, builds, staging and all later release gates. POS multi-device closure, browser storage loss, server-side replay field coverage and catalogue revision binding still need explicit review/acceptance; browser-only safeguards are not a distributed reconciliation mechanism. Academy purpose mismatch, old/new paired compatibility, preservation and feature-flag activation require integration verification. No live change, remote push, new spending or test-suite execution. Git diff checks passed for each commit.
+
+## Continuation — cash replay, late reconciliation and dashboard visibility
+
+POS: narrow offline cash contract; exact replay fingerprint stored in existing Payment.metadata, with tenant, actor, location, register, session, device, reference, revision, occurrence time, quantities and tender amount. Reject ambiguous legacy replay without altering its recorded sale. No migration. Late offline sale reconciliation reports current ledger cash separately from preserved closure figures. Added pure fingerprint regression cases; not run. Hub: scope insights to visible apps and reset dashboard component on verified organization, user or app entitlement changes. Hide unavailable connections navigation.
+
+| App | Exact local source SHA before this documentation commit | Worktree |
+|---|---|---|
+| Hub | `145acc981d5a07f9a79a64ae873fc2d77e75c822` | clean |
+| Academy | `2076c1b5737e784f955eecece67cf5a317906a35` | clean |
+| POS | `5b20ad2bdb747b2fcdc76b94c95be5e8b2ba6976` | clean |
+| Tiquet | `d73a757937dbca6a05cab14f6ab6ea79d9ef1cc9` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | clean |
+| Marketing | `8ab2d9dcce331c82112ee0d32c38459d4f564008` | clean |
+| FFPRO | `99835c36f7e7668a15569488fb9ad2f731bc6ec4` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
+
+G03/G04 partial: Hub overview, role-filtered navigation and data freshness logic inspected; source-level parity does not certify all 318 cases. Continue cross-app workflow parity in Website/Marketing/FFPRO/Workforce. POS remaining risk: historic external offline clients may not match new narrow contract; legacy receipts without hash require operator review. Device-specific catalogue revision issuance, concurrent bootstrap, recovery of browser data and cross-device close timing remain outstanding. Late sales are visible in current ledger reconciliation, not prevented from arriving after close. No full suite, image build, CI, push, staging or production change; each new commit passed Git diff checks. G01–G05 open; later gates pending.
