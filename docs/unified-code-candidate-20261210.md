@@ -253,3 +253,21 @@ Founder approved all three recovery/commercial policies for isolated staging. 19
 | FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
 
 318 acceptance cases remain mapped; no formal acceptance PASS. Remaining work: source parity/legacy coverage, specialist activation, conditional integration scope, browser/DB/API/security/concurrency and migration acceptance, rollback, backup and capacity gates. Actual commercial cancellation/financial compensation not automated. Browser keys not hardware attestation, offline revocation/hostile clock limitations. Acer last observed 186883356/959786032 KiB (19.47%) available, fails >25% gate. No builds, tests, migrations, pushes, deployment, spend or external communication. G01–G05 open; G06–G13 pending.
+
+## Continuation — workspace and specialist source improvements
+
+POS 96a55c8: expected authenticated user header on main API requests, reset stale selection fields, tab-history record hint restored only after same user/tenant permission check, new launch/manual navigation/sign-out/demo/401 clear hint. Updated prior VM fixture and authored two regression cases; not executed. First patch assertion failed without writes; corrected and committed.
+Hub 8f51e60: exact source-pinned specialist import via fresh MFA, bounded atomic transaction, matching existing historical versions reused; differing or ambiguous names fail closed; no automatic assignments or tool effects. Authored registry idempotence/atomicity test, not run.
+Hub 89909c7: reauth-only workspace switch under named pilot with all four Hub product binding flags; current session revoked before explicit password/Google workspace selection. Same-origin expected identity, stale-tab storage notification and session polling. No new session or MFA transfer. Other apps, legacy sessions, stale-tab in-flight calls and browser storage failure require exact validation.
+
+P1 dispositions {'SOURCE_CANDIDATE': 169, 'SOURCE_PARTIAL': 9, 'CONDITIONAL_BLOCKED': 2, 'CONDITIONAL_VALIDATION': 8, 'EXTERNAL_SCOPE': 6, 'VALIDATION_REQUIRED': 4}. All 318 formal cases still NOT RUN. Specialist activation remains owner-MFA gated; existing unrelated app scope and conditional integrations not changed. No new spend, builds, tests, migrations, publication or production changes. Acer previous observed available 186907548/959786032 KiB (~19.47%), below >25%.
+
+| Component | Exact source before documentation commit | Behind last observed main |
+|---|---|---:|
+| Hub+Workforce | `89909c76d7b77a16fba75b427fea5ccf1e35733d` | 0 |
+| Academy | `3bc482b243e131ec40da4027098de5986a772d4d` | 0 |
+| POS | `96a55c8010e1cd631d264b2c1a8b77e9d4b53882` | 0 |
+| Tiquet | `2cc6fa25339142f67c86866ba665136574b3c17a` | 0 |
+| Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
+| Marketing | `716965697974cdca178c921090f06804b77f0a70` | 0 |
+| FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |

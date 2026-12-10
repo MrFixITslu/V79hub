@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T19:20:16.388443-04:00",
+  "observed_at_ast": "2026-12-10T19:29:11.533723-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "Previously observed GitHub main heads checked against local candidate ancestry; no fresh remote query.",
+  "main_evidence": "Previously observed GitHub main heads checked against local candidate ancestry; remote heads not freshly queried.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,11 +11,11 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "54e71b5df0f082e1ed4ce767167177aa7bc0dc9a",
-      "tree": "5427f6c82a51df35678e09bad0319ae7721c63f1",
+      "source_commit": "89909c76d7b77a16fba75b427fea5ccf1e35733d",
+      "tree": "ad2e7a378f8a765c7f912e61800a48e477c45d86",
       "behind": 0,
-      "ahead": 56,
-      "worktree_clean": true,
+      "ahead": 59,
+      "worktree_clean": false,
       "main_is_ancestor": true
     },
     {
@@ -37,10 +37,10 @@
       "worktree": "ux-pos-offline-contract-20261210",
       "branch": "review/ux-pos-offline-contract-20261210",
       "github_main_observed": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
-      "source_commit": "b3e4cc47c64f538f96dea691fa63cb47e2b036e4",
-      "tree": "8eed1de58ff52d66af9f076df860aca6051604b1",
+      "source_commit": "96a55c8010e1cd631d264b2c1a8b77e9d4b53882",
+      "tree": "7675d74c3fb910c1fd9fb0cad19cddc6ffe1b631",
       "behind": 0,
-      "ahead": 36,
+      "ahead": 37,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -110,10 +110,9 @@
     "total": 318,
     "P1_dispositions": {
       "SOURCE_CANDIDATE": 169,
-      "SOURCE_PARTIAL": 5,
+      "SOURCE_PARTIAL": 9,
       "CONDITIONAL_BLOCKED": 2,
       "CONDITIONAL_VALIDATION": 8,
-      "DRAFT_ONLY": 4,
       "EXTERNAL_SCOPE": 6,
       "VALIDATION_REQUIRED": 4
     },
