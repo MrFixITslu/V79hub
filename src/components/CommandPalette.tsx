@@ -22,6 +22,35 @@ const destinations: Array<{ view: ViewState; label: string; keywords: string }> 
 export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Array<{type:string;id:string;label:string;reference:string}>>([]);
+  const [recordStatus,setRecordStatus]=useState("");
+  const [searchBusy,setSearchBusy]=useState(false);
+  const recordRequest=useRef<AbortController|null>(null);
+  const posAssigned=Boolean(user.appIds?.includes("app-v79pos"));
+  const clearRecords=()=>{
+    recordRequest.current?.abort();recordRequest.current=null;
+    setResults([]);setRecordStatus("");setSearchBusy(false);
+  };
+  useEffect(()=>()=>recordRequest.current?.abort(),[]);
+  async function searchPOS() {
+    const term=query.trim();
+    if(!posAssigned||term.length<2||term.length>100)return;
+    clearRecords();
+    const controller=new AbortController();recordRequest.current=controller;setSearchBusy(true);
+    try {
+      const response=await fetch("/api/workspace-search/pos",{method:"POST",cache:"no-store",credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({query:term})});
+      if(!response.ok)throw Error("Search unavailable");
+      const data=await response.json();
+      if(!Array.isArray(data.results))throw Error("Search unavailable");
+      if(controller.signal.aborted||recordRequest.current!==controller)return;
+      setResults(data.results);setRecordStatus(data.results.length?"":"No permitted POS matches returned.");
+    }catch{
+      if(!controller.signal.aborted&&recordRequest.current===controller)setRecordStatus("POS search unavailable. Use your authorised POS workspace.");
+    }finally{
+      if(recordRequest.current===controller){recordRequest.current=null;setSearchBusy(false);}
+    }
+  }
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
@@ -42,7 +71,7 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
   useEffect(() => {
     if (open) inputRef.current?.focus();
     else if (wasOpenRef.current) {
-      setQuery("");
+      setQuery("");clearRecords();
       triggerRef.current?.focus();
     }
     wasOpenRef.current = open;
@@ -87,7 +116,7 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
             className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-[#234463] bg-[#091728] text-slate-200 shadow-2xl"
             onKeyDown={(event) => {
               if (event.key === "Tab") {
-                const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, button:not([disabled])"));
+                const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, button:not([disabled]), a[href]"));
                 const first = buttons[0];
                 const last = buttons[buttons.length - 1];
                 if (event.shiftKey && document.activeElement === first) {
@@ -106,7 +135,8 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
                 ref={inputRef}
                 type="search"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                maxLength={100}
+                onChange={(event) => {clearRecords();setQuery(event.target.value);}}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && matches.length) choose(matches[0].view);
                 }}
@@ -126,6 +156,17 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
                 </button>
               ))}
               {!matches.length && <p role="status" className="px-3 py-4 text-sm text-slate-400">No available pages match.</p>}
+              {posAssigned && <section className="border-t border-slate-700 p-3 space-y-2">
+                <h3 className="text-sm font-semibold">POS records (pilot)</h3>
+                <p className="text-xs text-slate-400">Search permitted catalogue names, SKUs or exact sale references. Other applications retain their own record search.</p>
+                <button type="button" disabled={searchBusy||query.trim().length<2} onClick={()=>void searchPOS()}
+                  className="rounded-lg border border-slate-600 px-3 py-2 text-sm disabled:opacity-50">{searchBusy?"Searching…":"Search POS records"}</button>
+                {recordStatus&&<p role="status" className="text-sm">{recordStatus}</p>}
+                {results.map(r=><div key={r.type+":"+r.id} className="rounded-lg border border-slate-700 p-2 text-sm break-words">
+                  <strong>{r.label}</strong><p className="text-xs text-slate-300">Reference: {r.reference}</p>
+                  <a className="text-sky-300 underline" href="/api/apps/pos/launch" target="_blank" rel="noopener noreferrer">Open POS to review reference</a>
+                </div>)}
+              </section>}
             </div>
           </section>
         </div>

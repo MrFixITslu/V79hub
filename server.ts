@@ -2887,6 +2887,12 @@ app.post("/api/auth/password-reset/complete", async (req, res) => {
   return res.json({ success: true });
 });
 
+function unifiedNavigationPilotAllowed(session: HubSession) {
+  return process.env.V79_UNIFIED_NAVIGATION_PILOT_ENABLED === "1" &&
+    Boolean(activeMembership(store, session.userId, session.organizationId)) &&
+    new Set((process.env.V79_UNIFIED_NAVIGATION_PILOT_ORGS || "").split(",").map(v => v.trim()).filter(Boolean)).has(session.organizationId);
+}
+
 app.get("/api/auth/me", requireAuth, (req, res) => {
   const session = (req as any).user;
   const user = store.users.find((u) => u.id === session.userId);
@@ -2895,11 +2901,57 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
   }
   const membership = activeMembership(store, user.id, session.organizationId);
   const ownerAgent = hasOwnerAssistantAccess({ user, membership, organizationId: session.organizationId, ownerOrganizationId: posIdentity.organizationId, ownerUserId: posIdentity.ownerUserId, ownerEmail: process.env.V79_HUB_ADMIN_EMAIL });
-  const pilotOrganizations = new Set((process.env.V79_UNIFIED_NAVIGATION_PILOT_ORGS || "").split(",").map(v => v.trim()).filter(Boolean));
-  const unifiedNavigationPilot = process.env.V79_UNIFIED_NAVIGATION_PILOT_ENABLED === "1" &&
-    Boolean(membership) && pilotOrganizations.has(session.organizationId);
+  const unifiedNavigationPilot = unifiedNavigationPilotAllowed(session);
   res.setHeader("Cache-Control", "no-store");
   res.json({ user: { ...sanitizeUserForOrganization(user, session.organizationId), platformOperator: isPlatformOperatorIdentity(user.id, session.organizationId), ownerAgent }, organization: store.organizations.find(org => org.id === session.organizationId), features: { unifiedNavigationPilot } });
+});
+
+// Federated search is deliberately a user-level read, not a platform service
+// privilege. Keep the token server-side, bound to the current Hub session.
+const workspaceSearchBudget = new Map<string, { until: number; count: number }>();
+app.post("/api/workspace-search/pos", requireAuth, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const session = (req as any).user as HubSession;
+  if (req.headers.authorization || !sameOriginMutation(req) || !unifiedNavigationPilotAllowed(session))
+    return res.status(403).json({ error: "Search unavailable" });
+  const rawToken = cookieToken(req.headers.cookie);
+  const lineage = rawToken ? sessionKey(rawToken) : "";
+  const scopedUserId = posUserId(session.userId, session.organizationId);
+  const allowed = () => productBindingEnabled("pos") && Boolean(lineage) &&
+    sessions.get(lineage) === session && validHubSessionLifetime(session) && session.mfaVerified === true &&
+    unifiedNavigationPilotAllowed(session) &&
+    (session.organizationId !== posIdentity.organizationId || session.userId === posIdentity.ownerUserId) &&
+    currentProductEntitlement("pos", session.organizationId, scopedUserId).allowed === true;
+  if (!allowed()) return res.status(403).json({ error: "Search unavailable" });
+  const q = req.body?.query;
+  if (!req.body || Object.keys(req.body).length !== 1 || typeof q !== "string" ||
+      q.trim().length < 2 || q.length > 100 || /[\x00-\x1f\x7f]/.test(q))
+    return res.status(400).json({ error: "Enter a search term of 2–100 characters" });
+  const now = Date.now();
+  for (const [key, budget] of workspaceSearchBudget) if (budget.until <= now) workspaceSearchBudget.delete(key);
+  const actor = JSON.stringify([session.organizationId,session.userId]);
+  let budget=workspaceSearchBudget.get(actor);
+  if (!budget) {
+    if (workspaceSearchBudget.size >= 5000) return res.status(503).json({ error: "Search unavailable" });
+    budget={until:now+60000,count:0};workspaceSearchBudget.set(actor,budget);
+  }
+  if (budget.count >= 20) return res.status(429).json({error:"Please wait before searching again"});
+  budget.count++;
+  try {
+    const response = await fetch(new URL("/v1/workspace-search",posServiceUrl),{
+      method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),
+      headers:{"Content-Type":"application/json",Authorization:`Bearer ${posJwt(scopedUserId,session.organizationId,lineage)}`},
+      body:JSON.stringify({query:q.trim()})
+    });
+    if (!response.ok) return res.status(503).json({error:"POS search unavailable"});
+    const data = await response.json();
+    if (!allowed() || data?.tenantId!==session.organizationId || data?.scopedUserId!==scopedUserId ||
+        !Array.isArray(data.results) || data.results.length>20 ||
+        data.results.some((r:any)=>!r||!["product","sale"].includes(r.type)||
+          ![r.id,r.label,r.reference].every(v=>typeof v==="string"&&v.length>0&&v.length<=500)))
+      return res.status(503).json({error:"POS search unavailable"});
+    return res.json({results:data.results.map((r:any)=>({type:r.type,id:r.id,label:r.label,reference:r.reference}))});
+  } catch { return res.status(503).json({error:"POS search unavailable"}); }
 });
 
 app.get("/api/auth/session-status", requireAuth, (req, res) => {
