@@ -37,6 +37,10 @@ The prototype's Firestore rules, client auth context and assistant adapter are n
 5. Stage the accepted images with isolated data, complete browser/security/recovery acceptance, verify the current backup and rollback point, obtain per-app approval and cut over the exact images. Check whether merging GitHub main triggers deployment before any merge.
 6. Run post-cutover service verification and the longer isolated restore exercise. A current usable backup and rollback method must exist before production replacement.
 
+## Main branch release control
+
+Hub's checked-in `v79-ci-cd.yml` runs validation on `main` push, but bundle publication and server deployment require a `workflow_dispatch` on `main`, an exact approved SHA repository variable and production environment. `deploy-ecosystem.yml` is also dispatch-only. This is source review of the local workflow, not a verification of live repository rules, secrets or other app workflows. A reviewed Hub merge can therefore precede production cutover after the code and CI gates, but every repository must be checked before assuming main is non-deploying. Do not merge an untested candidate merely to create a release image.
+
 ## Candidate delta to reconcile
 
 At the 12:43 AST Acer checkpoint, Tiquet, Marketing, Workforce and Website were active in staging; Hub, Academy, FFPRO and POS were not yet replaced. These are staging facts, not acceptance. Later local code includes Tiquet payroll child `32ceb0d`, Marketing profile concurrency child `8ab2d9d`, Website durable CRM link child `67b2df7`, and this Hub navigation branch `47be70e`. The staging Website image predates `67b2df7`; the latest app-specific child revisions must be compared with their staged source and included in the final immutable candidate manifest before testing.
