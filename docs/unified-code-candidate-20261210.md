@@ -118,3 +118,20 @@ POS local commits 00154d4, 6a1f480, 4810cf1, 721eb63, 5ba6bd7, 4d641be, f804a7e:
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
 
 P0 crosswalk updated; supplemental acceptance scenarios in docs/unified-p0-offline-and-search-acceptance-20261210.md. Outstanding: secure cold offline checkout is not implemented (online verification required); browser-local queue not encrypted at rest, portable export encrypted; lost device policy and migration transition for pre-lease snapshots; existing offline oversell exception vs strict no-oversell requirement; remaining search adapters and direct record links; QA002 full reachable-feature inventory, UX039 actual rollback, conditional integration and commercial policy dependencies. All 120 P0 cases remain formal NOT RUN, no compile, migration, builds, staging, publication, new expenditure or production changes. Git diff checks passed. G01–G05 still open; G06–G13 pending. Do not claim complete or bypass gates.
+
+## Continuation — offline stock allocations, Tiquet search and full scope index
+
+POS 491f20c/adf1593/5dc97e4/62b94c1: explicit manager reservation using existing InventoryReservation and movement ledger; exact device lease consumption/release; no negative offline replay; atomic fixed-point local allowance, same-revision no replenishment, recovery freezes local capture, cart display controls; unit scenarios written not run. No new stock schema beyond prior un-applied OfflineRegisterLease migration. Tiquet 53af29c/df24fc2 and Hub 669dcec: dedicated signed read-only job-search channel, exact live mapping/session/entitlement/jobs permission, minimal receipt and Hub pilot selection; new separate secret is unset and must be provisioned securely in paired staging only, not reused. Existing product launch preserved. Hub 42898f8: all 318 IDs indexed, 1123 literal route declarations and 359 UI/source file locators across eight candidates; static scan only, no proof of dynamic reachability or full parity. Initial index script assertion excluded digit-containing E2E IDs; corrected regex and successfully generated all 318 unique IDs.
+
+| App | Exact source SHA before this documentation commit | Worktree |
+|---|---|---|
+| Hub | `42898f8edef677200b0770d09ef9c7559f014b0c` | clean |
+| Academy | `2076c1b5737e784f955eecece67cf5a317906a35` | clean |
+| POS | `62b94c1ec6aad3f5e9de9f7a13ef40a1e4444b84` | clean |
+| Tiquet | `df24fc2c16e6de2ff7aa760ae678298800546050` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | clean |
+| Marketing | `5eb1e2d12f9cbe56b7034dabfb82373e69ef46ac` | clean |
+| FFPRO | `99835c36f7e7668a15569488fb9ad2f731bc6ec4` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
+
+Remaining: secure cold offline restart, lost-device stock/cash recovery policy, pre-lease migration transition, real DB/browser stock concurrency, safe existing product/location change handling; FFPRO/Marketing/Academy and other applicable search adapters/direct links; full reachable feature parity and exact rollback, commercial policy, conditional integration and capacity gates. Explicit manager stock allocation chosen to avoid automatically holding all merchant inventory. Physical stock must be set aside; server cannot prove this. G01–G05 remain open; G06–G13 pending. No full test suite, compile, build, migration, staging, remote publication, new spending or production change. All current acceptance cases remain NOT RUN. Git diff checks passed.
