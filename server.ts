@@ -6081,6 +6081,9 @@ app.get("/api/apps/academy/launch",(req,res)=>{
   let target:URL;
   try { target=managedLaunchTarget("academy",academyPublicUrl,process.env.APP_URL); }
   catch { return res.status(503).json({error:"Academy URL unavailable"}); }
+  // A link ticket follows the same verified entitlement and one-use consume path.
+  // Only the fixed Academy linking page differs from the normal launch target.
+  if(req.query.link==="1") target.pathname="/link";
   target.searchParams.set("ticket",launchTicket(session.userId,session.organizationId,"academy",lineage));
   res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
   return res.redirect(302,target.toString());
