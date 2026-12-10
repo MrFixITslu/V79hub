@@ -16,6 +16,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { CustomerHelp } from "./components/CustomerHelp";
 import { WorkspaceNotifications } from "./components/WorkspaceNotifications";
 import { HubOverview } from "./components/HubOverview";
+import { ModuleBoundary } from "./components/ModuleBoundary";
 import { WorkspaceConnections } from "./components/WorkspaceConnections";
 import { WorkspaceTeam } from "./components/WorkspaceTeam";
 import { WorkspaceSecurity } from "./components/WorkspaceSecurity";
@@ -443,8 +444,8 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {workspaceSwitchEnabled&&<button type="button" disabled={switchingWorkspace} onClick={()=>void handleSwitchWorkspace()} className="sm:hidden rounded-lg border border-slate-700 px-2 py-2 text-xs" aria-label="Switch workspace by signing in again">Switch</button>}
-            {unifiedNavigationPilot && <CommandPalette key={requestScope} user={user} onViewChange={setCurrentView} />}
-            {unifiedNavigationPilot && <CustomerHelp key={requestScope} />}
+            {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Search"} label="Search"><CommandPalette key={requestScope} user={user} onViewChange={setCurrentView} /></ModuleBoundary>}
+            {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Help"} label="Help"><CustomerHelp key={requestScope} /></ModuleBoundary>}
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
@@ -464,7 +465,7 @@ export default function App() {
             >
               <RotateCw className="w-4 h-4" />
             </button>
-            {unifiedNavigationPilot && user.workspaceOwner && <WorkspaceNotifications key={requestScope}/>}
+            {unifiedNavigationPilot && user.workspaceOwner && <ModuleBoundary key={requestScope+":"+"Notifications"} label="Notifications"><WorkspaceNotifications key={requestScope}/></ModuleBoundary>}
             <AppSwitcher
               apps={ecosystemApps}
               onNavigateToEcosystem={() => setCurrentView("connections")}
@@ -539,6 +540,7 @@ export default function App() {
           </div>
         )}
 
+        <ModuleBoundary key={requestScope+":"+currentView} label={viewLabel[currentView]||"Workspace view"} onExit={currentView!=="overview"?()=>setCurrentView("overview"):undefined}>
         {(currentView === "overview" || currentView === "dashboard") && (
           <HubOverview key={JSON.stringify([requestScope, user.platformOperator === true])} ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
         )}
@@ -577,6 +579,7 @@ export default function App() {
             currentUserId={user.id}
           />
         )}
+        </ModuleBoundary>
       </main>
     </div>
   );

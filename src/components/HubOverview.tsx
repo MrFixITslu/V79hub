@@ -18,6 +18,7 @@ import "../workspace.css";
 import { EcosystemApp, User, ViewState } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
 import { canAccessHubView } from "../lib/hubNavigation";
+import { ModuleBoundary } from "./ModuleBoundary";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -191,6 +192,32 @@ function statusMeta(summary?: ProductSummary) {
   return { label: "Unavailable", dot: "bg-rose-400", text: "text-rose-300", score: 20 };
 }
 
+function ProductCard({card,ecosystemApps,summaryValue,rawSummary}:{
+ card:(typeof appCards)[number];ecosystemApps:EcosystemApp[];summaryValue?:ProductSummary;rawSummary?:ProductSummary;
+}){
+              const app = ecosystemApps.find(app=>app.id===card.id||app.shortName===card.shortName);
+              const summary = summaryValue;
+              const meta = statusMeta(rawSummary);
+              const metrics = card.metrics(summary?.metrics || {});
+              const launchUrl = appLaunchUrl(app, card.fallback);
+              const Icon = card.icon;
+              return (
+                <a href={launchUrl || undefined} target={launchUrl ? "_blank" : undefined}
+                  rel={launchUrl ? "noopener noreferrer" : undefined} aria-disabled={!launchUrl}
+                  className="v79-app-card" data-product={card.key}>
+                  <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "Stale / unverified" ? "misconfigured" : meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
+                  <div className="v79-card-title"><h3>{card.shortName}</h3><span>{card.category}</span></div>
+                  <p className="v79-card-description">{card.description}</p>
+                  <dl className="v79-card-metrics">{metrics.map((metric) => <div key={metric.label}><dt>{metric.label}</dt><dd data-long={metric.value.length > 8} title={metric.value}>{summary?.status === "ok" ? metric.value : "—"}</dd></div>)}</dl>
+                  <div className="v79-card-source" title={summary?.sourceReportedAt || "Source timestamp unavailable"}>
+                    {summary?.sourceReportedAt && Number.isFinite(Date.parse(summary.sourceReportedAt))
+                      ? `Product reported ${new Date(summary.sourceReportedAt).toLocaleString("en-GB", { timeZone:"America/St_Lucia", day:"2-digit",month:"short",hour:"2-digit", minute:"2-digit", second:"2-digit" })} AST` : "Product source timestamp unavailable"}
+                  </div>
+                  <div className="v79-card-footer"><span>{launchUrl ? "Ready to open" : app?.accessMessage || "Setup pending"}</span><span className="v79-open">{launchUrl ? "Open app" : "Unavailable"}<ArrowUpRight size={17} /></span></div>
+                </a>
+              );
+}
+
 export function HubOverview({
   ecosystemApps,
   onNavigate,
@@ -339,7 +366,9 @@ export function HubOverview({
       }
       const summary=dashboard.apps[card.key];
       if(!summary||statusMeta(summary).label!=="Data available"){previousMetrics.current.delete(card.key);continue;}
-      const now=new Map(card.metrics(summary.metrics||{}).map(m=>[m.label,m.value]));
+      let now:Map<string,string>;
+      try{now=new Map(card.metrics(summary.metrics||{}).map(m=>[m.label,m.value]));}
+      catch{previousMetrics.current.delete(card.key);continue;}
       const prior=previousMetrics.current.get(card.key);
       if(prior)for(const [label,after] of now){const before=prior.get(label);if(before&&before!=="—"&&after!=="—"&&before!==after)changes.push({key:card.key,label,before,after,at:summary.sourceReportedAt!});}
       previousMetrics.current.set(card.key,now);
@@ -487,29 +516,9 @@ export function HubOverview({
             {canAccessHubView("connections", user) && <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>}
           </div>
           <div className="v79-app-grid">
-            {visibleAppCards.map((card) => {
-              const app = appFor(card.id, card.shortName);
-              const summary = summaries?.[card.key];
-              const meta = statusMeta(dashboard?.apps[card.key]);
-              const metrics = card.metrics(summary?.metrics || {});
-              const launchUrl = appLaunchUrl(app, card.fallback);
-              const Icon = card.icon;
-              return (
-                <a key={card.key} href={launchUrl || undefined} target={launchUrl ? "_blank" : undefined}
-                  rel={launchUrl ? "noopener noreferrer" : undefined} aria-disabled={!launchUrl}
-                  className="v79-app-card" data-product={card.key}>
-                  <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "Stale / unverified" ? "misconfigured" : meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
-                  <div className="v79-card-title"><h3>{card.shortName}</h3><span>{card.category}</span></div>
-                  <p className="v79-card-description">{card.description}</p>
-                  <dl className="v79-card-metrics">{metrics.map((metric) => <div key={metric.label}><dt>{metric.label}</dt><dd data-long={metric.value.length > 8} title={metric.value}>{summary?.status === "ok" ? metric.value : "—"}</dd></div>)}</dl>
-                  <div className="v79-card-source" title={summary?.sourceReportedAt || "Source timestamp unavailable"}>
-                    {summary?.sourceReportedAt && Number.isFinite(Date.parse(summary.sourceReportedAt))
-                      ? `Product reported ${new Date(summary.sourceReportedAt).toLocaleString("en-GB", { timeZone:"America/St_Lucia", day:"2-digit",month:"short",hour:"2-digit", minute:"2-digit", second:"2-digit" })} AST` : "Product source timestamp unavailable"}
-                  </div>
-                  <div className="v79-card-footer"><span>{launchUrl ? "Ready to open" : app?.accessMessage || "Setup pending"}</span><span className="v79-open">{launchUrl ? "Open app" : "Unavailable"}<ArrowUpRight size={17} /></span></div>
-                </a>
-              );
-            })}
+            {visibleAppCards.map(card=><ModuleBoundary key={card.key} label={card.shortName}>
+              <ProductCard card={card} ecosystemApps={ecosystemApps} summaryValue={summaries?.[card.key]} rawSummary={dashboard?.apps[card.key]}/>
+            </ModuleBoundary>)}
           </div>
           {visibleAppCards.length === 0 && <div className="v79-empty"><Activity size={24} /><h3>No enabled applications</h3><p>Your workspace apps will appear here when access is enabled.</p></div>}
         </section>
