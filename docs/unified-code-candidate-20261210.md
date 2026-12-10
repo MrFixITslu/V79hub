@@ -191,3 +191,21 @@ Local workflow inspection: Hub publication/deployment dispatch-only with exact a
 Capacity observation: Acer filesystem 959786032 KiB total, 187462512 KiB available (~19.53%, short ~50.05 GiB before 25%); available RAM 5480 MiB, IO PSI full avg300 9.23%. v79sl production host read-only capacity observation 478056472 KiB total, 158326184 KiB available (~33.12%, ~37 GiB margin above 25%), available RAM 6215 MiB and IO PSI full avg300 3.44%. Not a full readiness gate: CPU I/O wait, sustained measurements, backups and workload margin require fresh checks. Production host not approved as staging substitute. Prefer approved CI builds and safe staging capacity remediation; no deletion/prune/spend.
 
 G02 main ancestry check PASS (7/7), prior 139 path review retained only at exact scope; entire G02/G01–G05 not closed because final feature reachability and approved recovery/commercial scope remain open. No compilation, full tests, images, migration, staging, remote publication or deployment. No changes to approved prices or business authority. Independent work completed; unresolved policy decisions described in recovery decision register.
+
+## Continuation — scope completion and isolation corrections
+
+POS 90108ab/5a0983d: repeated sale reference location check, exact pending receipt removal/conflict and atomic recovery collision rejection, workspace generation guards, stale form completion protection and imported-device freeze refresh. Hub c540f01: clear pilot/team/app state on session loss/logout and remount dashboard on permission changes. Tiquet 1d24fd6: final search query rechecks mapped account, role and serialized permissions after current Hub check, with updated regression fixture. Source diff checks only, tests NOT RUN.
+
+P1 source crosswalk 94cecf9 maps 198 cases: 158 tracked source candidates, 34 specific review cases, 6 related-repository scope dispositions. Combined with prior 120 P0 crosswalk, 318/318 indexed and mapped; no assertion of reachable feature parity. Dedicated GitHub/PM/network/proposal skill definitions and provider-specific functionality remain to be reconciled; source filenames alone do not prove features. Full acceptance remains NOT RUN.
+
+| Component | Exact candidate before checkpoint documentation commit | Behind observed main |
+|---|---|---:|
+| Hub+Workforce | `94cecf975b76b373733a8603434d80564953001c` | 0 |
+| Academy | `33a8c4f3d018ae2a1594d2ebb5ccadd895ba55bf` | 0 |
+| POS | `5a0983df5d68ca9f618c62c5c7edeb3ce947ddf6` | 0 |
+| Tiquet | `1d24fd620ebbbf05b6cd1465a8fd2cdbe97ae89f` | 0 |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | 0 |
+| Marketing | `716965697974cdca178c921090f06804b77f0a70` | 0 |
+| FFPRO | `695452344344484c414daa2ca83e462c6b579c52` | 0 |
+
+Refreshed manifest and live GitHub main comparison: all seven observed main refs unchanged; all are ancestors of clean local candidates. G03 source mapping complete, dynamic reachability/feature acceptance not established; G01–G05 remain open overall. No freeze, tests, migration, builds, remote publication, deployment or spending. Acer remains below disk readiness threshold (187313704 / 959786032 KiB ~19.52%). Recovery policy/conditional commercial and related scope decisions remain unresolved. No weakening of approved authentication or financial authority.

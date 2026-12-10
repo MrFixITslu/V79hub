@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T17:25:31.206885-04:00",
+  "observed_at_ast": "2026-12-10T18:43:01.240152-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "GitHub connector compare main...main; independently checked Git ancestry locally",
+  "main_evidence": "GitHub connector compare main...main rechecked during current continuation; same seven heads; Git local ancestry verified",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,10 +11,10 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "915c46b3d94639ca6c3bc1a33aa9fa674726f5a1",
-      "tree": "ba83174e161bbb9e7e82568fd9cb54d0e6da41c3",
+      "source_commit": "94cecf975b76b373733a8603434d80564953001c",
+      "tree": "fdd5fea6ea23d781670ae9a942b5ba4b06fd324a",
       "behind": 0,
-      "ahead": 40,
+      "ahead": 43,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -37,10 +37,10 @@
       "worktree": "ux-pos-offline-contract-20261210",
       "branch": "review/ux-pos-offline-contract-20261210",
       "github_main_observed": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
-      "source_commit": "fbd16698c8d16f612afbbfd481660e76a38f0b28",
-      "tree": "ee2d17de6859b26ce8f183c10198c6f9e281e5d1",
+      "source_commit": "5a0983df5d68ca9f618c62c5c7edeb3ce947ddf6",
+      "tree": "d31e285e13fd597c34b78da6a469263f72531e63",
       "behind": 0,
-      "ahead": 28,
+      "ahead": 30,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -50,10 +50,10 @@
       "worktree": "ux-tiquet-closure-ack-20261210",
       "branch": "review/unified-tiquet-integration-20261210",
       "github_main_observed": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
-      "source_commit": "10dedb674963e52e2a0a467dcf4c1754d345691c",
-      "tree": "5a1efbf0aed31aa9402844bfe16f910620549256",
+      "source_commit": "1d24fd620ebbbf05b6cd1465a8fd2cdbe97ae89f",
+      "tree": "593aa25110eecfc2a6795c76cfa1d6bbeae918a6",
       "behind": 0,
-      "ahead": 31,
+      "ahead": 32,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -103,5 +103,14 @@
   "tiquet_history_merge": "7a14a45a18f4aa5ace2e3ad041478ada21edc72b",
   "validation": "not run",
   "publication": "not performed",
-  "production": "not changed"
+  "production": "not changed",
+  "acceptance_scope": {
+    "P0": 120,
+    "P1": 198,
+    "total": 318,
+    "P1_source_candidate": 158,
+    "P1_review": 34,
+    "P1_external_scope": 6,
+    "formal_acceptance": "NOT RUN"
+  }
 }
