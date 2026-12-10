@@ -217,3 +217,23 @@ Reviewed all 34 previously unclassified REVIEW rows against actual candidate sou
 Tiquet d04eff2: old broadcast sent asynchronously and logged intended count even after send failure/skipped delivery. Replaced with admin tenant-scoped opt-in count/template preview and explicit disabled broadcast response; historic counts marked intended/unverified. This intentionally restricts broadcast availability until durable receipt/approval/provider readiness; no mail sent. Verify preview, no external effects, permission denial and historical rendering in consolidated tests. Existing template test route unchanged; no live calls.
 
 Remaining concrete P1 gaps: Hub acknowledged notification feed (bell disabled) and unsaved draft preservation across apps; partial workspace switching/record history/module failure containment; four skills draft only, external provider/financial gateway/broadcast conditional validation, four visual/performance acceptance items. P0 recovery/commercial decisions and Acer capacity remain open. Latest read-only Acer capacity 187224052 / 959786032 KiB ~19.51%. Manifest refreshed against prior observed main refs; no fresh remote query this continuation. No compile, functional tests, builds, migration, activation, remote publication or production change. Git diff checks only.
+
+## Continuation — owner notifications, draft and scope safety, specialist integration
+
+Hub e998284/c948289: scoped verified actionable notifications and signed durable acknowledgement ledger (existing PG state table/separate store key or JSON file). Source freshness and numeric strings, recheck before acknowledgement, no underlying business action, test fixtures written not run. Design: one signal per exact value/actor/product/AST day, not a generic event stream; identical value recurring same day remains acknowledged. Hub 6764121: four source-pinned candidate skill presets exposed through founder-only existing review UI, no registry import/activation, no extra worker/tool authority.
+
+Tiquet e87b0d7: ticket exact receipt and stable request ID before success, dirty guards for covered ticket/invoice/payment/dispatch forms; ambiguous create needs reconciliation. FFPRO 9806921: transaction/import edit discard guard. Academy 3bc482b: serialize autosave and guard sidebar/new course navigation; exact late-edit handling. Tiquet 76ab732: browser expected-account/user headers checked against actual authenticated identity, generation-scoped requests/queued sync and stale-response handling. Scope guards do not replace server auth. Partial form coverage; full acceptance still required.
+
+P1 dispositions {'SOURCE_CANDIDATE': 169, 'SOURCE_PARTIAL': 5, 'CONDITIONAL_BLOCKED': 2, 'CONDITIONAL_VALIDATION': 8, 'DRAFT_ONLY': 4, 'EXTERNAL_SCOPE': 6, 'VALIDATION_REQUIRED': 4}. P0 120 source-mapped, no current formal PASS. Prior recovery/commercial decision register still unresolved; full cold offline restart, lost-device administrative exception, commercial cancellation/compensation, conditional integrations, exact scope/rollback verification remain outstanding. No unsupported or unapproved changes to authentication, financial authority, live providers or storage. Related repos remain outside current release scope. Acer latest observed 187128624/959786032 KiB (~19.50%) free, below >25% gate.
+
+| Component | Exact candidate before documentation commit | Behind last observed main |
+|---|---|---:|
+| Hub+Workforce | `c948289ca06016ca1b522f8a3a5017d3be30a08d` | 0 |
+| Academy | `3bc482b243e131ec40da4027098de5986a772d4d` | 0 |
+| POS | `5a0983df5d68ca9f618c62c5c7edeb3ce947ddf6` | 0 |
+| Tiquet | `76ab732522a16f223219374cd7ea272c93ef094d` | 0 |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | 0 |
+| Marketing | `716965697974cdca178c921090f06804b77f0a70` | 0 |
+| FFPRO | `9806921350f3338671ac92ba03355512abe8bd9d` | 0 |
+
+No compile, functional tests, builds, migrations, registry activation, remote publication or deployment performed. All current acceptance NOT RUN. No new spend. G01–G05 remain open overall; G06–G13 pending. Preserve prior branches, no force push or production change.
