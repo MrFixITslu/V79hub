@@ -1100,7 +1100,7 @@ const posPublicKey = crypto.createPublicKey(posPrivateKey);
 const posKeyId = crypto.createHash("sha256").update(posPublicKey.export({ format: "der", type: "spki" })).digest("hex").slice(0, 20);
 type LaunchProduct = "pos" | "ffpro" | "tiquet" | "marketing" | "academy";
 const academySsoEnabled = process.env.V79_HUB_ACADEMY_SSO_ENABLED === "1";
-const launchTickets = new Map<string, { userId: string; tenantId: string; product: LaunchProduct; expiresAt: number; hubSessionId?: string; academyPurpose?: "launch" | "link" }>();
+const launchTickets = new Map<string, { userId: string; tenantId: string; product: LaunchProduct; expiresAt: number; hubSessionId?: string; academyPurpose?: "launch" | "link"; recordId?: string }>();
 function pruneAuthState(now = Date.now()) {
   let sessionsChanged = false;
   for (const [key, session] of sessions) {
@@ -1123,11 +1123,21 @@ const managedLaunch = {
 function managedProduct(source: string): keyof typeof managedLaunch | null {
   return (Object.keys(managedLaunch) as (keyof typeof managedLaunch)[]).find(product => managedLaunch[product].serviceId === source) || null;
 }
-function launchTicket(userId: string, tenantId: string, product: LaunchProduct, hubSessionId?: string, academyPurpose: "launch" | "link" = "launch") {
+function launchTicket(userId: string, tenantId: string, product: LaunchProduct, hubSessionId?: string, academyPurpose: "launch" | "link" = "launch", recordId?: string) {
   for (const [key, entry] of launchTickets) if (entry.expiresAt < Date.now() || (entry.userId === userId && entry.product === product)) launchTickets.delete(key);
   const ticket = crypto.randomBytes(32).toString("base64url");
-  launchTickets.set(crypto.createHash("sha256").update(ticket).digest("hex"), { userId, tenantId, product, expiresAt: Date.now() + 120000, ...(hubSessionId ? { hubSessionId } : {}), ...(product === "academy" ? { academyPurpose } : {}) });
+  launchTickets.set(crypto.createHash("sha256").update(ticket).digest("hex"), { userId, tenantId, product, expiresAt: Date.now() + 120000, ...(hubSessionId ? { hubSessionId } : {}), ...(product === "academy" ? { academyPurpose } : {}), ...(recordId ? {recordId} : {}) });
   return ticket;
+}
+function recordLaunchHint(req: Request, session: HubSession, product: LaunchProduct, lineage?: string) {
+  const value=req.query.record;
+  if(value===undefined)return undefined;
+  if(!["tiquet","ffpro","marketing","academy"].includes(product) ||
+    typeof value!=="string" || !/^[A-Za-z0-9_-]{1,128}$/.test(value) ||
+    !lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) ||
+    session.mfaVerified!==true || !unifiedNavigationPilotAllowed(session))
+    return null;
+  return value;
 }
 function posUserId(userId: string, organizationId: string) {
   if (process.env.V79_POS_OWNER_USER_ID && userId === posIdentity.ownerUserId && organizationId === posIdentity.organizationId) {
@@ -1803,7 +1813,8 @@ app.post("/api/platform/academy/session/consume",(req,res)=>{
   if(!user || !email) return res.status(409).json({error:"Learner identity unavailable"});
   return res.json({product:"academy",allowed:true,purpose,hubSessionId:entry.hubSessionId,
     organizationId:entry.tenantId,scopedUserId:posUserId(entry.userId,entry.tenantId),
-    email,name:user.fullName||email});
+    email,name:user.fullName||email,
+    ...(purpose==="launch" && entry.recordId && unifiedNavigationPilotAllowed(session) ? {recordId:entry.recordId} : {})});
 });
 app.post("/api/platform/academy/session/status",(req,res)=>{
   res.setHeader("Cache-Control","no-store");
@@ -1920,6 +1931,8 @@ app.post("/api/platform/session/consume", (req, res) => {
     role: consumedRole, plan: "beta", accessMode: "beta",
     entitlement: { product, enabled: true, access: consumedRole === "owner" ? "owner" : "team" },
     ...(productBindingEnabled(product) && entry.hubSessionId ? { hubSessionId: entry.hubSessionId } : {}),
+    ...(entry.recordId && entry.hubSessionId && sessions.get(entry.hubSessionId) &&
+      unifiedNavigationPilotAllowed(sessions.get(entry.hubSessionId)!) ? {recordId:entry.recordId} : {}),
     assignedProducts: enabledAppIds(store, entry.tenantId, posIdentity.organizationId)
       .map((appId: string) => ({ "app-ffpro": "ffpro", "app-tiquet": "tiquet", "app-marketing": "marketing" } as Record<string,string>)[appId])
       .filter(Boolean),
@@ -6166,7 +6179,9 @@ app.get("/api/apps/academy/launch",(req,res)=>{
   // Bind the one-use ticket to its intended operation, not just the redirect.
   const purpose=req.query.link==="1" ? "link" : "launch";
   if(purpose==="link") target.pathname="/link";
-  target.searchParams.set("ticket",launchTicket(session.userId,session.organizationId,"academy",lineage,purpose));
+  const recordId=recordLaunchHint(req,session,"academy",lineage);
+  if(recordId===null || (purpose==="link"&&recordId))return res.status(400).json({error:"Record navigation unavailable"});
+  target.searchParams.set("ticket",launchTicket(session.userId,session.organizationId,"academy",lineage,purpose,recordId));
   res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
   return res.redirect(302,target.toString());
 });
@@ -6273,7 +6288,9 @@ app.get("/api/apps/:product/launch", async (req, res) => {
       (!lineage || sessions.get(lineage) !== session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) {
     return res.status(401).json({ error: "Hub session lineage is unavailable." });
   }
-  target.searchParams.set("ticket", launchTicket(session.userId, session.organizationId, product, lineage));
+  const recordId=recordLaunchHint(req,session,product,lineage);
+  if(recordId===null)return res.status(400).json({error:"Record navigation unavailable"});
+  target.searchParams.set("ticket", launchTicket(session.userId, session.organizationId, product, lineage,"launch",recordId));
   res.setHeader("Cache-Control", "no-store");
   res.redirect(302, target.toString());
 });
