@@ -35,16 +35,23 @@ export function appLaunchUrl(
   fallback = "",
 ): string | null {
   if (app?.launchReady === false) return null;
+  const managed = managedLaunchPath(app, fallback);
+  if (managed) return managed;
+  const stagingHost = typeof window !== "undefined" &&
+    window.location.hostname.toLowerCase() !== "hub.v79sl.com";
   const external = [app?.appUrl, fallback].find(candidate => {
     if (!candidate) return false;
     try {
       const url = new URL(candidate);
-      return url.protocol === "https:" && !url.username && !url.password;
+      if (url.protocol !== "https:" || url.username || url.password) return false;
+      // A staging Hub must not silently launch a live V79 app from a fallback URL.
+      if (stagingHost && (url.hostname === "v79sl.com" || url.hostname.endsWith(".v79sl.com"))) return false;
+      return true;
     } catch {
       return false;
     }
   });
-  return managedLaunchPath(app, fallback) || external || null;
+  return external || null;
 }
 
 export function isManagedHubApp(
