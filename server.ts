@@ -1132,8 +1132,7 @@ function launchTicket(userId: string, tenantId: string, product: LaunchProduct, 
 function recordLaunchHint(req: Request, session: HubSession, product: LaunchProduct, lineage?: string) {
   const value=req.query.record;
   if(value===undefined)return undefined;
-  if(!["tiquet","ffpro","marketing","academy"].includes(product) ||
-    typeof value!=="string" || !/^[A-Za-z0-9_-]{1,128}$/.test(value) ||
+  if(typeof value!=="string" || !(product==="pos"?/^(product|sale):[A-Za-z0-9_-]{1,128}$/:/^[A-Za-z0-9_-]{1,128}$/).test(value) ||
     !lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) ||
     session.mfaVerified!==true || !unifiedNavigationPilotAllowed(session))
     return null;
@@ -1906,7 +1905,8 @@ app.post("/api/platform/session/consume", (req, res) => {
   }
   launchTickets.delete(ticketHash);
   res.setHeader("Cache-Control", "no-store");
-  if (product === "pos") return res.json({ token: posJwt(posUserId(entry.userId, entry.tenantId), entry.tenantId, productBindingEnabled(product)?entry.hubSessionId:undefined), tenantId: entry.tenantId });
+  if (product === "pos") return res.json({ token: posJwt(posUserId(entry.userId, entry.tenantId), entry.tenantId, productBindingEnabled(product)?entry.hubSessionId:undefined), tenantId: entry.tenantId,
+    ...(entry.recordId&&entry.hubSessionId&&sessions.get(entry.hubSessionId)&&unifiedNavigationPilotAllowed(sessions.get(entry.hubSessionId)!)?{recordId:entry.recordId}:{}) });
 
   const user = store.users.find(u => u.id === entry.userId);
   const organization = store.organizations.find(org => org.id === entry.tenantId);
@@ -6159,7 +6159,9 @@ app.get("/api/apps/pos/launch", async (req, res) => {
   const rawToken=req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
   const lineage=productBindingEnabled("pos") && rawToken ? sessionKey(rawToken) : undefined;
   if (productBindingEnabled("pos") && (!lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) return res.status(401).json({error:"Verified Hub session required"});
-  const ticket = launchTicket(session.userId, session.organizationId, "pos",lineage);
+  const recordId=recordLaunchHint(req,session,"pos",lineage);
+  if(recordId===null)return res.status(400).json({error:"Record navigation unavailable"});
+  const ticket = launchTicket(session.userId, session.organizationId, "pos",lineage,"launch",recordId);
   const url = new URL("/", posPublicUrl);
   url.hash = new URLSearchParams({ ticket }).toString();
   res.setHeader("Cache-Control", "no-store");

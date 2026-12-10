@@ -178,7 +178,7 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
                 {recordStatus&&<p role="status" className="text-sm">{recordStatus}</p>}
                 {results.map(r=><div key={r.type+":"+r.id} className="rounded-lg border border-slate-700 p-2 text-sm break-words">
                   <strong>{r.label}</strong><p className="text-xs text-slate-300">Reference: {r.reference}</p>
-                  <a className="text-sky-300 underline" href={"/api/apps/"+product.id+"/launch"+(product.id!=="pos"?"?record="+encodeURIComponent(r.id):"")} target="_blank" rel="noopener noreferrer">{product.id==="pos"?"Open POS to review reference":"Open record in "+product.name}</a>
+                  <a className="text-sky-300 underline" href={"/api/apps/"+product.id+"/launch?record="+encodeURIComponent(product.id==="pos"?r.type+":"+r.id:r.id)} target="_blank" rel="noopener noreferrer">Open record in {product.name}</a>
                 </div>)}
               </section>}
             </div>
