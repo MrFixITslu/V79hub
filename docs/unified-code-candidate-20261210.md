@@ -152,3 +152,20 @@ FFPRO 23bcf3f/a9da671: signed read-only shared project projection, current mappi
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
 
 Updated P0 crosswalk and acceptance additions, saved docs/unified-pilot-rollback-runbook-20261210.md. Rollback plan is not a rehearsed rollback. POS active leases/reservations forbid downgrade to a binary unaware of obligations; lost-device policy, pre-lease transition and cold offline restart unresolved. Full dynamic feature parity, direct record links, commercial authority decision060, conditional integrations, source reconciliation and disk readiness remain open. Acer df measured 80% used (187634448 KiB available); below required free capacity. No full test suite, compile, build, migration, staging, remote publication, new spending or production change. Git diff checks passed. G01–G05 remain open; G06–G13 pending.
+
+## Continuation — exact record navigation across five customer apps
+
+Hub 99e432e/4cff70f: bounded record hints carried by one-use launch ticket, only active verified named pilot session; POS typed product/sale reference, Academy link-purpose separation. Tiquet 4cb13e1 checks job permission/account. FFPRO 6954523 checks exact membership and owner organisation. Marketing 3caf2a2/7169656 checks mapped business/content role, selects exact campaign, removes hint on navigation. Academy b07eaf2/33a8c4f checks own accessible enrolment and prioritises exact course ID. POS fbd1669 exact product or read-only sale navigation using authorised scoped lookup; separate general sale list. All runtime, compilation, negative cases and browser behavior unverified.
+
+| App | Exact source SHA before this documentation commit | Branch | Worktree |
+|---|---|---|---|
+| Hub | `4cff70f021139feffaa438781c10390712a5e6ea` | `review/ux-hub-command-palette-20261210` | clean |
+| Academy | `33a8c4f3d018ae2a1594d2ebb5ccadd895ba55bf` | `review/ux-academy-verified-link-ui-20261210` | clean |
+| POS | `fbd16698c8d16f612afbbfd481660e76a38f0b28` | `review/ux-pos-offline-contract-20261210` | clean |
+| Tiquet | `4cb13e173eb4d5a3af5d96031afdc848e1b8f520` | `review/ux-tiquet-closure-ack-20261210` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | `review/ux-website-explicit-crm-link-20261210` | clean |
+| Marketing | `716965697974cdca178c921090f06804b77f0a70` | `review/ux-marketing-profile-concurrency-20261209` | clean |
+| FFPRO | `695452344344484c414daa2ca83e462c6b579c52` | `review/ux-ffpro-alpine-20261209` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | `review/ux-workforce-security-20261209` | clean |
+
+P0 crosswalk and NAV-01–03 acceptance additions updated. Recovery decision register documents options and policy dependencies. No approval for new offline authentication or forced lost-device reconciliation, no commercial authority change. Full reachable feature parity/source reconciliation, conditional integrations, disk gate, migration and rollback rehearsal remain open. No compile, tests, images, remote publication, configuration changes, production deployment or spending. All eight source worktrees clean; git diff checks passed. G01–G05 open; G06–G13 pending.
