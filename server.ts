@@ -2895,7 +2895,11 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
   }
   const membership = activeMembership(store, user.id, session.organizationId);
   const ownerAgent = hasOwnerAssistantAccess({ user, membership, organizationId: session.organizationId, ownerOrganizationId: posIdentity.organizationId, ownerUserId: posIdentity.ownerUserId, ownerEmail: process.env.V79_HUB_ADMIN_EMAIL });
-  res.json({ user: { ...sanitizeUserForOrganization(user, session.organizationId), platformOperator: isPlatformOperatorIdentity(user.id, session.organizationId), ownerAgent }, organization: store.organizations.find(org => org.id === session.organizationId) });
+  const pilotOrganizations = new Set((process.env.V79_UNIFIED_NAVIGATION_PILOT_ORGS || "").split(",").map(v => v.trim()).filter(Boolean));
+  const unifiedNavigationPilot = process.env.V79_UNIFIED_NAVIGATION_PILOT_ENABLED === "1" &&
+    Boolean(membership) && pilotOrganizations.has(session.organizationId);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ user: { ...sanitizeUserForOrganization(user, session.organizationId), platformOperator: isPlatformOperatorIdentity(user.id, session.organizationId), ownerAgent }, organization: store.organizations.find(org => org.id === session.organizationId), features: { unifiedNavigationPilot } });
 });
 
 app.get("/api/auth/session-status", requireAuth, (req, res) => {

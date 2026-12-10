@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ViewState, User, EcosystemApp } from "./types";
 import { readHubView, canAccessHubView, hubViewUrl } from "./lib/hubNavigation";
 import { Sidebar } from "./components/Sidebar";
@@ -34,6 +34,11 @@ export default function App() {
   const [isVerifyingSession, setIsVerifyingSession] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
   const [ecosystemApps, setEcosystemApps] = useState<EcosystemApp[]>([]);
+  const [unifiedNavigationPilot, setUnifiedNavigationPilot] = useState(false);
+  const requestScope = user && organizationId ? JSON.stringify([user.id, organizationId, user.permissions, user.appIds]) : "";
+  const requestScopeRef = useRef(requestScope);
+  requestScopeRef.current = requestScope;
+  const hubDataRequest = useRef<AbortController | null>(null);
   const [currentView, setCurrentViewState] = useState<ViewState>(() => readHubView(window.location.search));
 
   // Browser reload and Back/Forward must restore the intended page without
@@ -91,11 +96,15 @@ export default function App() {
       setIsVerifyingSession(false);
       return;
     }
+    const controller = new AbortController();
     const verifySession = async () => {
       try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        const res = await fetch("/api/auth/me", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (res.ok) {
           const data = await res.json();
+          if (controller.signal.aborted) return;
+          setUnifiedNavigationPilot(data.features?.unifiedNavigationPilot === true);
           setUser(data.user);
           setOrganizationName(data.organization?.name || "V79 Digital");
           setOrganizationId(typeof data.organization?.id === "string" ? data.organization.id : "");
@@ -105,36 +114,55 @@ export default function App() {
           setOrganizationName("V79 Digital"); setOrganizationId("");
         }
       } catch (err) {
-        console.error("Session verification failed:", err);
+        if (!controller.signal.aborted) {
+          setUser(null); setOrganizationId(""); setUnifiedNavigationPilot(false);
+          setUsers([]); setEcosystemApps([]);
+          console.error("Session verification failed:", err);
+        }
       } finally {
-        setIsVerifyingSession(false);
+        if (!controller.signal.aborted) setIsVerifyingSession(false);
       }
     };
     verifySession();
+    return () => controller.abort();
   }, [authToken, inviteToken, teamInviteToken]);
 
   const fetchHubData = useCallback(async () => {
+    if (!requestScope || requestScope !== requestScopeRef.current) return;
+    hubDataRequest.current?.abort();
+    const controller = new AbortController();
+    hubDataRequest.current = controller;
+    const current = () => !controller.signal.aborted && requestScope === requestScopeRef.current && hubDataRequest.current === controller;
     try {
-      const ecoRes = await fetch("/api/ecosystem/apps", { cache: "no-store" });
-      if (ecoRes.ok) setEcosystemApps(await ecoRes.json());
+      const ecoRes = await fetch("/api/ecosystem/apps", { cache: "no-store", signal: controller.signal });
+      const apps = ecoRes.ok ? await ecoRes.json() : [];
+      if (!current()) return;
+      setEcosystemApps(apps);
       if (user?.permissions?.includes("team")) {
-        const usersRes = await fetch("/api/users", { cache: "no-store" });
-        if (usersRes.ok) setUsers(await usersRes.json());
-        else setUsers([]);
+        const usersRes = await fetch("/api/users", { cache: "no-store", signal: controller.signal });
+        const team = usersRes.ok ? await usersRes.json() : [];
+        if (current()) setUsers(team);
       } else {
         setUsers([]);
       }
     } catch (err) {
-      console.error("Error fetching Hub state:", err);
+      if (current()) {
+        setEcosystemApps([]); setUsers([]);
+        console.error("Error fetching Hub state:", err);
+      }
+    } finally {
+      if (hubDataRequest.current === controller) hubDataRequest.current = null;
     }
-  }, [user?.permissions]);
+  }, [requestScope, user?.permissions]);
 
   useEffect(() => {
-    if (user) fetchHubData();
-  }, [user, fetchHubData]);
+    setUsers([]); setEcosystemApps([]);
+    if (requestScope) void fetchHubData();
+    return () => hubDataRequest.current?.abort();
+  }, [requestScope, fetchHubData]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !requestScope) return;
     let socket: WebSocket | undefined;
     let reconnectTimeout: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
@@ -143,6 +171,7 @@ export default function App() {
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(`${protocol}//${window.location.host}`);
       socket.onmessage = (event) => {
+        if (closed || requestScopeRef.current !== requestScope) return;
         try {
           const msg = JSON.parse(event.data);
           if (msg.type === "USERS_UPDATED" && user.permissions?.includes("team")) setUsers(msg.payload);
@@ -163,7 +192,7 @@ export default function App() {
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
       socket?.close();
     };
-  }, [user]);
+  }, [user, requestScope]);
 
   // Trusted browser interaction renews idle time; status polling never does.
   // Server expiration is authoritative. Hide the workspace once the last
@@ -219,6 +248,10 @@ export default function App() {
   }, [user]);
 
   const handleLoginSuccess = (authenticatedUser: User, _token: string) => {
+    setIsVerifyingSession(true);
+    setUnifiedNavigationPilot(false);
+    setOrganizationId("");
+    setUsers([]); setEcosystemApps([]);
     setAuthToken("cookie");
     setUser(authenticatedUser);
     const requested = readHubView(window.location.search);
@@ -359,7 +392,7 @@ export default function App() {
 
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <CommandPalette user={user} onViewChange={setCurrentView} />
+            {unifiedNavigationPilot && <CommandPalette key={requestScope} user={user} onViewChange={setCurrentView} />}
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
