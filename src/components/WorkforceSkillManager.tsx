@@ -230,6 +230,17 @@ export function WorkforceSkillManager() {
     setMessage("Specialist draft loaded for review. Save and validate it before separate fresh-MFA activation. No permissions or actions are granted.");
   },"Specialist draft available for review only.");
   };
+  const importSpecialists=()=>{
+    if(!candidates.length||!window.confirm("Register the exact source-pinned specialist drafts? Existing versions and active assignments remain unchanged. Fresh founder MFA is required."))return;
+    return act(async()=>{
+    const response=await callApi<{results:{status:"created"|"existing";skill:Metadata;sha256:string}[];activationPerformed:boolean}>("/candidates/import-drafts",
+      {candidates:candidates.map(({id,sha256})=>({id,sha256}))});
+    if(response.activationPerformed!==false||response.results.length!==candidates.length||
+      response.results.some((r,i)=>r.sha256!==candidates[i].sha256||!["created","existing"].includes(r.status)||
+        (r.status==="created"&&(r.skill.activeVersion!==null||r.skill.workers.length!==0||r.skill.status!=="draft"))))
+      throw Error("Specialist import receipt mismatch; review the library before retrying.");
+  },"Exact specialist drafts registered or already present. Review and activate individually with fresh MFA.");
+  };
   const loadImpeccablePreset = () => {
     resetDraft();
     setName(IMPECCABLE_PRESET.name);
@@ -282,6 +293,7 @@ export function WorkforceSkillManager() {
       <h3 className="font-semibold">V79 specialist candidate library</h3>
       <p className="text-sm text-slate-400">Source-pinned advisory drafts. Load, review, save and validate before assigning. Existing skills and permissions remain unchanged.</p>
       {candidateError&&<p role="status" className="text-sm text-amber-300">{candidateError}</p>}
+      <button type="button" disabled={busy||!candidates.length} onClick={()=>void importSpecialists()} className={secondaryButton}>Register exact specialist drafts</button>
       <div className="flex flex-wrap gap-2">{candidates.map(c=><button key={c.id} type="button" disabled={busy} onClick={()=>void loadCandidate(c.id)} className={secondaryButton}>{c.name}</button>)}</div>
     </section>
     {error && <p role="alert" className="rounded-xl border border-red-700/70 bg-red-950/40 p-3 text-sm text-red-200">{error}</p>}

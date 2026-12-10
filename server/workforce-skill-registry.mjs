@@ -179,6 +179,33 @@ export function createSkillRegistry({ file, secret, now = () => Date.now() }) {
         return metadata(item);
       });
     },
+    // Import source-pinned advisory drafts atomically. Exact historical matches
+    // are reused without altering current content, assignments or archive state.
+    importCandidateDrafts(inputs, actor) {
+      if(!Array.isArray(inputs)||inputs.length<1||inputs.length>4)throw fail("Select bounded specialist drafts");
+      const checked=inputs.map(input=>validateSkillDraft(input));
+      const nameKey=name=>name.trim().toLowerCase();
+      if(new Set(checked.map(x=>nameKey(x.name))).size!==checked.length)throw fail("Duplicate candidate names");
+      return transact(state=>{
+        const plan=checked.map(c=>{
+          const matched=state.skills.filter(item=>nameKey(item.name)===nameKey(c.name)||
+            item.versions.some(v=>nameKey(v.name)===nameKey(c.name)));
+          if(matched.length>1)throw fail("Ambiguous existing specialist draft: "+c.name,409);
+          if(matched.length&&!matched[0].versions.some(v=>v.name===c.name&&v.sha256===c.sha256))
+            throw fail("Existing specialist has different content; review and revise separately: "+c.name,409);
+          return {c,prior:matched[0]};
+        });
+        if(state.skills.length+plan.filter(x=>!x.prior).length>MAX_SKILLS)throw fail("Skill library is full",409);
+        return plan.map(({c,prior})=>{
+          if(prior)return {status:"existing",skill:metadata(prior),sha256:c.sha256};
+          const timestamp=new Date(now()).toISOString();
+          const item={id:"skill-"+crypto.randomBytes(8).toString("hex"),name:c.name,revision:1,activeVersion:null,workers:[],updatedAt:timestamp,
+            versions:[{version:1,name:c.name,content:c.content,sha256:c.sha256,createdAt:timestamp}]};
+          state.skills.push(item);audit(state,"import-specialist-draft",item,actor);
+          return {status:"created",skill:metadata(item),sha256:c.sha256};
+        });
+      });
+    },
     revise(id, input, expectedRevision, actor) {
       const checked = validateSkillDraft(input);
       return transact(state => {
