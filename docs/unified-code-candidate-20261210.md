@@ -31,3 +31,20 @@ G01/G02 remain open. G03 feature parity inventory and G04 design have partial so
 The prior staging checkpoint had Tiquet, Marketing, Workforce and Website active as reviewed images; the newest Website CRM link and the new Hub, POS, Academy and Tiquet changes are not in those images. Before release, freeze exact source revisions, review affected tests/CI, build immutable images, run consolidated security and browser acceptance, stage exact images, verify current backup/rollback and infrastructure capacity, obtain per-app production approval, then deploy. Isolated restoration exercises may follow cutover, but a usable pre-cutover backup and rollback point are required. Acer free disk at the last checkpoint was about 19–20%, below the 25% readiness threshold; reassess on the target server.
 
 No production systems, customer data or credentials were changed in this code-first work.
+
+## Continuation: 10 December AST — closure and offline reconciliation
+
+Read back all eight local candidate source heads (not an immutable image manifest). Hub SHA below precedes this documentation-only commit.
+
+| App | Exact source SHA | Branch | Worktree |
+|---|---|---|---|
+| Hub | `8907d31673033759a2267d2a9af297278b72e052` | `review/ux-hub-command-palette-20261210` | clean |
+| Academy | `3696bca725df68a00f13215f1d99aeac88a52354` | `review/ux-academy-verified-link-ui-20261210` | clean |
+| POS | `c47cf44e52cee67f398fae94bc0d63a6be63e8ec` | `review/ux-pos-offline-contract-20261210` | clean |
+| Tiquet | `d73a757937dbca6a05cab14f6ab6ea79d9ef1cc9` | `review/ux-tiquet-closure-ack-20261210` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | `review/ux-website-explicit-crm-link-20261210` | clean |
+| Marketing | `8ab2d9dcce331c82112ee0d32c38459d4f564008` | `review/ux-marketing-profile-concurrency-20261209` | clean |
+| FFPRO | `99835c36f7e7668a15569488fb9ad2f731bc6ec4` | `review/ux-ffpro-alpine-20261209` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | `review/ux-workforce-security-20261209` | clean |
+
+Tiquet: fixed two stale successful-response fixtures to match the actual FFPRO closure endpoint. Added cases for duplicate valid acknowledgement, wrong project, wrong state, negative acknowledgement, missing fields and malformed JSON. POS: prevent register closure in the current browser if queued cash sales for that tenant/register remain, without exposing another cashier’s sale details. Recheck workspace, user and session after the storage lookup. Browser-local guard cannot see another device or cleared browser storage; integrated multi-device cash reconciliation remains an acceptance risk. If storage cannot be read and an offline device or pending queue is known, closure is held. No test suite, build, CI, deployment or production mutation was performed; git diff --check passed on both changes. G01–G05 remain open; G06–G13 are not completed. Next: reconcile remaining P0 parity and review source-specific acceptance gaps, then freeze code for consolidated verification.
