@@ -287,3 +287,19 @@ Acer connector briefly offline then recovered. Read-only capacity observation: 1
 | Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
 | Marketing | `8bcb60f2fa3bdddeb5215d9e7a1dd8e72f69a825` | 0 |
 | FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
+
+## Continuation — pre-cash validation and commercial downgrade protection
+
+POS 737b2de: refresh shared device before legacy offline cash modal, validate four-decimal quantities and two-decimal positive cash before confirmation, enforce precision server-side on new receipts without changing exact historical replay; cold checkout validates reserved quantity and catalogue price/tax before cash confirmation, lost-device cash count cent precision. Tiquet 0f81a60: missing CRM conversion receipt/incomplete commitment fields fail closed before planning; fingerprint downgrade rejected. Added two fixture tests and three acceptance scenarios, none run. Hub 5197aff adds read-only capacity script; no runtime qualification.
+
+Acer remains below disk and I/O thresholds; second Dell not connected in available Desktop Commander device list. No alternative staging target selected or configured. Conditional MKT-021/E2E-003/E2E-008/E2E-009 still need explicit interface applicability and credentials; no unapproved external calls or financial/customer record writes. QA002, UX017, UX039 remain source/acceptance gaps. The current scope is not frozen; no formal acceptance, compile, build, migration, publication, expenditure or production action. Avoid creating unrelated feature work; next focus exact remaining source scope and readiness for consolidated validation.
+
+| Component | Exact source before checkpoint commit | Behind last observed main |
+|---|---|---:|
+| Hub+Workforce | `5197aff908b3e385c945c06c5a1e2e57e6ec3957` | 0 |
+| Academy | `3bc482b243e131ec40da4027098de5986a772d4d` | 0 |
+| POS | `737b2de224d763cae0c1e45c09017be4d226486c` | 0 |
+| Tiquet | `0f81a60e179ea68915fce4df14be885bdc2016fa` | 0 |
+| Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
+| Marketing | `8bcb60f2fa3bdddeb5215d9e7a1dd8e72f69a825` | 0 |
+| FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |

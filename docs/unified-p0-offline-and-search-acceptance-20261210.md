@@ -55,3 +55,9 @@ All supplementary scenarios NOT RUN. Website administration and owner Workforce 
 
 - UI-ISO-01: inject a synthetic render failure into one product card or main page; verify other cards, sidebar and permitted pages remain reachable, generic fallback, manual retry without mutation replay, no raw error details. Verify search/help/notification independent faults.
 - DRAFT-03: unsaved Marketing campaign brief, draft plan, creative edits and partially saved package; desktop/mobile navigation and identity change, beforeunload, cancelled discard, active generation/save block. Verified saved review must not be confused with publication approval. Test session loss and existing unguarded edit paths separately.
+
+## Additional exact receipt and pre-cash checks — NOT RUN
+
+- POS-CASH-01: legacy offline form reloads shared device allocation before display; reject stale/frozen device, invalid quantity precision, non-positive or fractional-cent cash. Test exact queued duplicate, changed register, concurrent tabs and storage failure. Physical cash handling still requires single active cashier per device.
+- POS-CASH-02: cold grant checkout prevalidates reserved quantities, catalogue price/tax and cash total before confirmation; server precision check on new receipts, historical exact replay retained. Lost-device cash evidence limited to two decimal places. Test both sides against existing calculateSale fixtures.
+- COMMIT-04: Tiquet planning rejects missing CRM conversion receipt and incomplete commitment fields before outbox insert. Exact v3 commitment/value snapshot retained; historical v2 receipts remain supported, downgrade of a fingerprinted receipt rejected. Authored two synthetic regression cases, not run.

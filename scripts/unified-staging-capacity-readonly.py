@@ -44,9 +44,9 @@ def main():
     samples = []
     try:
         previous = (time.monotonic(), cpu(), pressure())
-        end = previous[0] + args.seconds
-        while time.monotonic() < end:
-            time.sleep(min(5, max(0, end - time.monotonic())))
+        # Complete five-second windows only; do not take a near-zero final sample.
+        for _ in range((args.seconds + 4) // 5):
+            time.sleep(5)
             now, (ticks, wait), (io, avg60) = time.monotonic(), cpu(), pressure()
             t0, (ticks0, wait0), (io0, _) = previous
             if ticks <= ticks0 or now <= t0 or wait < wait0 or io < io0:
