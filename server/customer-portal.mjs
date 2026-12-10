@@ -303,7 +303,6 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
   // A durable commitment is the authority linearisation point, not proof of
   // delivery. One acceptance/lead/proposal/event tuple can never be reassigned.
   async commitConversion(actor,b,stillAuthorized=()=>false){
-   if(process.env.V79_COMMERCIAL_COMMITMENT_ENABLED!=="1")throw fail(503,"Commitment pilot disabled.");
    if(!exact(b,"billingEmail,contractValueMinor,leadId,leadIdentityDigest,proposalId,providerOrganizationId,reference,scope")||
     !uuid(b.proposalId)||b.providerOrganizationId!==ownerOrganizationId||typeof b.reference!=="string"||!b.reference.startsWith("hub-portal:")||!uuid(b.reference.slice(11))||
     !Number.isSafeInteger(b.leadId)||b.leadId<1||! /^[a-f0-9]{64}$/.test(b.leadIdentityDigest||"")||!Number.isSafeInteger(b.contractValueMinor)||b.contractValueMinor<0||
@@ -316,6 +315,7 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
       prior.leadIdentityDigest!==b.leadIdentityDigest||prior.contractValueMinor!==b.contractValueMinor||prior.scope!==b.scope||prior.billingEmail!==b.billingEmail)throw fail(409,"Committed terms cannot change.");
      return prior;
     }
+    if(process.env.V79_COMMERCIAL_COMMITMENT_ENABLED!=="1")throw fail(503,"Commitment pilot disabled.");
     const a=(s.portalProposalAcceptances||[]).find(x=>x.id===acceptanceId);
     const h=a&&(s.portalConversionHandoffs||[]).filter(x=>x.acceptanceId===a.id&&x.organizationId===a.organizationId).at(-1);
     const r=a&&approvedContent(s,a.organizationId,a.recordId);
@@ -349,7 +349,6 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
    return {allowed:true,commitmentId:c.id,commitmentDigest:c.commitmentDigest,eventId:c.eventId,providerOrganizationId:c.providerOrganizationId,customerOrganizationId:c.customerOrganizationId};
   },
   async reviewCommitment(actor,b){
-   if(process.env.V79_COMMERCIAL_COMMITMENT_ENABLED!=="1")throw fail(503,"Commitment pilot disabled.");
    if(!exact(b,"commitmentDigest,commitmentId,evidence,kind")||!uuid(b.commitmentId)||! /^[a-f0-9]{64}$/.test(b.commitmentDigest||"")||
     !["cancellation-review","compensation-review"].includes(b.kind)||!text(b.evidence,4000))throw fail(400,"Exact commitment and review evidence required.");
    return operations.portalMutation(actor,s=>{
