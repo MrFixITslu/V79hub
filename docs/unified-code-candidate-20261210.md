@@ -48,3 +48,20 @@ Read back all eight local candidate source heads (not an immutable image manifes
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | `review/ux-workforce-security-20261209` | clean |
 
 Tiquet: fixed two stale successful-response fixtures to match the actual FFPRO closure endpoint. Added cases for duplicate valid acknowledgement, wrong project, wrong state, negative acknowledgement, missing fields and malformed JSON. POS: prevent register closure in the current browser if queued cash sales for that tenant/register remain, without exposing another cashier’s sale details. Recheck workspace, user and session after the storage lookup. Browser-local guard cannot see another device or cleared browser storage; integrated multi-device cash reconciliation remains an acceptance risk. If storage cannot be read and an offline device or pending queue is known, closure is held. No test suite, build, CI, deployment or production mutation was performed; git diff --check passed on both changes. G01–G05 remain open; G06–G13 are not completed. Next: reconcile remaining P0 parity and review source-specific acceptance gaps, then freeze code for consolidated verification.
+
+## Continuation — offline workspace and Academy purpose isolation
+
+Code-only phase: POS captures original tenant/user/register/session during preparation and cash persistence, scopes replay to the original user/workspace, checks receipt reference, tenant, register, session, device and sale ID, prevents stale conflict updates from resurrecting cleared queue rows, clears private in-memory state at sign-out, and treats durable queue write as success even if the queue refresh fails. Offline price calculation follows server arithmetic order. Hub binds Academy tickets to launch or link purpose; Academy requires explicit link acknowledgement and retains ordinary legacy launch compatibility. Added purpose regression cases. Feature flag remains off.
+
+| App | Exact local source SHA before this documentation commit | Worktree |
+|---|---|---|
+| Hub | `e19ddcd08a0cfe5223d978815c005f3ed1d2b7de` | clean |
+| Academy | `2076c1b5737e784f955eecece67cf5a317906a35` | clean |
+| POS | `d0eaa2d54c332259ac8ba891a74954f24925c3cf` | clean |
+| Tiquet | `d73a757937dbca6a05cab14f6ab6ea79d9ef1cc9` | clean |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | clean |
+| Marketing | `8ab2d9dcce331c82112ee0d32c38459d4f564008` | clean |
+| FFPRO | `99835c36f7e7668a15569488fb9ad2f731bc6ec4` | clean |
+| Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | clean |
+
+Pending: G03/G04 parity and G05 remaining source gaps; consolidated typechecking, functional and security tests, builds, staging and all later release gates. POS multi-device closure, browser storage loss, server-side replay field coverage and catalogue revision binding still need explicit review/acceptance; browser-only safeguards are not a distributed reconciliation mechanism. Academy purpose mismatch, old/new paired compatibility, preservation and feature-flag activation require integration verification. No live change, remote push, new spending or test-suite execution. Git diff checks passed for each commit.
