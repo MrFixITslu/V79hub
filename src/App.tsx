@@ -12,6 +12,7 @@ import { InviteAcceptance } from "./components/InviteAcceptance";
 import { TeamInviteAcceptance } from "./components/TeamInviteAcceptance";
 import { UserManagement } from "./components/UserManagement";
 import { AppSwitcher } from "./components/AppSwitcher";
+import { CommandPalette } from "./components/CommandPalette";
 import { HubOverview } from "./components/HubOverview";
 import { WorkspaceConnections } from "./components/WorkspaceConnections";
 import { WorkspaceTeam } from "./components/WorkspaceTeam";
@@ -356,6 +357,7 @@ export default function App() {
 
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <CommandPalette user={user} onViewChange={setCurrentView} />
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}

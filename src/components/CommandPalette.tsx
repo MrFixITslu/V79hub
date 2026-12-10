@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+import type { User, ViewState } from "../types";
+import { canAccessHubView } from "../lib/hubNavigation";
+
+interface CommandPaletteProps {
+  user: User;
+  onViewChange: (view: ViewState) => void;
+}
+
+const destinations: Array<{ view: ViewState; label: string; keywords: string }> = [
+  { view: "overview", label: "Overview", keywords: "home dashboard focus" },
+  { view: "connections", label: "My Apps", keywords: "launch tiquet pos ffpro marketing academy website" },
+  { view: "team", label: "Team & Access", keywords: "members invitations permissions" },
+  { view: "security", label: "Security", keywords: "mfa sessions account" },
+  { view: "billing", label: "Plans & Billing", keywords: "subscription invoices payment" },
+  { view: "assistant", label: "Owner Assistant", keywords: "help workforce" },
+  { view: "admin", label: "Platform Admin", keywords: "operator customers settings" },
+  { view: "users", label: "User Management", keywords: "platform users" },
+];
+
+export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen((current) => !current);
+      } else if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+    else if (wasOpenRef.current) {
+      setQuery("");
+      triggerRef.current?.focus();
+    }
+    wasOpenRef.current = open;
+  }, [open]);
+
+  const allowed = destinations.filter(({ view }) => canAccessHubView(view, user));
+  const term = query.trim().toLowerCase();
+  const matches = allowed.filter(({ label, keywords }) =>
+    !term || `${label} ${keywords}`.toLowerCase().includes(term)
+  );
+  const choose = (view: ViewState) => {
+    if (!canAccessHubView(view, user)) return;
+    onViewChange(view);
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Search workspace pages"
+        title="Search workspace pages (Ctrl+K)"
+        className="flex h-9 items-center gap-2 rounded-xl border border-[#1a3854] bg-[#091728] px-2.5 text-slate-400 hover:border-[#2b5275] hover:text-[#55c7ff]"
+      >
+        <Search className="h-4 w-4" />
+        <span className="hidden xl:inline text-xs">Search</span>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[min(15vh,8rem)]">
+          <button
+            type="button"
+            className="absolute inset-0 bg-[#020711]/80"
+            aria-label="Close workspace search"
+            onClick={() => setOpen(false)}
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search workspace pages"
+            className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-[#234463] bg-[#091728] text-slate-200 shadow-2xl"
+            onKeyDown={(event) => {
+              if (event.key === "Tab") {
+                const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, button:not([disabled])"));
+                const first = buttons[0];
+                const last = buttons[buttons.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault();
+                  last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first?.focus();
+                }
+              }
+            }}
+          >
+            <div className="flex items-center gap-3 border-b border-[#17324d] px-4">
+              <Search className="h-4 w-4 text-[#55c7ff]" />
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && matches.length) choose(matches[0].view);
+                }}
+                placeholder="Find a workspace page..."
+                aria-label="Find a workspace page"
+                className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-slate-500"
+              />
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="p-2 text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto p-2">
+              {matches.map(({ view, label }) => (
+                <button key={view} type="button" onClick={() => choose(view)}
+                  className="block w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-white/[0.06] focus:bg-white/[0.06] focus:outline-none">
+                  {label}
+                </button>
+              ))}
+              {!matches.length && <p role="status" className="px-3 py-4 text-sm text-slate-400">No available pages match.</p>}
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
