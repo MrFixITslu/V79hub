@@ -13,6 +13,7 @@ import { TeamInviteAcceptance } from "./components/TeamInviteAcceptance";
 import { UserManagement } from "./components/UserManagement";
 import { AppSwitcher } from "./components/AppSwitcher";
 import { CommandPalette } from "./components/CommandPalette";
+import { CustomerHelp } from "./components/CustomerHelp";
 import { HubOverview } from "./components/HubOverview";
 import { WorkspaceConnections } from "./components/WorkspaceConnections";
 import { WorkspaceTeam } from "./components/WorkspaceTeam";
@@ -393,6 +394,7 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {unifiedNavigationPilot && <CommandPalette key={requestScope} user={user} onViewChange={setCurrentView} />}
+            {unifiedNavigationPilot && <CustomerHelp key={requestScope} />}
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
