@@ -1,6 +1,7 @@
 import express from "express";
 import {builtinSkillCatalog,builtinSkillDetail} from "./workforce-builtins.mjs";
 import { validateSkillDraft } from "./workforce-skill-registry.mjs";
+import {candidateCatalog,candidateDetail} from "./workforce-skill-candidates.mjs";
 
 // A model instruction is never an authorization grant. Owner-only, no external
 // tool execution, no model-supplied assignment IDs, no browser-supplied actor.
@@ -99,6 +100,10 @@ export function workforceSkillRouter({ registry, packages, enabled, ownerContext
     if(!body(req.body,["hooks","schedules","expectedRevision"]))return res.status(400).json({error:"Invalid package policy"});
     return res.json({package:await packages.configure(req.params.id,req.body,req.skillOwner.userId)});
   }));
+  // These exact source-pinned drafts are founder-readable only. Loading
+  // a preset neither creates a registry record nor activates any worker.
+  router.get("/candidates",wrap(async(_req,res)=>res.json({skills:candidateCatalog()})));
+  router.get("/candidates/:id",wrap(async(req,res)=>res.json({skill:candidateDetail(req.params.id)})));
   router.get("/:id", wrap(async (req, res) => res.json(registry.get(req.params.id))));
   router.post("/validate", wrap(async (req, res) => {
     if (!body(req.body, ["name", "content"])) return res.status(400).json({ error: "Invalid draft" });

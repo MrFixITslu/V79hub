@@ -52,6 +52,7 @@ type Metadata = {
 type Version = {version:number;content:string;sha256:string;createdAt:string;restoredFrom?:number};
 type BuiltIn = {id:Worker;name:string;focus:string;skillSha:string;bytes:number;protected:true};
 type BuiltInDetail = BuiltIn & {content:string};
+type Candidate={id:string;name:string;worker:Worker;sha256:string;status:"review-only"};
 type Detail = Metadata & {versions:Version[]};
 type Audit = {at:string;action:string;id:string;revision:number;actor:string};
 type Validation = {sha256:string;bytes:number;warnings:string[];result:"format-only";note:string};
@@ -77,6 +78,8 @@ async function callApi<T>(url:string, data?:Record<string, unknown>):Promise<T> 
 }
 export function WorkforceSkillManager() {
   const [catalog,setCatalog] = useState<Metadata[]>([]);
+  const [candidates,setCandidates]=useState<Candidate[]>([]);
+  const [candidateError,setCandidateError]=useState("");
   const [showArchived,setShowArchived] = useState(false);
   const [maxSkillBytes,setMaxSkillBytes] = useState(1024 * 1024 - 4096);
   const [builtins,setBuiltins] = useState<BuiltIn[]>([]);
@@ -96,6 +99,11 @@ export function WorkforceSkillManager() {
   const [busy,setBusy] = useState(false);
   const [loading,setLoading] = useState(true);
 
+  useEffect(()=>{
+    let active=true;
+    callApi<{skills:Candidate[]}>("/candidates").then(r=>{if(active)setCandidates(r.skills);}).catch(()=>{if(active)setCandidateError("Specialist candidate library unavailable.");});
+    return()=>{active=false;};
+  },[]);
   const refresh = async () => {
     const response = await callApi<{skills:Metadata[];audit:Audit[];limits?:{maxContentBytes:number}}>("/");
     setCatalog(response.skills);
@@ -213,6 +221,13 @@ export function WorkforceSkillManager() {
       else await readDetail(snapshot.id);
     },archive?"Skill archived and assignments disabled.":"Skill restored as inactive. Review and explicitly reactivate the exact version.");
   };
+  const loadCandidate=(id:string)=>act(async()=>{
+    if((name||content)&&!window.confirm("Replace the current editor draft? Saved library versions will not be changed."))return;
+    const result=await callApi<{skill:Candidate&{content:string}}>("/candidates/"+encodeURIComponent(id));
+    if(result.skill.id!==id||result.skill.status!=="review-only")throw Error("Candidate receipt mismatch");
+    resetDraft();setName(result.skill.name);setContent(result.skill.content);setWorkers([result.skill.worker]);
+    setMessage("Specialist draft loaded for review. Save and validate it before separate fresh-MFA activation. No permissions or actions are granted.");
+  },"Specialist draft available for review only.");
   const loadImpeccablePreset = () => {
     resetDraft();
     setName(IMPECCABLE_PRESET.name);
@@ -261,6 +276,12 @@ export function WorkforceSkillManager() {
       <LockKeyhole size={16} className="text-cyan-300"/>
       Founder-only · built-in prompts remain pinned · activation requires fresh MFA · no automatic actions
     </div>
+    <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-2">
+      <h3 className="font-semibold">V79 specialist candidate library</h3>
+      <p className="text-sm text-slate-400">Source-pinned advisory drafts. Load, review, save and validate before assigning. Existing skills and permissions remain unchanged.</p>
+      {candidateError&&<p role="status" className="text-sm text-amber-300">{candidateError}</p>}
+      <div className="flex flex-wrap gap-2">{candidates.map(c=><button key={c.id} type="button" disabled={busy} onClick={()=>void loadCandidate(c.id)} className={secondaryButton}>{c.name}</button>)}</div>
+    </section>
     {error && <p role="alert" className="rounded-xl border border-red-700/70 bg-red-950/40 p-3 text-sm text-red-200">{error}</p>}
     {message && <p role="status" className="rounded-xl border border-emerald-800 bg-emerald-950/40 p-3 text-sm text-emerald-200">{message}</p>}
     {loading ? <p className="text-sm text-slate-400">Loading library…</p> :
