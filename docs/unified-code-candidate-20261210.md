@@ -169,3 +169,25 @@ Hub 99e432e/4cff70f: bounded record hints carried by one-use launch ticket, only
 | Workforce | `7a938fcafa34dad88063291201413df2b35c09c0` | `review/ux-workforce-security-20261209` | clean |
 
 P0 crosswalk and NAV-01–03 acceptance additions updated. Recovery decision register documents options and policy dependencies. No approval for new offline authentication or forced lost-device reconciliation, no commercial authority change. Full reachable feature parity/source reconciliation, conditional integrations, disk gate, migration and rollback rehearsal remain open. No compile, tests, images, remote publication, configuration changes, production deployment or spending. All eight source worktrees clean; git diff checks passed. G01–G05 open; G06–G13 pending.
+
+## Continuation — integrated source ancestry and publication boundary
+
+Hub and Workforce share one repository and were divergent after 74f2bf7. Local integration branch review/unified-integration-20261210 merged original Hub 843fc61 and Workforce 7a938fc to 915c46b, no conflicts; both ancestors verified; Git diff check of merge against original Hub passed. Preserved originals. Tiquet history reconciliation 7a14a45 had identical tree to its second parent d95a654; local review/unified-tiquet-integration-20261210 merge 10dedb6 preserves the exact 4cb13e1 source tree and both histories. POS independent staging-baseline snapshot a6844f4 is not a merge target: actual bound-session auth modules match except static offline asset allowlist, server adds record navigation. All seven current GitHub main SHAs obtained read-only via compare main...main and verified as ancestors of local candidates. No remote ref changes.
+
+| Component | Candidate source before manifest commit | Current GitHub main | Behind / ahead |
+|---|---|---|---:|
+| Hub+Workforce | `915c46b3d94639ca6c3bc1a33aa9fa674726f5a1` | `1955ecb8b2fa9cc251f25c573cbee67885f49257` | 0 / 40 |
+| Academy | `33a8c4f3d018ae2a1594d2ebb5ccadd895ba55bf` | `74957d5d5492ab40f5c8bfcf38005f118c72e1ab` | 0 / 12 |
+| POS | `fbd16698c8d16f612afbbfd481660e76a38f0b28` | `f3afbb2e47101acd8dce0a391b5c4891111ea421` | 0 / 28 |
+| Tiquet | `10dedb674963e52e2a0a467dcf4c1754d345691c` | `0a1e157d5f8c45dcc5852649d9b2dfbedb331bac` | 0 / 31 |
+| Website | `67b2df769b70bfc1b7bb45c9d6b2de8e273f7ee3` | `ae8c159ceb4479c9a16fe8933e0fb6d45b77693b` | 0 / 5 |
+| Marketing | `716965697974cdca178c921090f06804b77f0a70` | `c2657d5c5dcd45a14d8dde64979a7759d29be5ac` | 0 / 10 |
+| FFPRO | `695452344344484c414daa2ca83e462c6b579c52` | `8b92392140ede8a197810f45018c68fdbdc31a3b` | 0 / 5 |
+
+Machine-readable exact source/tree/branch register: docs/unified-source-integration-manifest-20261210.json. Hub and Workforce must build from the same integrated source commit, not older independent candidate refs. This manifest records source before documentation commit; any changed source or main ref requires recheck.
+
+Local workflow inspection: Hub publication/deployment dispatch-only with exact approval gates; Tiquet and Marketing delivery/deploy jobs explicitly false; FFPRO delivery/deploy explicitly false; Academy delivery dispatch-only exact approved SHA; Website checked-in CI validates/builds/smokes only; POS CI validates and has separate baseline-generation workflow on main path change (write-capable, do not trigger unintentionally). Workflow review is not proof of live environment protection, billing or permissions. No publication or approval guard changed.
+
+Capacity observation: Acer filesystem 959786032 KiB total, 187462512 KiB available (~19.53%, short ~50.05 GiB before 25%); available RAM 5480 MiB, IO PSI full avg300 9.23%. v79sl production host read-only capacity observation 478056472 KiB total, 158326184 KiB available (~33.12%, ~37 GiB margin above 25%), available RAM 6215 MiB and IO PSI full avg300 3.44%. Not a full readiness gate: CPU I/O wait, sustained measurements, backups and workload margin require fresh checks. Production host not approved as staging substitute. Prefer approved CI builds and safe staging capacity remediation; no deletion/prune/spend.
+
+G02 main ancestry check PASS (7/7), prior 139 path review retained only at exact scope; entire G02/G01–G05 not closed because final feature reachability and approved recovery/commercial scope remain open. No compilation, full tests, images, migration, staging, remote publication or deployment. No changes to approved prices or business authority. Independent work completed; unresolved policy decisions described in recovery decision register.
