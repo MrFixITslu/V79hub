@@ -84,7 +84,47 @@ test("Candidate transition preserves the historical record and explicitly identi
   assert.deepEqual(transition.changed_pins,candidateTransition);
   for(const [file, change] of Object.entries(candidateTransition))assert.equal(change.prior,frozenR4[file]);
 });
-const candidatePins = {...frozenR4,...Object.fromEntries(Object.entries(candidateTransition).map(([file,change])=>[file,change.candidate]))};
+const priorCandidatePins = {...frozenR4,...Object.fromEntries(Object.entries(candidateTransition).map(([file,change])=>[file,change.candidate]))};
+// Keep R3/R4 and Dec 9 historical records immutable. The approved unified
+// source freeze is a separate provenance transition, not production approval.
+const unifiedPins = {
+  "server.ts": {
+    "prior": "4051c55ec50d323204293505036d244e1f9779e2",
+    "candidate": "c3cbb6380af67b26cba4156effc4c450ceee037e",
+    "verifiedPriorAncestor": "b9d140ab5ff0cf05a5a7196ee4e103186dc1e1d5"
+  },
+  "src/App.tsx": {
+    "prior": "5aee07a5bfc5757acc0fdcf838836895882095c1",
+    "candidate": "7763d442ff796048332a50d68dfb516d4eed8c1e",
+    "verifiedPriorAncestor": "cb84e84dbbaaa7d6e509dc1ecf8a7c340dc0f381"
+  },
+  "src/components/Login.tsx": {
+    "prior": "8486e066c861b25ee3f03dd8d71fb2131bf95128",
+    "candidate": "f1fab2ae103d976402b7bb51b4cb4fabed12f40c",
+    "verifiedPriorAncestor": "915c46b3d94639ca6c3bc1a33aa9fa674726f5a1"
+  },
+  "src/components/HubOverview.tsx": {
+    "prior": "1b7d37ea8f1dce7a114cdd0355e6c5b699e10e59",
+    "candidate": "d9284bd602aa44ed95fc9b5f6e9eb5fa5aa2112b",
+    "verifiedPriorAncestor": "cb84e84dbbaaa7d6e509dc1ecf8a7c340dc0f381"
+  }
+};
+test("Unified frozen source transition preserves exact predecessor and scoped changes",()=>{
+ const record=JSON.parse(readFileSync("docs/launch/hub-unified-source-transition-20261210.json","utf8"));
+ assert.equal(record.status,"FROZEN_SOURCE_VALIDATION_TRANSITION_NOT_RELEASE_APPROVAL");
+ assert.equal(record.frozenSourceCommit,"8c9a2dc062ac5d017c4848216be41a034455023d");
+ assert.equal(record.previousRecord,"docs/launch/hub-ux-source-transition-20261209.json");
+ assert.equal(record.previousRecordSha256,"ef7d349457e02b331b4062c1b2e1ea135848745108531f2c99fccebecdf38eda");
+ assert.equal(createHash("sha256").update(readFileSync(record.previousRecord)).digest("hex"),record.previousRecordSha256);
+ assert.deepEqual(Object.keys(record.changedPins).sort(),Object.keys(unifiedPins).sort());
+ for(const [file,pin] of Object.entries(unifiedPins)){
+  assert.equal(pin.prior,priorCandidatePins[file]);
+  const {history,...actual}=record.changedPins[file];
+  assert.deepEqual(actual,pin);
+  assert.ok(Array.isArray(history)&&history.length>0);
+ }
+});
+const candidatePins={...priorCandidatePins,...Object.fromEntries(Object.entries(unifiedPins).map(([file,pin])=>[file,pin.candidate]))};
 for (const [file, sha] of Object.entries(candidatePins)) {
   test("Candidate release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
