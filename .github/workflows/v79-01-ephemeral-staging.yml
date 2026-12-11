@@ -59,7 +59,7 @@ jobs:
             dockerfile: Dockerfile
           - service: marketing
             repo: MrFixITslu/V79Marketing
-            sha: 430f021405989c16089f6ae751b044f196a65596
+            sha: 2e7c9dd3ca387058333eb315638d2fc5fa0788c0
             dockerfile: Dockerfile
     steps:
       - name: Checkout immutable app source (Hub follows same PR)
