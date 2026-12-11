@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "observedAtAST": "2026-12-10T21:09:14.453871-04:00",
+  "observedAtAST": "2026-12-10T21:14:47.983632-04:00",
   "status": "SOURCE_INVENTORY_NOT_FREEZE",
   "note": "Git blob IDs pin tracked inputs at exact source commits; no dependency installation, remote base digest resolution, image build, CI dispatch or deployment. Documentation commit after capture intentionally not included. Live workflow permissions, registry base images, dependency integrity and effective configuration still require validation.",
   "components": [
     {
       "component": "Hub+Workforce",
-      "sourceCommit": "4ca13d11f04cd7ceee1ff1c61bf86bec38b0f720",
-      "tree": "575323f2c4cf941bbffea34a7a513add8c327032",
+      "sourceCommit": "23e8ac5a815dfc514b4285a587f935e2433d9867",
+      "tree": "ce7d2426806fd808a68e1f2556472a6ab850364e",
       "trackedBuildInputs": [
         {
           "path": ".github/workflows/coo-workboard-isolated.yml",
@@ -450,8 +450,8 @@
     },
     {
       "component": "FFPRO",
-      "sourceCommit": "3003457f47279873c26d76a6755ef61a78e1a4bf",
-      "tree": "4edb828e76071273554f540ac2c359b864c2e814",
+      "sourceCommit": "106165898852bc149eb33f1e25401c471469e6ad",
+      "tree": "066a553d4ec3a8df5cfeaf5bdce083da70d54ede",
       "trackedBuildInputs": [
         {
           "path": ".github/workflows/ci.yml",

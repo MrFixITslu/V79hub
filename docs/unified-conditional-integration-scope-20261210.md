@@ -19,3 +19,6 @@ Recommended release scope: preserve native app functionality, manual handoff, an
 
 ## Gate status
 Candidate source continues to be reviewed. G03 feature parity and G05 source freeze cannot be asserted until unresolved mandatory scope and the exact candidate dependency inventory are reconciled. G06–G13 remain pending. No new spend, production cutover, migration, live provider calls, external communications or functional test execution.
+
+## Existing job-material integration distinction
+FFPRO /api/platform/pos/job-cost accepts the specific signed technician.stock_used event, verifies per-tenant credential, exact project/job, currency and FIFO cost evidence. This is not a generic sale/refund receiver. Preserve and test this existing native integration. No decision to defer it. E2E-008 automatic retail sale/refund posting remains unresolved.

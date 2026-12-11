@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T21:09:14.453871-04:00",
+  "observed_at_ast": "2026-12-10T21:14:47.983632-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
   "main_evidence": "Previously observed GitHub main ancestry checked locally; no fresh remote query.",
@@ -11,10 +11,10 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "4ca13d11f04cd7ceee1ff1c61bf86bec38b0f720",
-      "tree": "575323f2c4cf941bbffea34a7a513add8c327032",
+      "source_commit": "23e8ac5a815dfc514b4285a587f935e2433d9867",
+      "tree": "ce7d2426806fd808a68e1f2556472a6ab850364e",
       "behind": 0,
-      "ahead": 70,
+      "ahead": 71,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -89,10 +89,10 @@
       "worktree": "ux-ffpro-alpine-20261209",
       "branch": "review/ux-ffpro-alpine-20261209",
       "github_main_observed": "8b92392140ede8a197810f45018c68fdbdc31a3b",
-      "source_commit": "3003457f47279873c26d76a6755ef61a78e1a4bf",
-      "tree": "4edb828e76071273554f540ac2c359b864c2e814",
+      "source_commit": "106165898852bc149eb33f1e25401c471469e6ad",
+      "tree": "066a553d4ec3a8df5cfeaf5bdce083da70d54ede",
       "behind": 0,
-      "ahead": 9,
+      "ahead": 10,
       "worktree_clean": true,
       "main_is_ancestor": true
     }
@@ -126,5 +126,6 @@
   "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval.",
   "build_input_inventory": "docs/unified-build-input-inventory-20261210.json",
   "acceptance_register": "docs/unified-consolidated-acceptance-register-20261210.json",
-  "feature_surface_inventory": "docs/unified-feature-surface-inventory-20261210.json"
+  "feature_surface_inventory": "docs/unified-feature-surface-inventory-20261210.json",
+  "feature_domain_reconciliation": "docs/unified-feature-domain-reconciliation-20261210.json"
 }

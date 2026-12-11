@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "observedAtAST": "2026-12-10T21:09:14.453871-04:00",
+  "observedAtAST": "2026-12-10T21:14:47.983632-04:00",
   "status": "PRE_FREEZE_NOT_APPROVED",
   "scopeIndex": "docs/unified-318-case-scope-20261210.md",
   "sourceCommits": {
-    "Hub+Workforce": "4ca13d11f04cd7ceee1ff1c61bf86bec38b0f720",
+    "Hub+Workforce": "23e8ac5a815dfc514b4285a587f935e2433d9867",
     "Academy": "5a2ee4f0fd2d060cd2d05628bbab55823e18dd99",
     "POS": "6060386b238faa20b82e53aa1e7755140e60e091",
     "Tiquet": "b1446b769696d134cf203979606bab963a25c2ec",
     "Website": "2134c8cd81557bf86f2dba4053d740ec74565386",
     "Marketing": "3dbab64908129e75c8405d9c9d0597e4e19e378c",
-    "FFPRO": "3003457f47279873c26d76a6755ef61a78e1a4bf"
+    "FFPRO": "106165898852bc149eb33f1e25401c471469e6ad"
   },
   "cases": [
     {
@@ -776,7 +776,7 @@
       "owner": "POS/FFPRO",
       "sourceDisposition": "CONDITIONAL",
       "sourceLocator": "apps/api/src/modules/sales/routes.ts; apps/api/src/lib/outbox-delivery.ts",
-      "sourceNotes": "POS sale/refund events exist. No verified FFPRO receiver for retail sales/refunds, accounting mapping or exact receipt; preserve separate ledgers and no automatic posting until approved.",
+      "sourceNotes": "POS sale/refund events exist. No verified FFPRO receiver for retail sales/refunds, accounting mapping or exact receipt; preserve separate ledgers and no automatic posting until approved. Existing signed technician.stock_used FIFO job-material receiver confirmed; distinct from retail sale/refund integration. Native job-material acceptance included QA2-FIN-08/QA2-POS-01.",
       "acceptance": "NOT_RUN",
       "evidence": null,
       "acceptedBy": null,
@@ -915,8 +915,8 @@
       "title": "Feature inventory gap",
       "owner": "Release QA",
       "sourceDisposition": "GAP",
-      "sourceLocator": "docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json; docs/unified-feature-reconciliation-queue-20261210.md",
-      "sourceNotes": "Refreshed exact candidate structural inventory: 6113 locators; 3981 without path-level case suggestions. New grouped queue lists 251 files with unclassified non-test locators. Dynamic reachability and semantic feature mapping remain unresolved.",
+      "sourceLocator": "docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json; docs/unified-feature-reconciliation-queue-20261210.md; docs/unified-feature-domain-reconciliation-20261210.json",
+      "sourceNotes": "251 captured non-test files: 251 assigned domain review routes, 0 require manual classification; 27 supplemental procedures linked to original case IDs. Handler-level and dynamic reachability remain unverified. FFPRO provider identity fix requires inventory delta refresh.",
       "acceptance": "NOT_RUN",
       "evidence": null,
       "acceptedBy": null,
@@ -2526,7 +2526,7 @@
       "owner": "FFPRO",
       "sourceDisposition": "SOURCE_CANDIDATE",
       "sourceLocator": "src/components/Calendar.tsx, src/services/googleCalendarService.ts",
-      "sourceNotes": "Owning source candidate located; exact feature and runtime acceptance not established.",
+      "sourceNotes": "Owning source candidate located; exact feature and runtime acceptance not established. Calendar provider identity and read/write scope now shared on status, event read, notifications and explicit create/delete; no live provider test. Legacy explicit writes are separate from read-only sync.",
       "acceptance": "NOT_RUN",
       "evidence": null,
       "acceptedBy": null,
@@ -4466,5 +4466,6 @@
       "nextPhase": "ISOLATED_ACCEPTANCE"
     }
   ],
-  "rule": "No case becomes PASS without exact candidate runtime evidence. No conditional or external case becomes deferred without explicit founder decision. Source inventory is not acceptance."
+  "rule": "No case becomes PASS without exact candidate runtime evidence. No conditional or external case becomes deferred without explicit founder decision. Source inventory is not acceptance.",
+  "supplementalProcedureRegister": "docs/unified-feature-domain-reconciliation-20261210.json"
 }
