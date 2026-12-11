@@ -317,3 +317,9 @@ Tiquet 8af4278/359c0e5: exact manual reference, scoped lookup, additive durable 
 | Website | `2134c8cd81557bf86f2dba4053d740ec74565386` | 0 |
 | Marketing | `bf6377b4b8d3a5917525c9fa9816b534a960a2cb` | 0 |
 | FFPRO | `6d20d2470d77877287c363b1a4277d14ddabad99` | 0 |
+
+## Continuation — exact handoff retry, scoped search and build inputs
+
+Tiquet 81f4944: canonical request fingerprint on manual handoff claim, replay only same actor/client/job/body with existing scoped job, no repeated post-creation actions. Both UI create paths check exact receipt. Added source fixture, not run. Hub 1b5db7f: expected browser scope headers required on search/notifications, short-lived HMAC record intent bound to session/product/record, corrected fetch Response type. Existing ordinary app launch unchanged; old unsigned record deep links intentionally denied, browser and legacy fixtures require review.
+
+Build input inventory pins tracked manifest/lockfile/Dockerfile/workflow/schema/migration Git blobs to exact seven source revisions, before docs-only checkpoint. P0 disposition totals corrected: {'CANDIDATE': 77, 'CONDITIONAL': 4, 'GATE': 36, 'GAP': 3}. Source freeze NOT declared: mandatory parity and conditional scope decisions still outstanding, no implied approval from continue. Acer available 186752268/959786032 KiB (~19.46%), remains below gate. No compile, functional tests, builds, migrations, provider calls, publication, expenditure or production changes.

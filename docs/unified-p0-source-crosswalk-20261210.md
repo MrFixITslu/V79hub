@@ -50,7 +50,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | POS-041 | Offline POS | CANDIDATE | POS | apps/api/public/cold-register.js, apps/api/src/modules/sync/routes.ts, apps/api/src/modules/sales/routes.ts | Signed four-hour scoped cold grant, encrypted local vault, nonexportable browser device key, reserved stock, exact cashier replay and closure implemented in source. Managed device qualification, migration, browser and tamper/replay acceptance NOT RUN |
 | POS-042 | Payment provider | CANDIDATE | POS | apps/api/src/modules/payments/routes.ts, apps/api/src/modules/sales/routes.ts | Candidate locator; integrated acceptance pending |
 | MKT-019 | Publishing outcomes | CANDIDATE | Marketing | src/lib/studioPublishingRoutes.ts, src/lib/deliveryRetry.ts, tests/studioPublicationBridge.test.ts | Candidate locator; integrated acceptance pending |
-| MKT-021 | Lead handoff | CONDITIONAL | Marketing/Tiquet | src/components/CustomerPipelineView.tsx; server/marketingHandoff.js; src/components/JobRequestForm.tsx | Exact manual ID copy, workspace-scoped lookup, atomic durable claim with existing client, unique reference and exact creation receipt implemented. Manual source declaration is unverified; automatic cross-app identity/consent and delivery not established. Acceptance NOT RUN. |
+| MKT-021 | Lead handoff | CONDITIONAL | Marketing/Tiquet | server/marketingHandoff.js; src/components/JobRequestForm.tsx | Durable manual claim and exact same actor/client/job/request fingerprint retry implemented; no repeat post-create actions, changed or deleted claims fail closed. Automated source/consent remains unverified; NOT RUN. |
 | ACA-002 | Learner access | CANDIDATE | Academy | src/lib/learnerAccounts.ts, src/lib/academyHubSso.ts, src/lib/verifiedLearnerLink.test.ts | Verified link feature disabled until paired validation |
 | ACA-003 | Hub access boundary | CANDIDATE | Academy | src/lib/learnerAccounts.ts, src/lib/academyHubSso.ts, src/lib/verifiedLearnerLink.test.ts | Verified link feature disabled until paired validation |
 | ACA-004 | Authoring access | CANDIDATE | Academy | server.ts, src/lib/courseBuilderDb.test.ts | Candidate locator; integrated acceptance pending |
@@ -81,7 +81,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | E2E-015 | Cross-tenant end-to-end | CANDIDATE | Hub | server.ts | Complete two distinct lead-to-cash flows across products |
 | E2E-016 | Reconciliation | CANDIDATE | Hub | src/components/HubOverview.tsx | Reconcile period/currency/source IDs across apps |
 | QA-001 | Release inventory | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
-| QA-002 | Feature inventory gap | GAP | Release QA | This P0 crosswalk | 318-case index and static route/UI source locators captured; dynamic routes, reachable feature-by-feature parity and non-prototype scope still open |
+| QA-002 | Feature inventory gap | GAP | Release QA | docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json | 318 case index, static source locators and tracked build input blobs pinned to seven candidate commits; dynamic feature reachability, non-prototype parity and runtime acceptance remain open. |
 | QA-003 | Role matrix | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
 | QA-004 | IDOR isolation | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
 | QA-005 | Input validation | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
@@ -118,7 +118,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-014 | Tenant and customer IDOR | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
 | UX-015 | Client portal isolation | CANDIDATE | Hub | server/customer-portal.mjs | Existing client mapping boundary; two-client acceptance pending |
 | UX-016 | Permission matrix | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
-| UX-017 | Cross-module search privacy | GAP | Hub | src/components/CommandPalette.tsx | Five customer-facing search and record-launch candidates implemented; app-level permission/location/project/learner checks reapply at destination. Website administration/Workforce excluded from customer search. Exact browser navigation, privacy acceptance and wider approved scope remain open |
+| UX-017 | Cross-module search privacy | GAP | Hub | server.ts; src/components/CommandPalette.tsx | Five scoped search adapters and record launch; expected tenant/user headers and two-minute signed session/product/record intent. Destination authorization remains mandatory. Wider approved search scope and exact privacy/browser tests NOT RUN. |
 | UX-018 | Notification privacy | CANDIDATE | Hub | src/App.tsx | Hub stale response/notification guards implemented; all apps and drafts still need browser coverage |
 | UX-019 | Assistant knowledge separation | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
 | UX-020 | Assistant injection resistance | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
@@ -140,8 +140,8 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 
 ## Disposition totals
 
-CANDIDATE: 74, CONDITIONAL: 4, GAP: 5, GATE: 36, POLICY: 1
 
 ## Release decision
 
 G01–G05 remain open: 120 P0 cases mapped, not accepted; 198 P1 cases and any newly discovered gaps remain in full register. Do not start final image freeze until material implementation/policy gaps and source reconciliation are resolved. Prior checkpoint 055 and 060 provide scoped integration evidence and outstanding commercial-policy decision. Separate operational acceptance/approval gates G06–G13 remain open.
+CANDIDATE: 77; CONDITIONAL: 4; GAP: 3; GATE: 36

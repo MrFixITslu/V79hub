@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T19:46:11.409275-04:00",
+  "observed_at_ast": "2026-12-10T20:44:58.151193-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "Previously observed GitHub main heads checked against local candidate ancestry; remote heads not freshly queried.",
+  "main_evidence": "Previously observed GitHub main heads compared to exact local commits; no fresh remote query.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,11 +11,11 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "a8ac1f89c5a97721dd912ac55de5f8b809c2b7e1",
-      "tree": "6ca5ed1d7190a044969e94abf6ebd6ff404d85d8",
+      "source_commit": "1b5db7fc2fa4f277fd528a47cb60f419aaa3aab7",
+      "tree": "e2c3b4eb2412b8b1acdc03aa2d55b9188df4b8cc",
       "behind": 0,
-      "ahead": 64,
-      "worktree_clean": false,
+      "ahead": 66,
+      "worktree_clean": true,
       "main_is_ancestor": true
     },
     {
@@ -50,10 +50,10 @@
       "worktree": "ux-tiquet-closure-ack-20261210",
       "branch": "review/unified-tiquet-integration-20261210",
       "github_main_observed": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
-      "source_commit": "359c0e59ce90dd8ff4613736508442979027c700",
-      "tree": "07ab78ffd48319a5d09d663daa27edd057dc04c9",
+      "source_commit": "81f4944deb264176c1138ccadac66547ab31c0b4",
+      "tree": "e1a0384d1d6c8df1fe6e0f01342168207f5e4575",
       "behind": 0,
-      "ahead": 41,
+      "ahead": 42,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -116,7 +116,14 @@
       "EXTERNAL_SCOPE": 6,
       "VALIDATION_REQUIRED": 4
     },
-    "formal_acceptance": "NOT RUN"
+    "formal_acceptance": "NOT RUN",
+    "P0_dispositions": {
+      "CANDIDATE": 77,
+      "CONDITIONAL": 4,
+      "GATE": 36,
+      "GAP": 3
+    }
   },
-  "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval."
+  "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval.",
+  "build_input_inventory": "docs/unified-build-input-inventory-20261210.json"
 }

@@ -65,3 +65,8 @@ All supplementary scenarios NOT RUN. Website administration and owner Workforce 
 ## Manual handoff acceptance — NOT RUN
 
 - MKT-HANDOFF-01: exact enquiry ID copy; authorised existing client selection; scoped lookup, concurrent claim, rollback on failed creation, persisted claim after deletion, exact creation receipt, cross-account rejection, session change and uncertain response reconciliation. Manual reference is unverified, not source consent or automatic delivery.
+
+## Exact retries and scope-bound search — NOT RUN
+- MKT-HANDOFF-02: retry same canonical body, same job, actor and client after lost response; return same receipt without duplicate outbox, folder or notification. Changed payload/actor/client, deleted job or historical missing fingerprint must fail closed.
+- SEARCH-INTENT-01: mismatch expected workspace/cashier header; signed result intent expires after two minutes; altered product, record or session denies. Direct record links without intent deny; ordinary app launch remains compatible. Destination app still checks access. Verify stale-tab and cross-tenant behavior, test fixtures and no raw intent leakage in external referrer.
+- NOTIFY-03: old workspace headers must deny list and acknowledgment after session replacement.
