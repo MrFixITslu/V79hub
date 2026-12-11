@@ -1,0 +1,82 @@
+name: Unified Website and Workforce image retention (isolated)
+on:
+  push:
+    branches: [review/unified-retain-website-workforce-20261211]
+    paths:
+      - '.github/workflows/unified-retain-website-workforce.yml'
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: website
+            repository: MrFixITslu/v79website
+            revision: 4590c0ff82dbf12590f618a7458a72e3881e93e8
+            context: source
+          - app: workforce
+            repository: MrFixITslu/V79hub
+            revision: 594a75c2146fa9ca8176ac5ac5af9e5340ed2cb5
+            context: source/agent-service
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          path: source
+          persist-credentials: false
+      - name: Build from pinned source
+        env:
+          REVISION: ${{ matrix.revision }}
+          CONTEXT: ${{ matrix.context }}
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$REVISION"
+          docker build --label "org.opencontainers.image.revision=$REVISION" -t "v79-unified-$APP:ci" "$CONTEXT"
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "v79-unified-$APP:ci")" = "$REVISION"
+      - name: Website isolated runtime
+        if: matrix.app == 'website'
+        run: |
+          set -euo pipefail
+          docker run -d --name candidate --network none -e CAPTCHA_MODE=disabled -e CANONICAL_DOMAIN=http://localhost:3000 v79-unified-website:ci
+          trap 'docker rm -f candidate >/dev/null' EXIT
+          for attempt in $(seq 1 40); do
+            if docker exec candidate node -e 'fetch("http://127.0.0.1:3000/api/ready").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then break; fi
+            sleep 1
+          done
+          docker exec candidate node -e 'Promise.all([fetch("http://127.0.0.1:3000/api/ready"),fetch("http://127.0.0.1:3000/server.cjs")]).then(([a,b])=>{if(!a.ok||b.status!==404||process.getuid()!==1000)process.exit(1)}).catch(()=>process.exit(1))'
+      - name: Workforce isolated runtime and token boundary
+        if: matrix.app == 'workforce'
+        run: |
+          set -euo pipefail
+          docker run -d --name candidate --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=32m,uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges -e V79_AGENT_API_TOKEN=synthetic-ci-only-token -e OLLAMA_PREWARM_TIMEOUT_MS=1000 v79-unified-workforce:ci
+          trap 'docker rm -f candidate >/dev/null' EXIT
+          for attempt in $(seq 1 40); do
+            if docker exec candidate node -e 'fetch("http://127.0.0.1:3055/health").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then break; fi
+            sleep 1
+          done
+          docker exec candidate node -e 'Promise.all([fetch("http://127.0.0.1:3055/health"),fetch("http://127.0.0.1:3055/api/agent/specialists"),fetch("http://127.0.0.1:3055/api/agent/specialists",{headers:{"x-v79-agent-token":"synthetic-ci-only-token"}})]).then(async ([a,b,c])=>{if(!a.ok||b.status!==401||!c.ok||process.getuid()!==1000||(await a.json()).mode!=="read-only")process.exit(1)}).catch(()=>process.exit(1))'
+          docker exec candidate node tests/image-runtime-skill-pins.mjs
+      - name: Preserve exact passing image
+        env:
+          APP: ${{ matrix.app }}
+          REVISION: ${{ matrix.revision }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/retained"
+          cd "$RUNNER_TEMP/retained"
+          docker save "v79-unified-$APP:ci" | gzip -1 > "$APP.tar.gz"
+          sha256sum "$APP.tar.gz" > SHA256SUMS
+          docker image inspect --format '{{.Id}}' "v79-unified-$APP:ci" > IMAGE_ID
+          printf '%s\n' "$REVISION" > SOURCE_COMMIT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-image-${{ matrix.app }}
+          path: ${{ runner.temp }}/retained/
+          retention-days: 1
+          if-no-files-found: error
