@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "observedAtAST": "2026-12-10T20:44:58.151193-04:00",
+  "observedAtAST": "2026-12-10T20:47:51.417467-04:00",
   "status": "SOURCE_INVENTORY_NOT_FREEZE",
   "note": "Git blob IDs pin tracked inputs at exact source commits; no dependency installation, remote base digest resolution, image build, CI dispatch or deployment. Documentation commit after capture intentionally not included. Live workflow permissions, registry base images, dependency integrity and effective configuration still require validation.",
   "components": [
     {
       "component": "Hub+Workforce",
-      "sourceCommit": "1b5db7fc2fa4f277fd528a47cb60f419aaa3aab7",
-      "tree": "e2c3b4eb2412b8b1acdc03aa2d55b9188df4b8cc",
+      "sourceCommit": "6c806863b5cf82c453a985bdd0fc57b64c96918c",
+      "tree": "2434fdb4ec83ca3688160f357a69e04b572a7dd8",
       "trackedBuildInputs": [
         {
           "path": ".github/workflows/coo-workboard-isolated.yml",

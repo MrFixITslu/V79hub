@@ -70,3 +70,5 @@ All supplementary scenarios NOT RUN. Website administration and owner Workforce 
 - MKT-HANDOFF-02: retry same canonical body, same job, actor and client after lost response; return same receipt without duplicate outbox, folder or notification. Changed payload/actor/client, deleted job or historical missing fingerprint must fail closed.
 - SEARCH-INTENT-01: mismatch expected workspace/cashier header; signed result intent expires after two minutes; altered product, record or session denies. Direct record links without intent deny; ordinary app launch remains compatible. Destination app still checks access. Verify stale-tab and cross-tenant behavior, test fixtures and no raw intent leakage in external referrer.
 - NOTIFY-03: old workspace headers must deny list and acknowledgment after session replacement.
+
+- SEARCH-INTENT-02 (NOT RUN): invalid/expired/wrong-session record intent must be rejected before provisioning POS/Tiquet/Marketing. Recheck session and intent after any valid provisioning before issuing ticket. Ordinary launch remains compatible. Unknown inherited product names reject; redirects use no-store/no-referrer.

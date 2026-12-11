@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T20:44:58.151193-04:00",
+  "observed_at_ast": "2026-12-10T20:47:51.417467-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "Previously observed GitHub main heads compared to exact local commits; no fresh remote query.",
+  "main_evidence": "Prior observed GitHub main ancestry checked locally; remote heads not refreshed.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,10 +11,10 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "1b5db7fc2fa4f277fd528a47cb60f419aaa3aab7",
-      "tree": "e2c3b4eb2412b8b1acdc03aa2d55b9188df4b8cc",
+      "source_commit": "6c806863b5cf82c453a985bdd0fc57b64c96918c",
+      "tree": "2434fdb4ec83ca3688160f357a69e04b572a7dd8",
       "behind": 0,
-      "ahead": 66,
+      "ahead": 68,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -125,5 +125,6 @@
     }
   },
   "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval.",
-  "build_input_inventory": "docs/unified-build-input-inventory-20261210.json"
+  "build_input_inventory": "docs/unified-build-input-inventory-20261210.json",
+  "acceptance_register": "docs/unified-consolidated-acceptance-register-20261210.json"
 }
