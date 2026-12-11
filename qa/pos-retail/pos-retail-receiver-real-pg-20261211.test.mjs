@@ -1,0 +1,23 @@
+import test,{before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import pg from 'pg';
+import {receiveFinance,FINANCE_SCHEMA} from './pos-retail-receiver-candidate-v2-20261211.mjs';
+const {Pool}=pg;
+const url=new URL(process.env.DATABASE_URL||'');
+assert.equal(process.env.V79_RETAIL_QA,'disposable');assert.equal(url.hostname,'retail-qa-pg');assert.equal(url.pathname,'/retailqa');assert.equal(url.username,'retailqa');
+const pool=new Pool({connectionString:url.toString(),max:8});
+const tenant='fixture-tenant-a',org='fixture-org-a',secret='fixture-qa-only-secret-1234567890123456';
+const base={version:1,tenantId:tenant,occurredAt:'2026-12-11T12:00:00.000Z'};
+const sale={...base,kind:'pos.retail.sale.v1',eventId:'sale-event',data:{sourceId:'sale-id',businessDate:'2026-12-11',currency:'XCD',subtotalMinor:'10000',discountMinor:'1000',taxMinor:'1000',totalMinor:'10000',inventoryCostMinor:'4000',tenders:[{method:'CASH',amountMinor:'10000'}]}};
+const refund=(id)=>({...base,kind:'pos.retail.refund.v1',eventId:'return-event-'+id,data:{sourceId:'return-'+id,originalSaleId:'sale-id',businessDate:'2026-12-11',currency:'XCD',netMinor:'5400',taxMinor:'600',totalMinor:'6000',restockedCostMinor:'2400',tenders:[{method:'CASH',amountMinor:'6000'}]}});
+const policy={approved:true,tenantId:tenant,organizationId:org,version:'v1',currency:'XCD',sales:'sales',returns:'returns',taxLiability:'tax',cogs:'cogs',inventory:'inventory',tenders:{CASH:'cash'}};
+const cred=(t,r)=>t===tenant?{tenantId:t,recipient:r,enabled:true,organizationId:org,secret}:null;
+function post(e,overrides={}){const raw=JSON.stringify(e);return receiveFinance(pool,{raw,signature:createHmac('sha256',secret).update(raw).digest('hex'),credentialFor:cred,organizationExists:async(db,o)=>(await db.query('SELECT count(*)::int n FROM qa_orgs WHERE id=$1',[o])).rows[0].n===1,policyFor:async()=>policy,...overrides})}
+const rows=async()=>(await pool.query('SELECT * FROM pos_retail_finance_receipts ORDER BY kind,source_id')).rows;
+before(async()=>{assert.equal((await pool.query('SELECT current_database() d')).rows[0].d,'retailqa');await pool.query('CREATE TABLE qa_orgs(id text primary key); INSERT INTO qa_orgs VALUES (\'fixture-org-a\'),(\'fixture-org-b\');');await pool.query(FINANCE_SCHEMA)});
+after(async()=>{await pool.end()});
+test('real PostgreSQL original-sale ordering and 8 concurrent duplicates',async()=>{await assert.rejects(post(refund('before')));assert.equal((await rows()).length,0);const all=await Promise.all(Array.from({length:8},()=>post(sale)));assert.equal(all.filter(a=>a.body.disposition==='posted').length,1);assert.equal(all.filter(a=>a.body.disposition==='duplicate').length,7);assert.equal((await rows()).length,1);console.log('PG_RETAIL_CONCURRENT_SALE_DEDUP_PASS')});
+test('real PostgreSQL cumulative refund lock prevents concurrent over-refund',async()=>{const r=await Promise.allSettled([post(refund('a')),post(refund('b'))]);assert.equal(r.filter(x=>x.status==='fulfilled').length,1);assert.equal(r.filter(x=>x.status==='rejected').length,1);const saved=await rows();assert.equal(saved.length,2);for(const row of saved){const sum=s=>row.journal.filter(x=>x.side===s).reduce((n,x)=>n+BigInt(x.amountMinor),0n);assert.equal(sum('debit'),sum('credit'))}console.log('PG_RETAIL_CONCURRENT_REFUND_LIMIT_PASS')});
+test('source collision, cross-org drift and unknown organization are denied',async()=>{await assert.rejects(post({...sale,eventId:'different-id'}));const s=structuredClone(sale);s.eventId='new-sale-event';s.data.sourceId='new-sale-id';await assert.rejects(post(s,{credentialFor:(t,r)=>({...cred(t,r),organizationId:'fixture-org-b'})}));await assert.rejects(post(s,{organizationExists:async()=>false}));assert.equal((await rows()).length,2)});
+test('transaction failure commits no receipt; retry creates exactly one journal',async()=>{const s=structuredClone(sale);s.eventId='fault-sale-event';s.data.sourceId='fault-sale-id';await pool.query("CREATE FUNCTION qa_reject() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.source_id='fault-sale-id' THEN RAISE EXCEPTION 'fixture failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER qa_fault BEFORE INSERT ON pos_retail_finance_receipts FOR EACH ROW EXECUTE FUNCTION qa_reject()");await assert.rejects(post(s));assert.equal((await rows()).length,2);await pool.query('DROP TRIGGER qa_fault ON pos_retail_finance_receipts');assert.equal((await post(s)).body.disposition,'posted');assert.equal((await post(s)).body.disposition,'duplicate');assert.equal((await rows()).length,3);console.log('PG_RETAIL_ATOMIC_ROLLBACK_PASS')});

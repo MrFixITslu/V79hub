@@ -1,0 +1,51 @@
+name: P0 retail receiver real PostgreSQL acceptance
+on:
+  push:
+    branches: [review/pos-retail-receiver-pg-20261211]
+    paths: ['.github/workflows/pos-retail-receiver-pg.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-pg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48708654686
+          github-token: ${{ github.token }}
+          name: ephemeral-image-ffpro
+          path: ${{ runner.temp }}/image
+      - name: Load verified FFPRO runtime and start disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/image"
+          echo '4a3c22b2b9fe9b88a8f5a5e84cddb2a0bd99cbdf9c36f7c9689c2e4c31363ff2  v79-01-ffpro.tar.gz' | sha256sum -c
+          docker load -i v79-01-ffpro.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' v79-01-ffpro:test)" = sha256:cd5c643ef27b72a1cea8c49cc9974967567e96e94273b7feece6760e21b78284
+          docker pull postgres:16-alpine
+          docker network create --internal retail-qa-isolated
+          umask 077
+          p="$(openssl rand -hex 32)"
+          echo "::add-mask::$p"
+          printf 'DATABASE_URL=postgresql://retailqa:%s@retail-qa-pg:5432/retailqa\nV79_RETAIL_QA=disposable\n' "$p" > "$RUNNER_TEMP/retail.env"
+          docker run -d --name retail-qa-pg --network retail-qa-isolated -e POSTGRES_USER=retailqa -e POSTGRES_DB=retailqa -e POSTGRES_PASSWORD="$p" --tmpfs /var/lib/postgresql/data:rw,size=536870912 postgres:16-alpine
+          for n in $(seq 1 60); do
+            if docker exec retail-qa-pg pg_isready -h 127.0.0.1 -U retailqa -d retailqa; then break; fi
+            sleep 1
+          done
+          docker exec retail-qa-pg pg_isready -h 127.0.0.1 -U retailqa -d retailqa
+      - name: Real PostgreSQL receiver concurrency, replay and rollback
+        run: |
+          set -euo pipefail
+          docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges --network retail-qa-isolated --tmpfs /tmp:rw,nosuid,nodev,size=64m --env-file "$RUNNER_TEMP/retail.env" --mount "type=bind,source=$GITHUB_WORKSPACE/qa/pos-retail,target=/app/qa,readonly" v79-01-ffpro:test node --test /app/qa/pos-retail-receiver-real-pg-20261211.test.mjs
+          echo P0_POS_RETAIL_RECEIVER_REAL_PG_PASS
+      - name: Cleanup isolated resources
+        if: always()
+        run: |
+          if docker container inspect retail-qa-pg >/dev/null 2>&1; then docker rm -f retail-qa-pg; fi
+          if docker network inspect retail-qa-isolated >/dev/null 2>&1; then docker network rm retail-qa-isolated; fi
