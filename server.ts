@@ -6277,6 +6277,7 @@ app.use("/api/users", (req, res, next) => {
 app.use("/api/ecosystem/apps", (req, res, next) => req.method === "GET" ? next() : requireRole("admin")(req, res, next));
 
 app.get("/api/apps/pos/launch", async (req, res) => {
+  res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
   const session = (req as any).user;
   if (!organizationCanAccessApp(store, session.organizationId, "app-v79pos", posIdentity.organizationId)) {
     return res.status(403).json({ error: "POS is not enabled for this Hub organization" });
@@ -6298,6 +6299,10 @@ app.get("/api/apps/pos/launch", async (req, res) => {
   const organization = store.organizations.find(org => org.id === session.organizationId && org.status === "active");
   if (!organization) return res.status(409).json({ error: "Hub organization is not active" });
 
+  const rawToken=req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
+  const lineage=productBindingEnabled("pos") && rawToken ? sessionKey(rawToken) : undefined;
+  if (productBindingEnabled("pos") && (!lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) return res.status(401).json({error:"Verified Hub session required"});
+  if(recordLaunchHint(req,session,"pos",lineage)===null)return res.status(400).json({error:"Record navigation unavailable"});
   const provisioned = membership?.role === "owner"
     ? await provisionPosWorkspace(
         organization,
@@ -6312,8 +6317,6 @@ app.get("/api/apps/pos/launch", async (req, res) => {
     });
   }
 
-  const rawToken=req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
-  const lineage=productBindingEnabled("pos") && rawToken ? sessionKey(rawToken) : undefined;
   if (productBindingEnabled("pos") && (!lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) return res.status(401).json({error:"Verified Hub session required"});
   const recordId=recordLaunchHint(req,session,"pos",lineage);
   if(recordId===null)return res.status(400).json({error:"Record navigation unavailable"});
@@ -6344,8 +6347,9 @@ app.get("/api/apps/academy/launch",(req,res)=>{
   return res.redirect(302,target.toString());
 });
 app.get("/api/apps/:product/launch", async (req, res) => {
+  res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
   const product = req.params.product as keyof typeof managedLaunch;
-  if (!(product in managedLaunch)) return res.status(404).json({ error: "Unknown managed app" });
+  if (!Object.hasOwn(managedLaunch,product)) return res.status(404).json({ error: "Unknown managed app" });
   const session = (req as any).user;
   const appIdByProduct = { ffpro: "app-ffpro", tiquet: "app-tiquet", marketing: "app-marketing" } as const;
   if (!organizationCanAccessApp(store, session.organizationId, appIdByProduct[product], posIdentity.organizationId)) return res.status(403).json({ error: "This app is not enabled for this Hub organization" });
@@ -6399,6 +6403,14 @@ app.get("/api/apps/:product/launch", async (req, res) => {
     return res.status(503).json({ error: "Set the workspace user's verified email before launch." });
   }
 
+  const rawSessionToken = req.headers.authorization?.startsWith("Bearer ")
+    ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
+  const lineage = productBindingEnabled(product) && rawSessionToken ? sessionKey(rawSessionToken) : undefined;
+  if (productBindingEnabled(product) &&
+      (!lineage || sessions.get(lineage) !== session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) {
+    return res.status(401).json({ error: "Hub session lineage is unavailable." });
+  }
+  if(recordLaunchHint(req,session,product,lineage)===null)return res.status(400).json({error:"Record navigation unavailable"});
   if (product === "tiquet" && teamTiquetRole) {
     const organization = store.organizations.find(org => org.id === session.organizationId && org.status === "active");
     if (!organization) return res.status(409).json({ error: "Hub organization is not active" });
@@ -6439,9 +6451,6 @@ app.get("/api/apps/:product/launch", async (req, res) => {
     target = managedLaunchTarget(product, configuredUrl, process.env.APP_URL);
   } catch { return res.status(503).json({ error: `${product} public URL is invalid.` }); }
 
-  const rawSessionToken = req.headers.authorization?.startsWith("Bearer ")
-    ? req.headers.authorization.slice(7) : cookieToken(req.headers.cookie);
-  const lineage = productBindingEnabled(product) && rawSessionToken ? sessionKey(rawSessionToken) : undefined;
   if (productBindingEnabled(product) &&
       (!lineage || sessions.get(lineage) !== session || !validHubSessionLifetime(session) || session.mfaVerified!==true)) {
     return res.status(401).json({ error: "Hub session lineage is unavailable." });
