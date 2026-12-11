@@ -1,6 +1,7 @@
 import express from "express";
 import {builtinSkillCatalog,builtinSkillDetail} from "./workforce-builtins.mjs";
 import { validateSkillDraft } from "./workforce-skill-registry.mjs";
+import {candidateCatalog,candidateDetail} from "./workforce-skill-candidates.mjs";
 
 // A model instruction is never an authorization grant. Owner-only, no external
 // tool execution, no model-supplied assignment IDs, no browser-supplied actor.
@@ -98,6 +99,22 @@ export function workforceSkillRouter({ registry, packages, enabled, ownerContext
     if(!packages)return res.status(503).json({error:"Package quarantine unavailable"});
     if(!body(req.body,["hooks","schedules","expectedRevision"]))return res.status(400).json({error:"Invalid package policy"});
     return res.json({package:await packages.configure(req.params.id,req.body,req.skillOwner.userId)});
+  }));
+  // These exact source-pinned drafts are founder-readable only. Loading
+  // a preset neither creates a registry record nor activates any worker.
+  router.get("/candidates",wrap(async(_req,res)=>res.json({skills:candidateCatalog()})));
+  router.get("/candidates/:id",wrap(async(req,res)=>res.json({skill:candidateDetail(req.params.id)})));
+  // Exact digest receipt, founder MFA and a single registry transaction.
+  // No automatic assignments, activation, scripts, tools or scheduling.
+  router.post("/candidates/import-drafts",wrap(async(req,res)=>{
+    if(!mfa(req,res))return;
+    if(!body(req.body,["candidates"])||!Array.isArray(req.body.candidates)||req.body.candidates.length<1||req.body.candidates.length>4||
+       req.body.candidates.some(c=>!body(c,["id","sha256"])||typeof c.id!=="string"||! /^[a-f0-9]{64}$/.test(c.sha256||""))||
+       new Set(req.body.candidates.map(c=>c.id)).size!==req.body.candidates.length)
+      return res.status(400).json({error:"Select exact specialist candidate digests"});
+    const selected=req.body.candidates.map(c=>{const detail=candidateDetail(c.id);if(detail.sha256!==c.sha256)throw Object.assign(Error("Candidate changed; review again"),{status:409});return {name:detail.name,content:detail.content};});
+    if(!mfa(req,res))return;
+    return res.json({results:await registry.importCandidateDrafts(selected,req.skillOwner.userId),activationPerformed:false});
   }));
   router.get("/:id", wrap(async (req, res) => res.json(registry.get(req.params.id))));
   router.post("/validate", wrap(async (req, res) => {

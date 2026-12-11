@@ -6,10 +6,12 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 
 test("template redesign preserves Hub-managed app launch endpoints", () => {
   const source = read("src/components/AppSwitcher.tsx");
+  const launch = read("src/lib/appLaunch.ts");
   for (const path of ["/api/apps/ffpro/launch", "/api/apps/tiquet/launch", "/api/apps/marketing/launch", "/api/apps/pos/launch"]) {
-    assert.ok(source.includes(path), `missing existing managed launch endpoint ${path}`);
+    assert.ok(launch.includes(path), `missing existing managed launch endpoint ${path}`);
   }
-  assert.match(source, /if \(app\.launchReady === false\) return null/);
+  assert.match(source, /appLaunchUrl\(app\)/);
+  assert.match(launch, /if \(app\?\.launchReady === false\) return null/);
   assert.match(source, /filteredApps\.map/);
 });
 

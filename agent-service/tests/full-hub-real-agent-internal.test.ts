@@ -81,7 +81,8 @@ test("actual V79 Hub + actual Business Agent complete MFA-fenced CEO/COO handoff
       PORT:new URL(agentOrigin).port,
       V79_HUB_AGENT_SNAPSHOT_URL:hubOrigin+"/internal/agent/snapshot",
       V79_AGENT_MODEL_PROVIDER:"ollama",
-      OLLAMA_OPENAI_BASE_URL:forbiddenOrigin+"/v1",
+      OLLAMA_OPENAI_BASE_URL:"http://127.0.0.1:11434/v1",
+      OLLAMA_BASE_URL:"http://127.0.0.1:11434",
       OLLAMA_PREWARM_TIMEOUT_MS:"300",
     },stdio:["ignore","pipe","pipe"],
   });

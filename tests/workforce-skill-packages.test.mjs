@@ -19,7 +19,8 @@ test('specialist and CEO/COO skills are versioned, distinct and draft-only', asy
   for(const id of catalog.allSkills){
     const text=await load(id+'/SKILL.md');
     assert.ok(text.includes('**Skill ID:** '+id),id);
-    assert.ok(text.includes('**Version:** 1.0.0'),id);
+    const expectedVersion = id === 'coo' ? '1.1.0' : '1.0.0';
+    assert.equal(text.match(/^\*\*Version:\*\* (\S+)/m)?.[1], expectedVersion, id);
     assert.match(text,/(unknown|unavailable|stale)/i,id);
     assert.match(text,/(owner approval|founder approve|owner controls|owner-approved|founder retains|owner final)/i,id);
     assert.match(text,/(never|no auto-|no privileged|non-negotiable)/i,id);

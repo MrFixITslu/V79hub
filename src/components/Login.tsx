@@ -22,6 +22,7 @@ type LoginMode = "login" | "forgot" | "reset" | "mfa";
 
 export function Login({ onLoginSuccess }: LoginProps) {
   const initialResetToken = useMemo(() => new URLSearchParams(window.location.search).get("reset") || "", []);
+  const chooseWorkspace=useMemo(()=>new URLSearchParams(window.location.search).get("chooseWorkspace")==="1",[]);
   const [mode, setMode] = useState<LoginMode>(initialResetToken ? "reset" : "login");
   const [resetToken] = useState(initialResetToken);
   // Remember an optional identifier only; never persist passwords or tokens.
@@ -42,7 +43,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [organizationId, setOrganizationId] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryEnabled, setRecoveryEnabled] = useState(false);
-  const [supportEmail, setSupportEmail] = useState("vision79slu@gmail.com");
+  const [supportEmail, setSupportEmail] = useState("support@v79sl.com");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [challengeId, setChallengeId] = useState("");
@@ -93,6 +94,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           username: username.trim(),
           password,
           ...(organizationId ? { organizationId } : {}),
+          ...(chooseWorkspace ? {chooseWorkspace:true} : {}),
         }),
       });
       const data = await res.json();
@@ -135,6 +137,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
           credential,
           nonce,
           ...(selectedOrganization ? { organizationId: selectedOrganization } : {}),
+          ...(chooseWorkspace ? {chooseWorkspace:true} : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

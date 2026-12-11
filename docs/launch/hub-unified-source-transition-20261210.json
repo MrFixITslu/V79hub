@@ -1,0 +1,66 @@
+{
+  "status": "FROZEN_SOURCE_VALIDATION_TRANSITION_NOT_RELEASE_APPROVAL",
+  "frozenSourceCommit": "8c9a2dc062ac5d017c4848216be41a034455023d",
+  "previousRecord": "docs/launch/hub-ux-source-transition-20261209.json",
+  "previousRecordSha256": "ef7d349457e02b331b4062c1b2e1ea135848745108531f2c99fccebecdf38eda",
+  "historicalCommitLimitation": "Previous record source_commit 2ef9e6def79ff641f518b479362d27b274999f9d unavailable in both local repositories; exact prior server blob verified at actual ancestor b9d140a. No historic evidence rewritten.",
+  "changedPins": {
+    "server.ts": {
+      "prior": "4051c55ec50d323204293505036d244e1f9779e2",
+      "candidate": "c3cbb6380af67b26cba4156effc4c450ceee037e",
+      "verifiedPriorAncestor": "b9d140ab5ff0cf05a5a7196ee4e103186dc1e1d5",
+      "history": [
+        "6c806863b5cf82c453a985bdd0fc57b64c96918c fix(hub): validate scoped record intent before managed provisioning",
+        "1b5db7fc2fa4f277fd528a47cb60f419aaa3aab7 fix(hub): bind search intents and notification requests to exact browser workspace",
+        "89909c76d7b77a16fba75b427fea5ccf1e35733d feat(hub): pilot workspace switch through confirmed revocation and reauthentication",
+        "50633cbd8e3c16fe25dd097b3b6cc6b6fd93e885 feat(hub): verify durable commitments for exact authorised downstream services",
+        "893245875c1d5ca52280e7587d8bd62bee68ad21 feat(hub): issue durable exact lost-device approval under fresh founder MFA",
+        "49f6b080b8abf09e5977ca2e0c256e6edb443884 feat(hub): persist exact founder commercial commitment and separate review evidence",
+        "e99828421fe4ae42d11588a3f2d60049a6be11c8 feat(hub): add owner-scoped verified notification signals and durable acknowledgement",
+        "915c46b3d94639ca6c3bc1a33aa9fa674726f5a1 Merge commit '7a938fcafa34dad88063291201413df2b35c09c0' into review/unified-integration-20261210",
+        "4cff70f021139feffaa438781c10390712a5e6ea feat(hub): include typed POS record navigation in bound launch",
+        "99e432e1f434c1b675fb3265d4a99ccf04aeb259 feat(hub): carry bounded record hints in scoped one-use launch tickets",
+        "ebf98b00b57ff237d52eca78fed374b21be0c9f1 fix(hub): reuse canonical internal FFPRO service origin",
+        "29bc821a9f2b310de9f7cbced978642c7c42b13d feat(hub): connect scoped FFPRO Marketing and Academy pilot search adapters",
+        "669dcec31a4d123a33df506a716e159f435f2add feat(hub): extend named pilot record search to Tiquet with separate credential",
+        "d1703644e73c9c336244d8e79a92c7959fedd3f8 feat(hub): federate POS record search through current user entitlement pilot",
+        "7d0f6d8d29e0bbdf79e0ea7cbe3dd5bec4ea5d70 fix(hub): isolate stale workspace responses and gate new navigation pilot",
+        "e19ddcd08a0cfe5223d978815c005f3ed1d2b7de fix(hub): bind Academy tickets to launch or verified link purpose",
+        "ed51e4e53a858e4871a2d9469c7072680d2feed6 feat(hub): issue scoped Academy learner-link tickets"
+      ]
+    },
+    "src/App.tsx": {
+      "prior": "5aee07a5bfc5757acc0fdcf838836895882095c1",
+      "candidate": "7763d442ff796048332a50d68dfb516d4eed8c1e",
+      "verifiedPriorAncestor": "cb84e84dbbaaa7d6e509dc1ecf8a7c340dc0f381",
+      "history": [
+        "1b5db7fc2fa4f277fd528a47cb60f419aaa3aab7 fix(hub): bind search intents and notification requests to exact browser workspace",
+        "c74ae81d5e06fab82873af6a3199d74544ee4b68 fix(hub): isolate failed module views and individual product cards",
+        "89909c76d7b77a16fba75b427fea5ccf1e35733d feat(hub): pilot workspace switch through confirmed revocation and reauthentication",
+        "e99828421fe4ae42d11588a3f2d60049a6be11c8 feat(hub): add owner-scoped verified notification signals and durable acknowledgement",
+        "c540f01c0c69eeba153c197c5f3580529e3c6479 fix(hub): clear pilot and dashboard state on session loss or permission change",
+        "d66c5fa92a5cca29f687cbdacbc03bfd08a5cc89 feat(hub): connect customer help to reviewed read-only knowledge pilot",
+        "7d0f6d8d29e0bbdf79e0ea7cbe3dd5bec4ea5d70 fix(hub): isolate stale workspace responses and gate new navigation pilot",
+        "145acc981d5a07f9a79a64ae873fc2d77e75c822 fix(hub): scope dashboard insights and remount on verified workspace changes",
+        "c76a574fcd8e5a139f80d4140e43a252e7c39e3c feat(hub): add authorised workspace command search"
+      ]
+    },
+    "src/components/Login.tsx": {
+      "prior": "8486e066c861b25ee3f03dd8d71fb2131bf95128",
+      "candidate": "f1fab2ae103d976402b7bb51b4cb4fabed12f40c",
+      "verifiedPriorAncestor": "915c46b3d94639ca6c3bc1a33aa9fa674726f5a1",
+      "history": [
+        "89909c76d7b77a16fba75b427fea5ccf1e35733d feat(hub): pilot workspace switch through confirmed revocation and reauthentication"
+      ]
+    },
+    "src/components/HubOverview.tsx": {
+      "prior": "1b7d37ea8f1dce7a114cdd0355e6c5b699e10e59",
+      "candidate": "d9284bd602aa44ed95fc9b5f6e9eb5fa5aa2112b",
+      "verifiedPriorAncestor": "cb84e84dbbaaa7d6e509dc1ecf8a7c340dc0f381",
+      "history": [
+        "c74ae81d5e06fab82873af6a3199d74544ee4b68 fix(hub): isolate failed module views and individual product cards",
+        "145acc981d5a07f9a79a64ae873fc2d77e75c822 fix(hub): scope dashboard insights and remount on verified workspace changes"
+      ]
+    }
+  }
+}
