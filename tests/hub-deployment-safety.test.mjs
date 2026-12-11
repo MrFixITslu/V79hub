@@ -32,9 +32,11 @@ function runGuard({mode="protected",omitted=[]}={}){
     writeFileSync(docker,[
       "#!/usr/bin/env bash",
       'case "$1" in',
-      '  inspect) if [ "$FAKE_MODE" = "none" ]; then exit 1; fi',
+      '  inspect) case "$FAKE_MODE" in none|unavailable|uninspectable) exit 1;; esac',
       '    if [ "${3:-}" = "{{.State.Status}}" ]; then :; fi',
       '    if [ "$FAKE_MODE" = "stopped" ]; then echo exited; else echo running; fi;;',
+      '  container) if [ "$2" != "ls" ]; then exit 100; fi',
+      '    case "$FAKE_MODE" in unavailable) exit 1;; uninspectable) echo v79-hub;; none) echo v79-hub-old;; *) exit 100;; esac;;',
       '  exec) if [ "$5" = "/app/server" ]; then exit 0; fi',
       '    if [ "$FAKE_MODE" = "absent" ]; then exit 1; fi',
       '    case "$5" in /app/server/sentinel-qa-routes.mjs|/app/server/sentinel-qa-cleanup.mjs|/app/server/sentinel-write-fence.mjs|/app/server/sentinel-audit-retention.mjs) exit 0;; *) exit 1;; esac;;',
@@ -96,4 +98,15 @@ test("does not block a fresh Hub installation with no current image",()=>{
 test("does not require old Sentinel modules when they were not deployed",()=>{
   const r=runGuard({mode:"absent",omitted:files});
   assert.equal(r.status,0,r.stderr);
+});
+
+test("fails closed when the Docker inventory is unavailable",()=>{
+  const r=runGuard({mode:"unavailable",omitted:files});
+  assert.equal(r.status,36,r.stderr);
+  assert.match(r.stderr,/BLOCKED: existing Hub container state cannot be established/);
+});
+test("fails closed when the named container exists but inspection failed",()=>{
+  const r=runGuard({mode:"uninspectable",omitted:files});
+  assert.equal(r.status,36,r.stderr);
+  assert.match(r.stderr,/BLOCKED: existing Hub container cannot be inspected/);
 });

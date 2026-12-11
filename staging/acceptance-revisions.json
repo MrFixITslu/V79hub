@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-19",
-  "scope": "SOURCE_QA_ONLY",
+  "date": "2026-12-10",
+  "scope": "ISOLATED_CANDIDATE_QA_ONLY",
   "applications": {
     "hub": {
       "repository": "MrFixITslu/V79hub",
@@ -8,19 +8,23 @@
     },
     "pos": {
       "repository": "MrFixITslu/v79pos",
-      "main_sha": "f3afbb2e47101acd8dce0a391b5c4891111ea421"
+      "main_sha": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
+      "candidate_sha": "755a91d5272745b3a7d6379bf85407ecc3b4edb9"
     },
     "ffpro": {
       "repository": "MrFixITslu/FFPRO2",
-      "main_sha": "127009da684733a49ed7bdb348ca09c93f0c98cc"
+      "main_sha": "127009da684733a49ed7bdb348ca09c93f0c98cc",
+      "candidate_sha": "c8041b17903d11536bf25068426659d63308bf28"
     },
     "tiquet": {
       "repository": "MrFixITslu/V79Tiquet",
-      "main_sha": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac"
+      "main_sha": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
+      "candidate_sha": "76e0a2775a3a1374898096b6362ef6bae2182adb"
     },
     "marketing": {
       "repository": "MrFixITslu/V79Marketing",
-      "main_sha": "c2657d5c5dcd45a14d8dde64979a7759d29be5ac"
+      "main_sha": "c2657d5c5dcd45a14d8dde64979a7759d29be5ac",
+      "candidate_sha": "2e7c9dd3ca387058333eb315638d2fc5fa0788c0"
     },
     "website": {
       "repository": "MrFixITslu/V79website",
@@ -43,7 +47,7 @@
     "tiquet",
     "marketing"
   ],
-  "hub_runtime_ref": "same-repository pull request head; require no application-source changes relative to recorded main",
+  "hub_runtime_ref": "same-repository pull request head; workflow-only child of reviewed Hub candidate 73f5ff12a7740d1d904f180333632ee6a6c710d2",
   "remaining_runtime_acceptance": [
     "website",
     "academy",

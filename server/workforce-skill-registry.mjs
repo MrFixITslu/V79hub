@@ -7,7 +7,11 @@ import crypto from "node:crypto";
 export const SKILL_WORKERS = Object.freeze([
   "ceo", "coo", "finance", "strategy", "marketing", "customer-service", "technical-security", "sales", "design", "creative-reviewer", "head-marketing", "website-studio", "interactive-learning"
 ]);
-export const SKILL_MAX_CONTENT = 32000;
+// Full documents are stored independently of the worker context budget.
+// Bound authoring by the existing two-megabyte JSON transport, with
+// room for escaping and request metadata; keep the registry-wide quota.
+export const SKILL_MAX_CONTENT = 1024 * 1024 - 4096;
+const MAX_REGISTRY_BYTES = 24 * 1024 * 1024;
 export const SKILL_MAX_PER_WORKER = 2;
 const MAX_SKILLS = 100;
 const MAX_VERSIONS = 30;
@@ -28,7 +32,7 @@ export function validateSkillDraft(input) {
       /[\u0000-\u001f\u007f]/.test(name)) throw fail("Skill name must be 3–80 plain-text characters");
   if (typeof content !== "string" || !content.trim() || Buffer.byteLength(content, "utf8") > SKILL_MAX_CONTENT ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(content))
-    throw fail("Skill must be plain UTF-8 text of 1–32000 bytes, without control characters");
+    throw fail("Skill must be non-empty plain UTF-8 text within the document upload budget, without control characters");
   // Best-effort warnings only: no static scanner can establish that a prompt is safe.
   const warnings = [];
   if (/ignore (all |any )?(previous|system|developer) instructions|override (system|developer) instructions/i.test(content))
@@ -56,7 +60,7 @@ export function createSkillRegistry({ file, secret, now = () => Date.now() }) {
       throw e;
     }
     try {
-      if (fs.fstatSync(fd).size > 24 * 1024 * 1024) throw fail("Skill registry too large", 503);
+      if (fs.fstatSync(fd).size > MAX_REGISTRY_BYTES) throw fail("Skill registry too large", 503);
       const envelope = JSON.parse(fs.readFileSync(fd, "utf8"));
       if (!envelope || !envelope.state || typeof envelope.mac !== "string" ||
           !/^[a-f0-9]{64}$/.test(envelope.mac)) throw fail("Skill registry envelope invalid", 503);
@@ -90,13 +94,16 @@ export function createSkillRegistry({ file, secret, now = () => Date.now() }) {
     }
   }
   function persist(state) {
+    const serialized = JSON.stringify(sealed(state));
+    if (Buffer.byteLength(serialized, "utf8") > MAX_REGISTRY_BYTES)
+      throw fail("Skill library storage quota reached; no changes saved", 413);
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     // Caller holds the cross-process exclusive write lock.
     const tmp = path.join(dir, "." + path.basename(file) + "." + crypto.randomBytes(12).toString("hex") + ".tmp");
     try {
       const fd = fs.openSync(tmp, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY | fs.constants.O_NOFOLLOW, 0o600);
       try {
-        fs.writeFileSync(fd, JSON.stringify(sealed(state)), "utf8");
+        fs.writeFileSync(fd, serialized, "utf8");
         fs.fsyncSync(fd);
       } finally { fs.closeSync(fd); }
       fs.renameSync(tmp, file);
@@ -170,6 +177,33 @@ export function createSkillRegistry({ file, secret, now = () => Date.now() }) {
         state.skills.push(item);
         audit(state, "create-draft", item, actor);
         return metadata(item);
+      });
+    },
+    // Import source-pinned advisory drafts atomically. Exact historical matches
+    // are reused without altering current content, assignments or archive state.
+    importCandidateDrafts(inputs, actor) {
+      if(!Array.isArray(inputs)||inputs.length<1||inputs.length>4)throw fail("Select bounded specialist drafts");
+      const checked=inputs.map(input=>validateSkillDraft(input));
+      const nameKey=name=>name.trim().toLowerCase();
+      if(new Set(checked.map(x=>nameKey(x.name))).size!==checked.length)throw fail("Duplicate candidate names");
+      return transact(state=>{
+        const plan=checked.map(c=>{
+          const matched=state.skills.filter(item=>nameKey(item.name)===nameKey(c.name)||
+            item.versions.some(v=>nameKey(v.name)===nameKey(c.name)));
+          if(matched.length>1)throw fail("Ambiguous existing specialist draft: "+c.name,409);
+          if(matched.length&&!matched[0].versions.some(v=>v.name===c.name&&v.sha256===c.sha256))
+            throw fail("Existing specialist has different content; review and revise separately: "+c.name,409);
+          return {c,prior:matched[0]};
+        });
+        if(state.skills.length+plan.filter(x=>!x.prior).length>MAX_SKILLS)throw fail("Skill library is full",409);
+        return plan.map(({c,prior})=>{
+          if(prior)return {status:"existing",skill:metadata(prior),sha256:c.sha256};
+          const timestamp=new Date(now()).toISOString();
+          const item={id:"skill-"+crypto.randomBytes(8).toString("hex"),name:c.name,revision:1,activeVersion:null,workers:[],updatedAt:timestamp,
+            versions:[{version:1,name:c.name,content:c.content,sha256:c.sha256,createdAt:timestamp}]};
+          state.skills.push(item);audit(state,"import-specialist-draft",item,actor);
+          return {status:"created",skill:metadata(item),sha256:c.sha256};
+        });
       });
     },
     revise(id, input, expectedRevision, actor) {

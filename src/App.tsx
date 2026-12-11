@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ViewState, User, EcosystemApp } from "./types";
 import { readHubView, canAccessHubView, hubViewUrl } from "./lib/hubNavigation";
 import { Sidebar } from "./components/Sidebar";
@@ -12,14 +12,18 @@ import { InviteAcceptance } from "./components/InviteAcceptance";
 import { TeamInviteAcceptance } from "./components/TeamInviteAcceptance";
 import { UserManagement } from "./components/UserManagement";
 import { AppSwitcher } from "./components/AppSwitcher";
+import { CommandPalette } from "./components/CommandPalette";
+import { CustomerHelp } from "./components/CustomerHelp";
+import { WorkspaceNotifications } from "./components/WorkspaceNotifications";
 import { HubOverview } from "./components/HubOverview";
+import { ModuleBoundary } from "./components/ModuleBoundary";
 import { WorkspaceConnections } from "./components/WorkspaceConnections";
 import { WorkspaceTeam } from "./components/WorkspaceTeam";
 import { WorkspaceSecurity } from "./components/WorkspaceSecurity";
 import { WorkspaceBilling } from "./components/WorkspaceBilling";
 import { AdminConsole } from "./components/AdminConsole";
 import { OwnerAssistant } from "./components/OwnerAssistant";
-import { CheckCircle2, AlertCircle, RotateCw, Bell, Sun, Moon, ShieldCheck, LogOut, ChevronDown } from "lucide-react";
+import { CheckCircle2, AlertCircle, RotateCw, Sun, Moon, ShieldCheck, LogOut, ChevronDown } from "lucide-react";
 
 export default function App() {
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -29,9 +33,18 @@ export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [organizationName, setOrganizationName] = useState("V79 Digital");
+  const [organizationId, setOrganizationId] = useState("");
   const [isVerifyingSession, setIsVerifyingSession] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
   const [ecosystemApps, setEcosystemApps] = useState<EcosystemApp[]>([]);
+  const [unifiedNavigationPilot, setUnifiedNavigationPilot] = useState(false);
+  const [workspaceSwitchEnabled,setWorkspaceSwitchEnabled]=useState(false);
+  const [workspaceInvalidated,setWorkspaceInvalidated]=useState(false);
+  const [switchingWorkspace,setSwitchingWorkspace]=useState(false);
+  const requestScope = user && organizationId ? JSON.stringify([user.id, organizationId, user.permissions, user.appIds]) : "";
+  const requestScopeRef = useRef(requestScope);
+  requestScopeRef.current = requestScope;
+  const hubDataRequest = useRef<AbortController | null>(null);
   const [currentView, setCurrentViewState] = useState<ViewState>(() => readHubView(window.location.search));
 
   // Browser reload and Back/Forward must restore the intended page without
@@ -85,53 +98,80 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if(workspaceInvalidated)return;
     if (inviteToken || teamInviteToken) {
       setIsVerifyingSession(false);
       return;
     }
+    const controller = new AbortController();
     const verifySession = async () => {
       try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        const res = await fetch("/api/auth/me", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (res.ok) {
           const data = await res.json();
+          if (controller.signal.aborted) return;
+          setUnifiedNavigationPilot(data.features?.unifiedNavigationPilot === true);
+          setWorkspaceSwitchEnabled(data.features?.workspaceSwitch===true);
           setUser(data.user);
           setOrganizationName(data.organization?.name || "V79 Digital");
+          setOrganizationId(typeof data.organization?.id === "string" ? data.organization.id : "");
         } else {
           setAuthToken(null);
           setUser(null);
-          setOrganizationName("V79 Digital");
+          setUnifiedNavigationPilot(false); setUsers([]); setEcosystemApps([]);
+          setOrganizationName("V79 Digital"); setOrganizationId("");
         }
       } catch (err) {
-        console.error("Session verification failed:", err);
+        if (!controller.signal.aborted) {
+          setUser(null); setOrganizationId(""); setUnifiedNavigationPilot(false);
+          setUsers([]); setEcosystemApps([]);
+          console.error("Session verification failed:", err);
+        }
       } finally {
-        setIsVerifyingSession(false);
+        if (!controller.signal.aborted) setIsVerifyingSession(false);
       }
     };
     verifySession();
-  }, [authToken, inviteToken, teamInviteToken]);
+    return () => controller.abort();
+  }, [authToken, inviteToken, teamInviteToken,workspaceInvalidated]);
 
   const fetchHubData = useCallback(async () => {
+    if (!requestScope || requestScope !== requestScopeRef.current) return;
+    hubDataRequest.current?.abort();
+    const controller = new AbortController();
+    hubDataRequest.current = controller;
+    const current = () => !controller.signal.aborted && requestScope === requestScopeRef.current && hubDataRequest.current === controller;
     try {
-      const ecoRes = await fetch("/api/ecosystem/apps", { cache: "no-store" });
-      if (ecoRes.ok) setEcosystemApps(await ecoRes.json());
+      const ecoRes = await fetch("/api/ecosystem/apps", { cache: "no-store", signal: controller.signal });
+      const apps = ecoRes.ok ? await ecoRes.json() : [];
+      if (!current()) return;
+      setEcosystemApps(apps);
       if (user?.permissions?.includes("team")) {
-        const usersRes = await fetch("/api/users", { cache: "no-store" });
-        if (usersRes.ok) setUsers(await usersRes.json());
-        else setUsers([]);
+        const usersRes = await fetch("/api/users", { cache: "no-store", signal: controller.signal });
+        const team = usersRes.ok ? await usersRes.json() : [];
+        if (current()) setUsers(team);
       } else {
         setUsers([]);
       }
     } catch (err) {
-      console.error("Error fetching Hub state:", err);
+      if (current()) {
+        setEcosystemApps([]); setUsers([]);
+        console.error("Error fetching Hub state:", err);
+      }
+    } finally {
+      if (hubDataRequest.current === controller) hubDataRequest.current = null;
     }
-  }, [user?.permissions]);
+  }, [requestScope, user?.permissions]);
 
   useEffect(() => {
-    if (user) fetchHubData();
-  }, [user, fetchHubData]);
+    setUsers([]); setEcosystemApps([]);
+    if (requestScope) void fetchHubData();
+    return () => hubDataRequest.current?.abort();
+  }, [requestScope, fetchHubData]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !requestScope) return;
     let socket: WebSocket | undefined;
     let reconnectTimeout: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
@@ -140,6 +180,7 @@ export default function App() {
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(`${protocol}//${window.location.host}`);
       socket.onmessage = (event) => {
+        if (closed || requestScopeRef.current !== requestScope) return;
         try {
           const msg = JSON.parse(event.data);
           if (msg.type === "USERS_UPDATED" && user.permissions?.includes("team")) setUsers(msg.payload);
@@ -160,13 +201,13 @@ export default function App() {
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
       socket?.close();
     };
-  }, [user]);
+  }, [user, requestScope]);
 
   // Trusted browser interaction renews idle time; status polling never does.
   // Server expiration is authoritative. Hide the workspace once the last
   // confirmed remaining lifetime elapses, even if connectivity is lost.
   useEffect(() => {
-    if (!user) return;
+    if (!user||!organizationId||workspaceInvalidated) return;
     let stopped = false;
     let pending = false;
     let lastActivity = -Infinity;
@@ -174,9 +215,24 @@ export default function App() {
     const controller = new AbortController();
     const clearSession = () => {
       if (stopped) return;
+      hubDataRequest.current?.abort();
+      setUnifiedNavigationPilot(false);
       setUser(null); setAuthToken(null); setUsers([]); setEcosystemApps([]);
-      setOrganizationName("V79 Digital"); setAccountMenuOpen(false);
+      setOrganizationName("V79 Digital"); setOrganizationId(""); setAccountMenuOpen(false);
     };
+    const invalidateWorkspace=()=>{
+      if(stopped)return;
+      requestScopeRef.current="";
+      hubDataRequest.current?.abort();
+      setWorkspaceInvalidated(true);setIsVerifyingSession(false);
+      setUser(null);setAuthToken(null);setUsers([]);setEcosystemApps([]);
+      setOrganizationId("");setOrganizationName("V79 Digital");setAccountMenuOpen(false);
+      setUnifiedNavigationPilot(false);setWorkspaceSwitchEnabled(false);
+    };
+    const onWorkspaceStorage=(e:StorageEvent)=>{
+      if(e.key==="v79-hub-workspace-revoked")invalidateWorkspace();
+    };
+    window.addEventListener("storage",onWorkspaceStorage);
     const check = async (activity = false) => {
       if (stopped || pending) return;
       pending = true;
@@ -184,12 +240,16 @@ export default function App() {
       try {
         const r = await fetch(activity ? "/api/auth/activity" : "/api/auth/session-status", {
           method: activity ? "POST" : "GET", cache:"no-store", signal:controller.signal,
+          headers:{"x-v79-expected-organization":organizationId,"x-v79-expected-user":user.id},
         });
         if (stopped) return;
+        if(r.status===409){invalidateWorkspace();return;}
         if (r.status === 401) { clearSession(); return; }
         if (!r.ok) return;
-        const {remainingMs} = await r.json();
-        if (stopped || !Number.isFinite(remainingMs) || remainingMs < 0) return;
+        const {remainingMs,organizationId:actualOrg,userId:actualUser} = await r.json();
+        if(stopped)return;
+        if(actualOrg!==organizationId||actualUser!==user.id){invalidateWorkspace();return;}
+        if (!Number.isFinite(remainingMs) || remainingMs < 0) return;
         if (expiryTimer) clearTimeout(expiryTimer);
         expiryTimer = setTimeout(clearSession, Math.max(0, remainingMs - (performance.now() - sent)));
       } catch { /* A failed request never extends the confirmed deadline. */ }
@@ -212,12 +272,19 @@ export default function App() {
       window.removeEventListener("pointerdown",onActivity);
       window.removeEventListener("keydown",onActivity);
       document.removeEventListener("visibilitychange",onVisibility);
+      window.removeEventListener("storage",onWorkspaceStorage);
     };
-  }, [user]);
+  }, [user,organizationId,workspaceInvalidated]);
 
   const handleLoginSuccess = (authenticatedUser: User, _token: string) => {
+    setIsVerifyingSession(true);
+    setUnifiedNavigationPilot(false);
+    setOrganizationId("");
+    setUsers([]); setEcosystemApps([]);
     setAuthToken("cookie");
     setUser(authenticatedUser);
+    const loginUrl=new URL(window.location.href);loginUrl.searchParams.delete("chooseWorkspace");
+    window.history.replaceState(window.history.state,"",loginUrl.pathname+loginUrl.search+loginUrl.hash);
     const requested = readHubView(window.location.search);
     const authorizedView = canAccessHubView(requested, authenticatedUser) ? requested : "overview";
     setCurrentViewState(authorizedView);
@@ -225,16 +292,31 @@ export default function App() {
     showToast(`Welcome back, ${authenticatedUser.fullName || authenticatedUser.username}!`);
   };
 
+  const handleSwitchWorkspace=async()=>{
+    if(!user||!organizationId||!workspaceSwitchEnabled||switchingWorkspace)return;
+    if(!window.confirm("Save your work in all apps first. Sign out this Hub session, then sign in again and choose a workspace? Any offline POS obligations remain open."))return;
+    setSwitchingWorkspace(true);
+    try{
+      const response=await fetch("/api/auth/switch-workspace",{method:"POST",cache:"no-store",headers:{"x-v79-expected-organization":organizationId,"x-v79-expected-user":user.id}});
+      const result=await response.json();
+      if(!response.ok||result.revoked!==true||result.reauthenticationRequired!==true)throw Error(result.error||"Revocation not confirmed");
+      requestScopeRef.current="";hubDataRequest.current?.abort();
+      try{localStorage.setItem("v79-hub-workspace-revoked",crypto.randomUUID());}catch{}
+      window.location.replace("/?chooseWorkspace=1");
+    }catch(e){showToast(e instanceof Error?e.message:"Workspace switch unavailable","error");setSwitchingWorkspace(false);}
+  };
   const handleLogout = async () => {
     try {
       if (user) await fetch("/api/auth/logout", { method: "POST" });
     } catch {
       // Clear local state even if the network request fails.
     }
+    hubDataRequest.current?.abort();
     setAuthToken(null);
     setUser(null);
-    setOrganizationName("V79 Digital");
-    setUsers([]);
+    setUnifiedNavigationPilot(false);
+    setOrganizationName("V79 Digital"); setOrganizationId("");
+    setUsers([]); setEcosystemApps([]);
     setCurrentViewState("overview");
     window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
   };
@@ -311,6 +393,11 @@ export default function App() {
     );
   }
 
+  if(workspaceInvalidated)return <main className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 gap-4">
+    <h1 className="text-xl font-semibold">Workspace session changed</h1>
+    <p className="text-slate-300 text-center">This tab no longer has a confirmed workspace. Reload Hub before continuing.</p>
+    <button type="button" className="rounded-lg bg-blue-600 px-4 py-3" onClick={()=>window.location.replace("/")}>Reload Hub</button>
+  </main>;
   if (!user) return <Login onLoginSuccess={handleLoginSuccess} />;
 
   const isAdmin = user.platformOperator === true;
@@ -356,6 +443,9 @@ export default function App() {
 
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {workspaceSwitchEnabled&&<button type="button" disabled={switchingWorkspace} onClick={()=>void handleSwitchWorkspace()} className="sm:hidden rounded-lg border border-slate-700 px-2 py-2 text-xs" aria-label="Switch workspace by signing in again">Switch</button>}
+            {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Search"} label="Search"><CommandPalette key={requestScope} user={user} organizationId={organizationId} onViewChange={setCurrentView} /></ModuleBoundary>}
+            {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Help"} label="Help"><CustomerHelp key={requestScope} /></ModuleBoundary>}
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
@@ -375,15 +465,7 @@ export default function App() {
             >
               <RotateCw className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              disabled
-              title="Notifications are not yet configured"
-              aria-label="Notifications are not yet configured"
-              className="hidden sm:flex w-9 h-9 rounded-xl border border-[#1a3854] bg-[#091728] text-slate-600 items-center justify-center cursor-default"
-            >
-              <Bell className="w-4 h-4" />
-            </button>
+            {unifiedNavigationPilot && user.workspaceOwner && <ModuleBoundary key={requestScope+":"+"Notifications"} label="Notifications"><WorkspaceNotifications key={requestScope} organizationId={organizationId} userId={user.id}/></ModuleBoundary>}
             <AppSwitcher
               apps={ecosystemApps}
               onNavigateToEcosystem={() => setCurrentView("connections")}
@@ -421,6 +503,10 @@ export default function App() {
                     <ShieldCheck className="w-4 h-4 text-[#55c7ff]" />
                     Security
                   </button>
+                  {workspaceSwitchEnabled&&<button role="menuitem" type="button" disabled={switchingWorkspace}
+                    onClick={()=>void handleSwitchWorkspace()} className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.05] disabled:opacity-50">
+                    Switch workspace (sign in again)
+                  </button>}
                   <button
                     role="menuitem"
                     onClick={() => { setAccountMenuOpen(false); void handleLogout(); }}
@@ -454,8 +540,9 @@ export default function App() {
           </div>
         )}
 
+        <ModuleBoundary key={requestScope+":"+currentView} label={viewLabel[currentView]||"Workspace view"} onExit={currentView!=="overview"?()=>setCurrentView("overview"):undefined}>
         {(currentView === "overview" || currentView === "dashboard") && (
-          <HubOverview ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
+          <HubOverview key={JSON.stringify([requestScope, user.platformOperator === true])} ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
         )}
 
         {currentView === "connections" && canView("connections") && (
@@ -492,6 +579,7 @@ export default function App() {
             currentUserId={user.id}
           />
         )}
+        </ModuleBoundary>
       </main>
     </div>
   );

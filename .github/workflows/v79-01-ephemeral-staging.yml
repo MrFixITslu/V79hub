@@ -47,19 +47,19 @@ jobs:
             dockerfile: Dockerfile
           - service: pos
             repo: MrFixITslu/v79pos
-            sha: f3afbb2e47101acd8dce0a391b5c4891111ea421
+            sha: 755a91d5272745b3a7d6379bf85407ecc3b4edb9
             dockerfile: Dockerfile
           - service: ffpro
             repo: MrFixITslu/FFPRO2
-            sha: 127009da684733a49ed7bdb348ca09c93f0c98cc
+            sha: c8041b17903d11536bf25068426659d63308bf28
             dockerfile: Dockerfile
           - service: tiquet
             repo: MrFixITslu/V79Tiquet
-            sha: 0a1e157d5f8c45dcc5852649d9b2dfbedb331bac
+            sha: 76e0a2775a3a1374898096b6362ef6bae2182adb
             dockerfile: Dockerfile
           - service: marketing
             repo: MrFixITslu/V79Marketing
-            sha: c2657d5c5dcd45a14d8dde64979a7759d29be5ac
+            sha: 2e7c9dd3ca387058333eb315638d2fc5fa0788c0
             dockerfile: Dockerfile
     steps:
       - name: Checkout immutable app source (Hub follows same PR)

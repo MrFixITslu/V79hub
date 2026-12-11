@@ -1,0 +1,24 @@
+{
+  "status": "LOCAL_SOURCE_COMPARISON_NOT_RUNTIME_ACCEPTANCE",
+  "source_commit": "2ef9e6def79ff641f518b479362d27b274999f9d",
+  "exact_matches": 92,
+  "exceptions": {
+    "src/chat-roles.ts": {
+      "consolidated_sha256": "946853de0e5635d5357dfc1bbc217b7ec7437363183f7bb86bf370c85c07a12a",
+      "bundled_sha256": "5f5ab1b13576becf510273642e211bb4d659e3f94a3f2be859ede01b27c58561"
+    },
+    "tests/full-hub-real-agent-internal.test.ts": {
+      "consolidated_sha256": "3113585a95b1d62069cc95c994ea150fd493f048a5c3eeb84ce403e9a3f74f88",
+      "bundled_sha256": "5dd652e045679c89b526e36ac8f752e24b7688952beaf5459fa63da37dff7198"
+    },
+    "tests/r4-expanded-skill-api.test.ts": {
+      "consolidated_sha256": "fc6550212a9d3b86948220dd25c9d0e066aaeb34d35382db7ad09993b943aee6",
+      "bundled_sha256": "63c010b35d3412b4e211b7cedd2401e1014cd8e8bbb799ab5d2f004ecb904141"
+    },
+    "workforce/integration-scopes.json": {
+      "consolidated_sha256": "d12fe6ae01aa7bda0e4f182eab4f8c3358e08b15c696830430b55ff4266137f5",
+      "bundled_sha256": "616f9093e3ee4ac15ce0b45af92005c10df234f64a5c058fc20d5fa07211394f"
+    }
+  },
+  "scope": "Tracked src, tests, workforce, governance, scripts, package manifests and tsconfig; Hub-specific packaging files excluded."
+}
