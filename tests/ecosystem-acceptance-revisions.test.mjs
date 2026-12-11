@@ -10,7 +10,7 @@ test('all eight application revisions are independently pinned',()=>{
 test('all five runtime image source refs match the acceptance manifest',()=>{
   for(const app of refs.runtime_scope){
     const revision=refs.applications[app];
-    assert.ok(workflow.includes('service: '+app+'\n            repo: '+revision.repository+'\n            sha: '+revision.main_sha),app);
+    assert.ok(workflow.includes('service: '+app+'\n            repo: '+revision.repository+'\n            sha: '+(revision.candidate_sha || revision.main_sha)),app);
   }
   assert.match(workflow,/matrix\.service == 'hub' && github\.event\.pull_request\.head\.sha \|\| matrix\.sha/);
 });
