@@ -5,6 +5,7 @@ import { canAccessHubView } from "../lib/hubNavigation";
 
 interface CommandPaletteProps {
   user: User;
+  organizationId:string;
   onViewChange: (view: ViewState) => void;
 }
 
@@ -19,10 +20,10 @@ const destinations: Array<{ view: ViewState; label: string; keywords: string }> 
   { view: "users", label: "User Management", keywords: "platform users" },
 ];
 
-export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
+export function CommandPalette({ user, organizationId,onViewChange }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Array<{type:string;id:string;label:string;reference:string}>>([]);
+  const [results, setResults] = useState<Array<{type:string;id:string;label:string;reference:string;intent:string}>>([]);
   const [recordStatus,setRecordStatus]=useState("");
   const [searchBusy,setSearchBusy]=useState(false);
   const recordRequest=useRef<AbortController|null>(null);
@@ -47,10 +48,10 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
     const controller=new AbortController();recordRequest.current=controller;setSearchBusy(true);
     try {
       const response=await fetch("/api/workspace-search/"+product.id,{method:"POST",cache:"no-store",credentials:"same-origin",
-        headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({query:term})});
+        headers:{"Content-Type":"application/json","x-v79-expected-organization":organizationId,"x-v79-expected-user":user.id},signal:controller.signal,body:JSON.stringify({query:term})});
       if(!response.ok)throw Error("Search unavailable");
       const data=await response.json();
-      if(!Array.isArray(data.results))throw Error("Search unavailable");
+      if(!Array.isArray(data.results)||data.results.some((r:any)=>typeof r?.intent!=="string"||!/^\d{13}\.[a-f0-9]{64}$/.test(r.intent)))throw Error("Search unavailable");
       if(controller.signal.aborted||recordRequest.current!==controller)return;
       setResults(data.results);setRecordStatus(data.results.length?"":"No permitted matches returned.");
     }catch{
@@ -178,7 +179,7 @@ export function CommandPalette({ user, onViewChange }: CommandPaletteProps) {
                 {recordStatus&&<p role="status" className="text-sm">{recordStatus}</p>}
                 {results.map(r=><div key={r.type+":"+r.id} className="rounded-lg border border-slate-700 p-2 text-sm break-words">
                   <strong>{r.label}</strong><p className="text-xs text-slate-300">Reference: {r.reference}</p>
-                  <a className="text-sky-300 underline" href={"/api/apps/"+product.id+"/launch?record="+encodeURIComponent(product.id==="pos"?r.type+":"+r.id:r.id)} target="_blank" rel="noopener noreferrer">Open record in {product.name}</a>
+                  <a className="text-sky-300 underline" href={"/api/apps/"+product.id+"/launch?record="+encodeURIComponent(product.id==="pos"?r.type+":"+r.id:r.id)+"&intent="+encodeURIComponent(r.intent)} target="_blank" rel="noopener noreferrer">Open record in {product.name}</a>
                 </div>)}
               </section>}
             </div>

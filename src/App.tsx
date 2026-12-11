@@ -444,7 +444,7 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {workspaceSwitchEnabled&&<button type="button" disabled={switchingWorkspace} onClick={()=>void handleSwitchWorkspace()} className="sm:hidden rounded-lg border border-slate-700 px-2 py-2 text-xs" aria-label="Switch workspace by signing in again">Switch</button>}
-            {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Search"} label="Search"><CommandPalette key={requestScope} user={user} onViewChange={setCurrentView} /></ModuleBoundary>}
+            {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Search"} label="Search"><CommandPalette key={requestScope} user={user} organizationId={organizationId} onViewChange={setCurrentView} /></ModuleBoundary>}
             {unifiedNavigationPilot && <ModuleBoundary key={requestScope+":"+"Help"} label="Help"><CustomerHelp key={requestScope} /></ModuleBoundary>}
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -465,7 +465,7 @@ export default function App() {
             >
               <RotateCw className="w-4 h-4" />
             </button>
-            {unifiedNavigationPilot && user.workspaceOwner && <ModuleBoundary key={requestScope+":"+"Notifications"} label="Notifications"><WorkspaceNotifications key={requestScope}/></ModuleBoundary>}
+            {unifiedNavigationPilot && user.workspaceOwner && <ModuleBoundary key={requestScope+":"+"Notifications"} label="Notifications"><WorkspaceNotifications key={requestScope} organizationId={organizationId} userId={user.id}/></ModuleBoundary>}
             <AppSwitcher
               apps={ecosystemApps}
               onNavigateToEcosystem={() => setCurrentView("connections")}

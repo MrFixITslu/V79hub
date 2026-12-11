@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Bell,X} from 'lucide-react';
 type Signal={id:string;product:string;title:string;sourceReportedAt:string;acknowledged:boolean};
-export function WorkspaceNotifications(){
+export function WorkspaceNotifications({organizationId,userId}:{organizationId:string;userId:string}){
+ const scopeHeaders={"x-v79-expected-organization":organizationId,"x-v79-expected-user":userId};
  const [open,setOpen]=useState(false),[items,setItems]=useState<Signal[]>([]),[unavailable,setUnavailable]=useState<string[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),request=useRef<AbortController|null>(null);
  function close(){request.current?.abort();request.current=null;setOpen(false);setItems([]);setUnavailable([]);setError('');setBusy(false);dialog.current?.close();trigger.current?.focus();}
@@ -10,11 +11,11 @@ export function WorkspaceNotifications(){
   const c=new AbortController();request.current=c;setBusy(true);setError('');
   try{
    if(id){
-    const response=await fetch('/api/workspace-notifications/acknowledge',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),signal:c.signal});
+    const response=await fetch('/api/workspace-notifications/acknowledge',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{...scopeHeaders,'Content-Type':'application/json'},body:JSON.stringify({id}),signal:c.signal});
     const receipt=await response.json();
     if(!response.ok||receipt.ok!==true||receipt.id!==id||receipt.acknowledged!==true)throw Error('Acknowledgement not confirmed. Refresh to check.');
    }
-   const response=await fetch('/api/workspace-notifications',{credentials:'same-origin',cache:'no-store',signal:c.signal});
+   const response=await fetch('/api/workspace-notifications',{credentials:'same-origin',cache:'no-store',headers:scopeHeaders,signal:c.signal});
    const data=await response.json();
    if(!response.ok||!Array.isArray(data.items)||!Array.isArray(data.unavailable))throw Error('Notifications unavailable.');
    if(request.current===c&&!c.signal.aborted){setItems(data.items);setUnavailable(data.unavailable);}

@@ -1131,13 +1131,22 @@ function launchTicket(userId: string, tenantId: string, product: LaunchProduct, 
   launchTickets.set(crypto.createHash("sha256").update(ticket).digest("hex"), { userId, tenantId, product, expiresAt: Date.now() + 120000, ...(hubSessionId ? { hubSessionId } : {}), ...(product === "academy" ? { academyPurpose } : {}), ...(recordId ? {recordId} : {}) });
   return ticket;
 }
+function recordIntentSignature(lineage:string,product:string,recordId:string,expiresAt:number){
+  return crypto.createHmac("sha256",hubSecurityKey).update(JSON.stringify(["v79-record-intent-v1",lineage,product,recordId,expiresAt])).digest("hex");
+}
 function recordLaunchHint(req: Request, session: HubSession, product: LaunchProduct, lineage?: string) {
   const value=req.query.record;
   if(value===undefined)return undefined;
   if(typeof value!=="string" || !(product==="pos"?/^(product|sale):[A-Za-z0-9_-]{1,128}$/:/^[A-Za-z0-9_-]{1,128}$/).test(value) ||
     !lineage || sessions.get(lineage)!==session || !validHubSessionLifetime(session) ||
-    session.mfaVerified!==true || !unifiedNavigationPilotAllowed(session))
+    session.mfaVerified!==true || !unifiedNavigationPilotAllowed(session) || hubSecurityKey.length<32)
     return null;
+  const intent=req.query.intent;
+  if(typeof intent!=="string"||!/^\d{13}\.[a-f0-9]{64}$/.test(intent))return null;
+  const [expires,signature]=intent.split("."),expiresAt=Number(expires),now=Date.now();
+  if(expiresAt<=now||expiresAt>now+120000)return null;
+  const expected=recordIntentSignature(lineage,product,value,expiresAt);
+  if(!crypto.timingSafeEqual(Buffer.from(signature,"hex"),Buffer.from(expected,"hex")))return null;
   return value;
 }
 function posUserId(userId: string, organizationId: string) {
@@ -2945,7 +2954,9 @@ app.post("/api/workspace-search/:product", requireAuth, async (req, res) => {
     return res.status(404).json({error:"Search unavailable"});
   res.setHeader("Cache-Control", "no-store");
   const session = (req as any).user as HubSession;
-  if (req.headers.authorization || !sameOriginMutation(req) || !unifiedNavigationPilotAllowed(session))
+  if (req.headers.authorization || !sameOriginMutation(req) || !unifiedNavigationPilotAllowed(session) ||
+      req.get("x-v79-expected-organization")!==session.organizationId||req.get("x-v79-expected-user")!==session.userId||
+      hubSecurityKey.length<32)
     return res.status(403).json({ error: "Search unavailable" });
   const rawToken = cookieToken(req.headers.cookie);
   const lineage = rawToken ? sessionKey(rawToken) : "";
@@ -2974,7 +2985,7 @@ app.post("/api/workspace-search/:product", requireAuth, async (req, res) => {
   budget.count++;
   try {
     const requestId=crypto.randomUUID();
-    let response:Response;
+    let response:Awaited<ReturnType<typeof fetch>>;
     if(product==="pos"){
       response=await fetch(new URL("/v1/workspace-search",posServiceUrl),{
         method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),
@@ -3005,7 +3016,11 @@ app.post("/api/workspace-search/:product", requireAuth, async (req, res) => {
       (product!=="pos"&&data.requestId!==requestId)||!Array.isArray(data.results)||data.results.length>20||
       data.results.some((r:any)=>!r||!types.includes(r.type)||![r.id,r.label,r.reference].every(v=>typeof v==="string"&&v.length>0&&v.length<=500)))
       return res.status(503).json({error:"Search unavailable"});
-    return res.json({results:data.results.map((r:any)=>({type:r.type,id:r.id,label:r.label,reference:r.reference}))});
+    const expiresAt=Date.now()+120000;
+    return res.json({results:data.results.filter((r:any)=>/^[A-Za-z0-9_-]{1,128}$/.test(r.id)).map((r:any)=>{
+      const recordId=product==="pos"?r.type+":"+r.id:r.id;
+      return {type:r.type,id:r.id,label:r.label,reference:r.reference,intent:expiresAt+"."+recordIntentSignature(lineage,product,recordId,expiresAt)};
+    })});
   }catch{return res.status(503).json({error:"Search unavailable"});}
 });
 
@@ -5062,6 +5077,7 @@ server.on("close",()=>{void notificationsLedger?.close();});
 function notificationAllowed(req:Request,session:HubSession){
  const token=cookieToken(req.headers.cookie);
  return !req.headers.authorization&&!!token&&sessionFromToken(token)===session&&session.mfaVerified===true&&
+  req.get("x-v79-expected-organization")===session.organizationId&&req.get("x-v79-expected-user")===session.userId&&
   unifiedNavigationPilotAllowed(session)&&activeMembership(store,session.userId,session.organizationId)?.role==="owner";
 }
 async function notificationSignals(session:HubSession){
