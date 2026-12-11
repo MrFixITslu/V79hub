@@ -1,0 +1,174 @@
+name: P0 retail three exact image builds and isolated delivery
+on:
+  push:
+    branches: [review/pos-retail-three-exact-images-20261211]
+    paths: ['.github/workflows/pos-retail-three-exact-images.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: pos
+            repo: MrFixITslu/V79POS
+            commit: f0b9c979f2153d8900ac436566a55158ffef6f0c
+          - app: ffpro
+            repo: MrFixITslu/FFPRO2
+            commit: e8369ee2a8965a1a0f76d760cae5ae95209e1a3c
+          - app: marketing
+            repo: MrFixITslu/V79Marketing
+            commit: 5791dc6136428c6f38c1da11c21bf9c01f1e4965
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - name: Build exact scoped application
+        env:
+          SOURCE: ${{ matrix.commit }}
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          docker build --label "org.opencontainers.image.revision=$SOURCE" --build-arg "V79_SOURCE_COMMIT=$SOURCE" -t "v79-retail-$APP:ci" .
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "v79-retail-$APP:ci")" = "$SOURCE"
+          mkdir "$RUNNER_TEMP/retained"
+          cd "$RUNNER_TEMP/retained"
+          docker save "v79-retail-$APP:ci" | gzip -1 > "$APP.tar.gz"
+          docker image inspect --format '{{.Id}}' "v79-retail-$APP:ci" > IMAGE_ID
+          printf '%s\n' "$SOURCE" > SOURCE_COMMIT
+          sha256sum "$APP.tar.gz" > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pos-retail-new-${{ matrix.app }}
+          path: ${{ runner.temp }}/retained/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  integrate:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pos-retail-new-*
+          path: ${{ runner.temp }}/three
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48708654686
+          github-token: ${{ github.token }}
+          name: ephemeral-image-hub
+          path: ${{ runner.temp }}/baseline
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48708654686
+          github-token: ${{ github.token }}
+          name: ephemeral-image-tiquet
+          path: ${{ runner.temp }}/baseline
+      - name: Verify and load exact images
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/baseline"
+          sha256sum -c <<'SUMS'
+          f5a1442a66c47587d51723fe5b261a6592715131d20dc61e8c72a749b1afb057  v79-01-hub.tar.gz
+          0285dae167deadd49d4e396cb6567b8e7758f5c27f4f358ce4ccd2b98b4c5b76  v79-01-tiquet.tar.gz
+          SUMS
+          docker load -i v79-01-hub.tar.gz
+          docker load -i v79-01-tiquet.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' v79-01-hub:test)" = sha256:23c2afb32b558fcc18b7925b0aa49b0696cfddc850b2a645cf3029e0f82eb833
+          test "$(docker image inspect --format '{{.Id}}' v79-01-tiquet:test)" = sha256:e9df3afcf6798ba1c6564538f11f216bbf0f7ff1c10d976982ced7f7de78c2ea
+          for entry in 'pos f0b9c979f2153d8900ac436566a55158ffef6f0c' 'ffpro e8369ee2a8965a1a0f76d760cae5ae95209e1a3c' 'marketing 5791dc6136428c6f38c1da11c21bf9c01f1e4965'; do
+            read -r app expected <<< "$entry"
+            cd "$RUNNER_TEMP/three/pos-retail-new-$app"
+            test "$(cat SOURCE_COMMIT)" = "$expected"
+            sha256sum -c SHA256SUMS
+            docker load -i "$app.tar.gz"
+            test "$(docker image inspect --format '{{.Id}}' "v79-retail-$app:ci")" = "$(cat IMAGE_ID)"
+            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "v79-retail-$app:ci")" = "$expected"
+          done
+          docker pull postgres:17-alpine
+          docker pull postgres:16-alpine
+          docker pull redis:7-alpine
+      - name: Configure disposable, synthetic-only retail pilot
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import os,secrets,base64,json,hashlib
+          names=["STAGE_DB_PASSWORD","STAGE_ADMIN_PASSWORD","STAGE_CUSTOMER_PASSWORD","STAGE_GENERAL_SECRET","STAGE_POS_SECRET","STAGE_FFPRO_SECRET","STAGE_TIQUET_SECRET","STAGE_MARKETING_SECRET"]
+          fsecret=secrets.token_hex(32);msecret=secrets.token_hex(32)
+          org="synthetic-customer-a"
+          h=hashlib.sha256((org+":synthetic-user-a").encode()).hexdigest()
+          owner=h[:8]+"-"+h[8:12]+"-4"+h[13:16]+"-a"+h[17:20]+"-"+h[20:32]
+          def creds(secret):return [{"tenantId":org,"organizationId":org,"scopedUserId":owner,"secret":secret,"enabled":True}]
+          pos=[{"tenantId":org,"startAt":"2020-01-01T00:00:00.000Z","acceptRecordedRetailCost":True,"refundTaxPolicy":"cumulative-original-line-tax-v1","finance":{"url":"https://ffpro.v79sl.com/api/platform/pos/retail-finance","secret":fsecret},"marketing":{"url":"https://marketing.v79sl.com/api/platform/pos/retail-summary","secret":msecret}}]
+          policy=[{"approved":True,"tenantId":org,"organizationId":org,"version":"synthetic-only-v1","currency":"XCD","sales":"fixture-sales","returns":"fixture-returns","taxLiability":"fixture-tax","cogs":"fixture-cogs","inventory":"fixture-inventory","tenders":{"CASH":"fixture-cash","CARD":"fixture-card-clearing"}}]
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"retail.env"),"x") as f:
+              for name in names:f.write(name+"="+secrets.token_hex(32)+"\n")
+              f.write("STAGE_FFPRO_ENCRYPTION_KEY="+base64.b64encode(secrets.token_bytes(32)).decode()+"\n")
+              for name,value in [("RETAIL_POS_CONFIG",pos),("RETAIL_FFPRO_CREDS",creds(fsecret)),("RETAIL_MARKETING_CREDS",creds(msecret)),("RETAIL_FFPRO_POLICY",policy)]:
+                  f.write(name+"='"+json.dumps(value,separators=(",",":"))+"'\n")
+              f.write("RETAIL_SMOKE="+os.path.join(os.environ["GITHUB_WORKSPACE"],"qa/pos-retail/pos-retail-integrated-runtime-20261211.mjs")+"\n")
+          PY
+          cat > "$RUNNER_TEMP/retail-overlay.yml" <<'YAML'
+          services:
+            pos-migrate:
+              image: v79-retail-pos:ci
+            pos:
+              image: v79-retail-pos:ci
+              environment:
+                V79_POS_RETAIL_ENABLED: "1"
+                V79_POS_RETAIL_TENANTS_JSON: "${RETAIL_POS_CONFIG}"
+                V79_RETAIL_QA: disposable
+                GITHUB_ACTIONS: "true"
+              volumes:
+                - "${RETAIL_SMOKE}:/app/apps/api/qa-retail.mjs:ro"
+            ffpro:
+              image: v79-retail-ffpro:ci
+              environment:
+                V79_FFPRO_RETAIL_ENABLED: "1"
+                V79_FFPRO_RETAIL_CREDENTIALS_JSON: "${RETAIL_FFPRO_CREDS}"
+                V79_FFPRO_RETAIL_APPROVED_POLICIES_JSON: "${RETAIL_FFPRO_POLICY}"
+            marketing:
+              image: v79-retail-marketing:ci
+              environment:
+                V79_MARKETING_RETAIL_ENABLED: "1"
+                V79_MARKETING_RETAIL_CREDENTIALS_JSON: "${RETAIL_MARKETING_CREDS}"
+          YAML
+      - name: Real tenant provisioning, retained Hub and changed applications
+        run: |
+          set -euo pipefail
+          stage(){ docker compose --project-name retail-p0-isolated --file staging/gha-compose.yml --file "$RUNNER_TEMP/retail-overlay.yml" --env-file "$RUNNER_TEMP/retail.env" "$@"; }
+          stage config --quiet
+          stage up --wait -d hub-db pos-db ffpro-db tiquet-db redis
+          stage run --rm hub-seed
+          stage run --rm pos-migrate
+          stage up --no-deps -d v79-hub pos ffpro tiquet marketing
+          stage exec -T v79-hub node staging/gha-smoke.mjs
+          stage exec -T pos node apps/api/qa-retail.mjs
+          test "$(stage exec -T ffpro-db psql -U stage -d fire_finance -Atc "SELECT count(*) FROM pos_retail_finance_receipts WHERE tenant_id='synthetic-customer-a'")" = 2
+          test "$(stage exec -T ffpro-db psql -U stage -d fire_finance -Atc "SELECT count(*) FROM pos_retail_finance_receipts WHERE tenant_id<>'synthetic-customer-a'")" = 0
+          stage exec -T marketing node --input-type=module -e 'import assert from "node:assert/strict";import Database from "better-sqlite3";const db=new Database(process.env.DATABASE_PATH,{readonly:true});try{const r=db.prepare("SELECT * FROM pos_retail_daily_summaries").all();assert.equal(r.length,1);assert.equal(r[0].tenant_id,"synthetic-customer-a");assert.equal(r[0].revision,3);assert.equal(r[0].sale_count,2);assert.equal(r[0].refund_count,1);assert.equal(r[0].gross_sales_minor,"20250");assert.equal(r[0].refunds_minor,"5063");assert.equal(db.prepare("SELECT count(*) n FROM pos_retail_summary_receipts").get().n,3);console.log("RETAIL_MARKETING_PERSISTENCE_AND_SCOPE_PASS")}finally{db.close()}'
+          echo P0_RETAIL_THREE_EXACT_IMAGES_SYNTHETIC_INTEGRATION_PASS
+      - name: Scoped diagnostics
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/retail.env" && test -f "$RUNNER_TEMP/retail-overlay.yml"; then
+            docker compose --project-name retail-p0-isolated --file staging/gha-compose.yml --file "$RUNNER_TEMP/retail-overlay.yml" --env-file "$RUNNER_TEMP/retail.env" ps --all
+          fi
+      - name: Destroy disposable resources only
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/retail.env" && test -f "$RUNNER_TEMP/retail-overlay.yml"; then
+            docker compose --project-name retail-p0-isolated --file staging/gha-compose.yml --file "$RUNNER_TEMP/retail-overlay.yml" --env-file "$RUNNER_TEMP/retail.env" down --volumes --remove-orphans
+          fi
