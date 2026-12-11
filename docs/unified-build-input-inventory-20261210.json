@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "observedAtAST": "2026-12-10T20:47:51.417467-04:00",
+  "observedAtAST": "2026-12-10T21:02:30.277474-04:00",
   "status": "SOURCE_INVENTORY_NOT_FREEZE",
   "note": "Git blob IDs pin tracked inputs at exact source commits; no dependency installation, remote base digest resolution, image build, CI dispatch or deployment. Documentation commit after capture intentionally not included. Live workflow permissions, registry base images, dependency integrity and effective configuration still require validation.",
   "components": [
     {
       "component": "Hub+Workforce",
-      "sourceCommit": "6c806863b5cf82c453a985bdd0fc57b64c96918c",
-      "tree": "2434fdb4ec83ca3688160f357a69e04b572a7dd8",
+      "sourceCommit": "d4cf98f110dac5913e9166b9c6db246462414df6",
+      "tree": "0243d226ea46fca575fc00ddfada041861b52cb2",
       "trackedBuildInputs": [
         {
           "path": ".github/workflows/coo-workboard-isolated.yml",
@@ -218,8 +218,8 @@
     },
     {
       "component": "POS",
-      "sourceCommit": "737b2de224d763cae0c1e45c09017be4d226486c",
-      "tree": "27df9592aaae6f8d417cd580e54450f32a5c34b1",
+      "sourceCommit": "6060386b238faa20b82e53aa1e7755140e60e091",
+      "tree": "9485e88cdeaae6ce06609995df002941ec35aa8f",
       "trackedBuildInputs": [
         {
           "path": ".github/workflows/baseline-migration.yml",

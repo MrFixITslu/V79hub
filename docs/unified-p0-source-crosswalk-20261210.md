@@ -81,7 +81,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | E2E-015 | Cross-tenant end-to-end | CANDIDATE | Hub | server.ts | Complete two distinct lead-to-cash flows across products |
 | E2E-016 | Reconciliation | CANDIDATE | Hub | src/components/HubOverview.tsx | Reconcile period/currency/source IDs across apps |
 | QA-001 | Release inventory | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
-| QA-002 | Feature inventory gap | GAP | Release QA | docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json | 318 case index, static source locators and tracked build input blobs pinned to seven candidate commits; dynamic feature reachability, non-prototype parity and runtime acceptance remain open. |
+| QA-002 | Feature inventory gap | GAP | Release QA | docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json | Expanded structural inventory: 6,112 locators, including 3,981 without file-level suggestions. Exact captured revisions recorded; POS app.js and fixture changed afterwards and require delta refresh. File suggestions are not per-feature mappings. Dynamic reachability and complete classification outstanding. |
 | QA-003 | Role matrix | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
 | QA-004 | IDOR isolation | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
 | QA-005 | Input validation | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
@@ -118,7 +118,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-014 | Tenant and customer IDOR | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
 | UX-015 | Client portal isolation | CANDIDATE | Hub | server/customer-portal.mjs | Existing client mapping boundary; two-client acceptance pending |
 | UX-016 | Permission matrix | CANDIDATE | Hub | server.ts, tests/security-contract.test.mjs | Cross-product and browser acceptance required, not only Hub |
-| UX-017 | Cross-module search privacy | GAP | Hub | server.ts; src/components/CommandPalette.tsx | Five scoped search adapters and record launch; expected tenant/user headers and two-minute signed session/product/record intent. Destination authorization remains mandatory. Wider approved search scope and exact privacy/browser tests NOT RUN. |
+| UX-017 | Cross-module search privacy | CANDIDATE | Hub | server.ts; src/components/CommandPalette.tsx | Original procedure is forbidden metadata search, pagination, autocomplete and direct result link. Five minimal scoped adapters and signed record intent are implemented; no implicit authority or requirement to expose every record type. Test denial, unavailability, enumeration and privacy against exact candidate. |
 | UX-018 | Notification privacy | CANDIDATE | Hub | src/App.tsx | Hub stale response/notification guards implemented; all apps and drafts still need browser coverage |
 | UX-019 | Assistant knowledge separation | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
 | UX-020 | Assistant injection resistance | CANDIDATE | Hub | server/customer-help.mjs, src/components/CustomerHelp.tsx | Read-only reviewed help; no live account record access; test injection and workspace change |
@@ -135,7 +135,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-036 | Backup and isolated restore | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-037 | Rollback and forward compatibility | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-038 | Audit and observability | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
-| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | Named default-off navigation/help/five-app search pilot implemented; new rollback decision runbook written; migration compatibility and exact rollback rehearsal remain open |
+| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | Default-off named navigation/search/help pilot, existing sidebar and launch paths retained. Exact legacy UI delta and deployment flag/approved digest evidence still require reconciliation and rollback rehearsal; security changes never rolled back merely by hiding pilot. |
 | UX-040 | Production read-only smoke | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 
 ## Disposition totals
@@ -144,4 +144,4 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 ## Release decision
 
 G01–G05 remain open: 120 P0 cases mapped, not accepted; 198 P1 cases and any newly discovered gaps remain in full register. Do not start final image freeze until material implementation/policy gaps and source reconciliation are resolved. Prior checkpoint 055 and 060 provide scoped integration evidence and outstanding commercial-policy decision. Separate operational acceptance/approval gates G06–G13 remain open.
-CANDIDATE: 77; CONDITIONAL: 4; GAP: 3; GATE: 36
+Disposition totals after detailed review: CANDIDATE=78, CONDITIONAL=4, GAP=2, GATE=36

@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T20:47:51.417467-04:00",
+  "observed_at_ast": "2026-12-10T21:02:30.277474-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "Prior observed GitHub main ancestry checked locally; remote heads not refreshed.",
+  "main_evidence": "Previously observed GitHub main ancestry checked locally; remote heads not refreshed.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,11 +11,11 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "6c806863b5cf82c453a985bdd0fc57b64c96918c",
-      "tree": "2434fdb4ec83ca3688160f357a69e04b572a7dd8",
+      "source_commit": "d4cf98f110dac5913e9166b9c6db246462414df6",
+      "tree": "0243d226ea46fca575fc00ddfada041861b52cb2",
       "behind": 0,
-      "ahead": 68,
-      "worktree_clean": true,
+      "ahead": 69,
+      "worktree_clean": false,
       "main_is_ancestor": true
     },
     {
@@ -37,10 +37,10 @@
       "worktree": "ux-pos-offline-contract-20261210",
       "branch": "review/ux-pos-offline-contract-20261210",
       "github_main_observed": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
-      "source_commit": "737b2de224d763cae0c1e45c09017be4d226486c",
-      "tree": "27df9592aaae6f8d417cd580e54450f32a5c34b1",
+      "source_commit": "6060386b238faa20b82e53aa1e7755140e60e091",
+      "tree": "9485e88cdeaae6ce06609995df002941ec35aa8f",
       "behind": 0,
-      "ahead": 38,
+      "ahead": 41,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -109,22 +109,23 @@
     "P1": 198,
     "total": 318,
     "P1_dispositions": {
-      "SOURCE_CANDIDATE": 169,
-      "SOURCE_PARTIAL": 9,
+      "SOURCE_CANDIDATE": 177,
       "CONDITIONAL_BLOCKED": 2,
       "CONDITIONAL_VALIDATION": 8,
       "EXTERNAL_SCOPE": 6,
+      "SOURCE_PARTIAL": 1,
       "VALIDATION_REQUIRED": 4
     },
     "formal_acceptance": "NOT RUN",
     "P0_dispositions": {
-      "CANDIDATE": 77,
+      "CANDIDATE": 78,
       "CONDITIONAL": 4,
       "GATE": 36,
-      "GAP": 3
+      "GAP": 2
     }
   },
   "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval.",
   "build_input_inventory": "docs/unified-build-input-inventory-20261210.json",
-  "acceptance_register": "docs/unified-consolidated-acceptance-register-20261210.json"
+  "acceptance_register": "docs/unified-consolidated-acceptance-register-20261210.json",
+  "feature_surface_inventory": "docs/unified-feature-surface-inventory-20261210.json"
 }

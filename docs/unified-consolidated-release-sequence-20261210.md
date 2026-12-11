@@ -3,7 +3,7 @@
 Exact source before this docs checkpoint: Hub 6c806863b5cf82c453a985bdd0fc57b64c96918c. Seven repositories clean at capture; 108 tracked build inputs reverified against the previous inventory without installing dependencies or running tests. The documentation commit after capture is intentional.
 
 ## Scope disposition
-318 unique cases (120 P0, 198 P1) reconciled against the existing index. All NOT_RUN. Next-phase counts: {'ISOLATED_ACCEPTANCE': 258, 'SCOPE_DECISION': 12, 'RELEASE_GATE': 36, 'SOURCE_RECONCILIATION': 12}. The JSON register includes source locator, source notes and empty runtime evidence fields. These are planning classifications, not completed features.
+318 unique cases (120 P0, 198 P1) reconciled against the existing index. All NOT_RUN. Next-phase counts: {'ISOLATED_ACCEPTANCE': 267, 'SCOPE_DECISION': 12, 'RELEASE_GATE': 36, 'SOURCE_RECONCILIATION': 3}. The JSON register includes source locator, source notes and empty runtime evidence fields. These are planning classifications, not completed features.
 
 ## G01–G05 exit conditions
 1. Resolve mandatory QA-002 parity, UX-017 search scope and UX-039 pilot controls against the authoritative original procedures. Owner-facing Website administration and Workforce remain separate privileged surfaces unless expressly changed.
@@ -21,3 +21,6 @@ Exact source before this docs checkpoint: Hub 6c806863b5cf82c453a985bdd0fc57b64c
 - G13: live read-only smoke, monitored reconciliation and closure; no claim of success without evidence.
 
 Acer observed 19.46% available disk at capture; below threshold. No test, build, migration, remote write, provider call, cleanup or production action. Secondary Dell connection and workload budget remain unverified. No release gate is waived.
+
+## Reconciled original procedure scope
+Nine of the prior 12 source-reconciliation cases now have a source candidate aligned to the original procedure, not an acceptance PASS. QA-002, UX-006 and UX-039 remain source reconciliation. No change to conditional decisions or release gates. The new static inventory must be mapped by feature, not merely by file path. Specialist activation remains fresh-founder-MFA gated in isolated staging.

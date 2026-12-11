@@ -72,3 +72,5 @@ All supplementary scenarios NOT RUN. Website administration and owner Workforce 
 - NOTIFY-03: old workspace headers must deny list and acknowledgment after session replacement.
 
 - SEARCH-INTENT-02 (NOT RUN): invalid/expired/wrong-session record intent must be rejected before provisioning POS/Tiquet/Marketing. Recheck session and intent after any valid provisioning before issuing ticket. Ordinary launch remains compatible. Unknown inherited product names reject; redirects use no-store/no-referrer.
+
+- POS-NAV-01 (NOT RUN): native record fragment opens in new tab after authenticated tenant and permission check; another workspace, revoked role or expired session denies. Verify Back/Forward, page history identity mismatch, active cart/modal/busy operation preservation, stale in-flight request, sign-out/401 clears native hints, owning sale/catalogue queries and absence of protected cached data. Three POS source commits c432311/6f0c936/6060386. Fixture cases authored, not executed.
