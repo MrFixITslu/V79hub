@@ -1,0 +1,195 @@
+name: Seven exact retained images (isolated)
+on:
+  push:
+    branches: [review/unified-seven-retained-runtime-20261211]
+    paths:
+      - '.github/workflows/unified-seven-retained-runtime.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 594a75c2146fa9ca8176ac5ac5af9e5340ed2cb5
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48708654686
+          github-token: ${{ github.token }}
+          pattern: ephemeral-image-*
+          path: ${{ runner.temp }}/five
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48710699047
+          github-token: ${{ github.token }}
+          pattern: unified-image-*
+          path: ${{ runner.temp }}/two
+      - name: Verify and load exact previously tested archives
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/five"
+          sha256sum -c <<'SUMS'
+          f5a1442a66c47587d51723fe5b261a6592715131d20dc61e8c72a749b1afb057  v79-01-hub.tar.gz
+          17f00349bdea39b8c6c0b422cc5d6f94fce91904f5953f4ccc109219afb5703c  v79-01-pos.tar.gz
+          0285dae167deadd49d4e396cb6567b8e7758f5c27f4f358ce4ccd2b98b4c5b76  v79-01-tiquet.tar.gz
+          4a3c22b2b9fe9b88a8f5a5e84cddb2a0bd99cbdf9c36f7c9689c2e4c31363ff2  v79-01-ffpro.tar.gz
+          073dd46d766763f4eb7d8c808a86f84b2214609d7347539b4d85f70b5474a44c  v79-01-marketing.tar.gz
+          SUMS
+          for app in hub pos tiquet ffpro marketing; do docker load -i "v79-01-$app.tar.gz"; done
+          test "$(docker image inspect --format '{{.Id}}' v79-01-tiquet:test)" = sha256:e9df3afcf6798ba1c6564538f11f216bbf0f7ff1c10d976982ced7f7de78c2ea
+          cd "$RUNNER_TEMP/two/unified-image-website"
+          printf '%s\n' 'f51ec6ff56ace3a306998250039c3f8e6bd5853522d7f35fd3e8a7d3f2ec0dab  website.tar.gz' | sha256sum -c
+          docker load -i website.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' v79-unified-website:ci)" = sha256:b0748a0618aff36d645ffc8d361f54fa1660bab2dff0d1a09d66a54cba3cfe14
+          cd "$RUNNER_TEMP/two/unified-image-workforce"
+          printf '%s\n' 'b02e48807d522268addf5b9da7d06b2d6e30074bb44846724dc427bf98a7af2d  workforce.tar.gz' | sha256sum -c
+          docker load -i workforce.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' v79-unified-workforce:ci)" = sha256:4c3bdc378787f96d44b70ab5cc56f7d64758d7d3db3a2f72058dfade95c00ada
+          for app in hub pos tiquet ffpro marketing; do docker image inspect --format 'RETAINED_IMAGE {{.Id}} {{.RepoTags}}' "v79-01-$app:test"; done
+          docker pull postgres:17-alpine
+          docker pull postgres:16-alpine
+          docker pull redis:7-alpine
+      - name: Prepare synthetic seven-service overlay
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import os,secrets,base64
+          names=["STAGE_DB_PASSWORD","STAGE_ADMIN_PASSWORD","STAGE_CUSTOMER_PASSWORD","STAGE_GENERAL_SECRET","STAGE_POS_SECRET","STAGE_FFPRO_SECRET","STAGE_TIQUET_SECRET","STAGE_MARKETING_SECRET","STAGE_WEBSITE_EVENT_SECRET","STAGE_AGENT_TOKEN"]
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"seven.env"),"x") as f:
+              for name in names: f.write(name+"="+secrets.token_hex(32)+"\n")
+              f.write("STAGE_FFPRO_ENCRYPTION_KEY="+base64.b64encode(secrets.token_bytes(32)).decode()+"\n")
+              f.write("STAGE_SMOKE_PATH="+os.path.join(os.environ["RUNNER_TEMP"],"seven-smoke.mjs")+"\n")
+          PY
+          cat > "$RUNNER_TEMP/seven-overlay.yml" <<'YAML'
+          services:
+            v79-hub:
+              environment:
+                V79_WEBSITE_EVENTS_ENABLED: "1"
+                V79_WEBSITE_EVENT_SECRET: "${STAGE_WEBSITE_EVENT_SECRET}"
+                V79_WEBSITE_ORGANIZATION_REF: synthetic-v79-internal
+                V79_AGENT_INTERNAL_URL: http://workforce:3055
+                V79_AGENT_API_TOKEN: "${STAGE_AGENT_TOKEN}"
+              volumes:
+                - "${STAGE_SMOKE_PATH}:/app/staging/seven-smoke.mjs:ro"
+            website:
+              image: v79-unified-website:ci
+              networks: [sandbox]
+              restart: "no"
+              security_opt: ["no-new-privileges:true"]
+              environment:
+                NODE_ENV: production
+                PORT: "3000"
+                CANONICAL_DOMAIN: http://website:3000
+                CAPTCHA_MODE: disabled
+                V79_HUB_EVENT_URL: http://v79-hub:3040/api/platform/events
+                V79_HUB_EVENT_SECRET: "${STAGE_WEBSITE_EVENT_SECRET}"
+                V79_HUB_ORGANIZATION_REF: synthetic-v79-internal
+              volumes: ["website-data:/app/data","website-uploads:/app/uploads"]
+            workforce:
+              image: v79-unified-workforce:ci
+              networks: [sandbox]
+              restart: "no"
+              read_only: true
+              tmpfs: ["/tmp:rw,nosuid,nodev,size=33554432,uid=1000,gid=1000"]
+              cap_drop: [ALL]
+              security_opt: ["no-new-privileges:true"]
+              environment:
+                NODE_ENV: production
+                PORT: "3055"
+                V79_AGENT_API_TOKEN: "${STAGE_AGENT_TOKEN}"
+                OLLAMA_PREWARM_TIMEOUT_MS: "1000"
+          volumes:
+            website-data:
+            website-uploads:
+          YAML
+          cp staging/gha-smoke.mjs "$RUNNER_TEMP/seven-smoke.mjs"
+          cat >> "$RUNNER_TEMP/seven-smoke.mjs" <<'JS'
+
+          import fs from "node:fs";
+          import {createHmac,randomUUID} from "node:crypto";
+          await waitHealthy("website","http://website:3000/api/ready");
+          await waitHealthy("workforce","http://workforce:3055/health");
+          const webBase="http://website:3000";
+          const payload={name:"Synthetic QA",company:"Synthetic CI",email:"qa-seven@example.invalid",phone:"0000000",serviceRequested:"Synthetic integration test"};
+          const requestKey=randomUUID();
+          const reqLead=()=>fetch(webBase+"/api/leads",{method:"POST",headers:{"content-type":"application/json","idempotency-key":requestKey},body:JSON.stringify(payload)});
+          const leadResponse=await reqLead();
+          assert.equal(leadResponse.status,201,"Website durable synthetic enquiry");
+          const lead=await leadResponse.json();
+          assert.ok(lead.id&&lead.crmLeadId,"Lead and CRM IDs required");
+          const repeated=await reqLead();
+          assert.equal(repeated.status,200);
+          assert.equal((await repeated.json()).id,lead.id,"Idempotent enquiry must reuse lead ID");
+          const dir="/app/data/website-lead-events";
+          let receiptRecord;
+          for(let i=0;i<30;i++){
+            if(fs.existsSync(dir)){
+              const matches=fs.readdirSync(dir).filter(x=>x.endsWith(".json")).map(x=>JSON.parse(fs.readFileSync(dir+"/"+x,"utf8"))).filter(x=>x.event?.subjectId===String(lead.id));
+              if(matches.length){assert.equal(matches.length,1);receiptRecord=matches[0];break;}
+            }
+            await new Promise(r=>setTimeout(r,1000));
+          }
+          assert.ok(receiptRecord,"Hub must durably receive Website event");
+          assert.equal(receiptRecord.state,"received");
+          assert.equal(receiptRecord.event.organizationRef,"synthetic-v79-internal");
+          assert.equal(receiptRecord.event.payload.leadId,lead.id);
+          assert.ok(!JSON.stringify(receiptRecord.event).includes(payload.email),"Metadata event must not include email");
+          const receiptPath="/api/admin/website-lead-events/"+receiptRecord.event.id;
+          const ownerReceipt=await fetch(base+receiptPath,{headers:{cookie:adminCookie}});
+          assert.equal(ownerReceipt.status,200,"Synthetic operator can read receipt");
+          const receiptBody=await ownerReceipt.json();
+          assert.equal(receiptBody.executionEnabled,false,"Receipt alone cannot execute work");
+          assert.equal((await fetch(base+receiptPath,{headers:{cookie:cookieA}})).status,403,"Customer cannot read owner event");
+          const postEvent=(event,badSignature=false)=>{
+            const body=JSON.stringify(event),ts=String(Date.now());
+            const signature=createHmac("sha256",process.env.V79_WEBSITE_EVENT_SECRET).update(["POST","/api/platform/events",ts,createHash("sha256").update(body).digest("hex")].join("\n")).digest("hex");
+            return fetch(base+"/api/platform/events",{method:"POST",headers:{"content-type":"application/json","x-v79-service-id":"website","x-v79-timestamp":ts,"x-v79-signature":badSignature?"0".repeat(64):signature},body});
+          };
+          const dup=await postEvent(receiptRecord.event);
+          assert.equal(dup.status,200);assert.equal((await dup.json()).duplicate,true);
+          const cross=await postEvent({...receiptRecord.event,id:randomUUID(),organizationRef:"synthetic-customer-a"});
+          assert.equal(cross.status,403);
+          assert.equal((await postEvent({...receiptRecord.event,id:randomUUID()},true)).status,401);
+          assert.ok([401,403].includes((await fetch(webBase+"/api/admin/leads")).status),"Public request cannot read leads");
+          console.log("SEVEN_WEBSITE_HUB_DURABLE_RECEIPT_IDEMPOTENCY_TENANT_SIGNATURE_PASS");
+          const agentBase="http://workforce:3055";
+          const health=await fetch(agentBase+"/health");
+          assert.equal((await health.json()).mode,"read-only");
+          assert.equal((await fetch(agentBase+"/api/agent/specialists")).status,401);
+          const roster=await fetch(agentBase+"/api/agent/specialists",{headers:{"x-v79-agent-token":process.env.V79_AGENT_API_TOKEN}});
+          assert.equal(roster.status,200);
+          const ownerProxy=await fetch(base+"/api/agent/executive-structure",{headers:{cookie:adminCookie}});
+          assert.equal(ownerProxy.status,200,"MFA founder read-only Workforce proxy");
+          assert.ok([401,403].includes((await fetch(base+"/api/agent/executive-structure",{headers:{cookie:cookieA}})).status),"Customer must not access Workforce proxy");
+          console.log("SEVEN_WORKFORCE_HUB_OWNER_MFA_AND_SERVICE_TOKEN_PASS");
+          console.log("SEVEN_EXACT_RETAINED_RUNTIME_PASS; Academy excluded; no model, provider, or production action");
+          JS
+          chmod 0644 "$RUNNER_TEMP/seven-smoke.mjs"
+      - name: Run isolated seven-image integration
+        run: |
+          set -euo pipefail
+          stage() { docker compose --project-name v79-01-seven-exact --file staging/gha-compose.yml --file "$RUNNER_TEMP/seven-overlay.yml" --env-file "$RUNNER_TEMP/seven.env" "$@"; }
+          stage config --quiet
+          stage up --wait -d hub-db pos-db ffpro-db tiquet-db redis
+          stage run --rm hub-seed
+          stage run --rm pos-migrate
+          stage up --no-deps -d v79-hub pos ffpro tiquet marketing website workforce
+          stage exec -T v79-hub node staging/seven-smoke.mjs
+      - name: Scoped status on failure
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/seven.env" && test -f "$RUNNER_TEMP/seven-overlay.yml"; then
+            docker compose --project-name v79-01-seven-exact --file staging/gha-compose.yml --file "$RUNNER_TEMP/seven-overlay.yml" --env-file "$RUNNER_TEMP/seven.env" ps --all
+          fi
+      - name: Destroy disposable resources only
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/seven.env" && test -f "$RUNNER_TEMP/seven-overlay.yml"; then
+            docker compose --project-name v79-01-seven-exact --file staging/gha-compose.yml --file "$RUNNER_TEMP/seven-overlay.yml" --env-file "$RUNNER_TEMP/seven.env" down --volumes --remove-orphans
+          fi
