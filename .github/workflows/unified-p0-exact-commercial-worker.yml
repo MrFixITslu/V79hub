@@ -1,0 +1,125 @@
+name: P0 exact image commercial and worker acceptance
+on:
+  push:
+    branches: [review/unified-p0-exact-commercial-worker-20261211]
+    paths:
+      - '.github/workflows/unified-p0-exact-commercial-worker.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tiquet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MrFixITslu/V79Tiquet
+          ref: 76e0a2775a3a1374898096b6362ef6bae2182adb
+          persist-credentials: false
+          path: tiquet-source
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48708654686
+          github-token: ${{ github.token }}
+          name: ephemeral-image-tiquet
+          path: ${{ runner.temp }}/image
+      - name: Verify exact runtime and prepare isolated databases
+        run: |
+          set -euo pipefail
+          test "$(git -C tiquet-source rev-parse HEAD)" = 76e0a2775a3a1374898096b6362ef6bae2182adb
+          cd "$RUNNER_TEMP/image"
+          printf '%s\n' '0285dae167deadd49d4e396cb6567b8e7758f5c27f4f358ce4ccd2b98b4c5b76  v79-01-tiquet.tar.gz' | sha256sum -c
+          docker load -i v79-01-tiquet.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' v79-01-tiquet:test)" = sha256:e9df3afcf6798ba1c6564538f11f216bbf0f7ff1c10d976982ced7f7de78c2ea
+          docker pull postgres:16-alpine
+          docker network create --internal v79-p0-tiq-isolated
+          umask 077
+          openssl rand -hex 32 > "$RUNNER_TEMP/db-secret"
+          dbpass="$(cat "$RUNNER_TEMP/db-secret")"
+          echo "::add-mask::$dbpass"
+          docker run -d --name v79-conversion-qa-pg --network v79-p0-tiq-isolated -e POSTGRES_USER=workflowqa -e POSTGRES_DB=workflowqa -e POSTGRES_PASSWORD="$dbpass" --tmpfs /var/lib/postgresql/data:rw,size=536870912 postgres:16-alpine
+          docker run -d --name v79-invoice-qa-pg --network v79-p0-tiq-isolated -e POSTGRES_USER=invoicedispatchqa -e POSTGRES_DB=invoicedispatchqa -e POSTGRES_PASSWORD="$dbpass" --tmpfs /var/lib/postgresql/data:rw,size=536870912 postgres:16-alpine
+          for entry in 'v79-conversion-qa-pg workflowqa' 'v79-invoice-qa-pg invoicedispatchqa'; do
+            read -r container db <<< "$entry"
+            for n in $(seq 1 60); do
+              if docker exec "$container" pg_isready -h 127.0.0.1 -U "$db" -d "$db"; then break; fi
+              sleep 1
+            done
+            docker exec "$container" pg_isready -h 127.0.0.1 -U "$db" -d "$db"
+          done
+      - name: Exact read-only Tiquet image approved conversion and invoice recovery
+        run: |
+          set -euo pipefail
+          dbpass="$(cat "$RUNNER_TEMP/db-secret")"
+          echo "::add-mask::$dbpass"
+          docker run --rm --network v79-p0-tiq-isolated --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --tmpfs /app/data:rw,nosuid,nodev,size=64m,uid=100,gid=101 --tmpfs /app/uploads:rw,nosuid,nodev,size=64m,uid=100,gid=101 --tmpfs /app/logs:rw,nosuid,nodev,size=64m,uid=100,gid=101 --cap-drop ALL --security-opt no-new-privileges -e DB_HOST=v79-conversion-qa-pg -e DB_NAME=workflowqa -e DB_USER=workflowqa -e DB_PASSWORD="$dbpass" --mount "type=bind,source=$GITHUB_WORKSPACE/tiquet-source/tests/approved-conversion-postgres.mjs,target=/app/tests/approved-conversion-postgres.mjs,readonly" v79-01-tiquet:test node --test /app/tests/approved-conversion-postgres.mjs
+          docker run --rm --network container:v79-invoice-qa-pg --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --tmpfs /app/data:rw,nosuid,nodev,size=64m,uid=100,gid=101 --tmpfs /app/uploads:rw,nosuid,nodev,size=64m,uid=100,gid=101 --tmpfs /app/logs:rw,nosuid,nodev,size=64m,uid=100,gid=101 --cap-drop ALL --security-opt no-new-privileges -e V79_INVOICE_QA_DISPOSABLE=yes -e DB_HOST=127.0.0.1 -e DB_NAME=invoicedispatchqa -e DB_USER=invoicedispatchqa -e DB_PASSWORD="$dbpass" --mount "type=bind,source=$GITHUB_WORKSPACE/tiquet-source/tests/invoice-dispatch.postgres.mjs,target=/app/tests/invoice-dispatch.postgres.mjs,readonly" v79-01-tiquet:test node /app/tests/invoice-dispatch.postgres.mjs
+          echo P0_EXACT_TIQUET_CONVERSION_AND_INVOICE_PASS
+      - name: Remove only disposable test resources
+        if: always()
+        run: |
+          for c in v79-conversion-qa-pg v79-invoice-qa-pg; do if docker container inspect "$c" >/dev/null 2>&1; then docker rm -f "$c"; fi; done
+          if docker network inspect v79-p0-tiq-isolated >/dev/null 2>&1; then docker network rm v79-p0-tiq-isolated; fi
+  pos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48708654686
+          github-token: ${{ github.token }}
+          name: ephemeral-image-pos
+          path: ${{ runner.temp }}/image
+      - name: Verify retained image and prepare disposable PG17
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/image"
+          printf '%s\n' '17f00349bdea39b8c6c0b422cc5d6f94fce91904f5953f4ccc109219afb5703c  v79-01-pos.tar.gz' | sha256sum -c
+          docker load -i v79-01-pos.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' v79-01-pos:test)" = sha256:6f02573828b88f7a82618efebdb2f604f6d2b041dbb7e5af839dbfe797ed8f86
+          docker pull postgres:17-alpine
+          docker pull redis:7-alpine
+          docker network create --internal v79-p0-pos-isolated
+          umask 077
+          p="$(openssl rand -hex 32)"; s="$(openssl rand -hex 32)"
+          echo "::add-mask::$p"; echo "::add-mask::$s"
+          cat > "$RUNNER_TEMP/pos.env" <<EOF
+          NODE_ENV=production
+          DATABASE_URL=postgresql://stage:$p@pos-db:5432/v79commerce
+          REDIS_URL=redis://redis:6379
+          AUTH_MODE=hub
+          HUB_INTERNAL_URL=http://hub.invalid:3040
+          HUB_JWKS_URL=http://hub.invalid:3040/.well-known/jwks.json
+          JWT_ISSUER=https://hub.invalid
+          POS_PUBLIC_URL=https://pos.invalid
+          CORS_ORIGINS=https://pos.invalid
+          V79_PLATFORM_SHARED_SECRET=$s
+          V79_POS_PLATFORM_SHARED_SECRET=$s
+          V79_ENTITLEMENT_RECHECK_ENABLED=1
+          GIFT_CARD_PEPPER=$s
+          ENCRYPTION_KEY=$s
+          EOF
+          docker run -d --name pos-db --network v79-p0-pos-isolated -e POSTGRES_USER=stage -e POSTGRES_DB=v79commerce -e POSTGRES_PASSWORD="$p" --tmpfs /var/lib/postgresql/data:rw,size=536870912 postgres:17-alpine
+          docker run -d --name redis --network v79-p0-pos-isolated redis:7-alpine redis-server --save '' --appendonly no
+          for n in $(seq 1 60); do
+            if docker exec pos-db pg_isready -h 127.0.0.1 -U stage -d v79commerce; then break; fi
+            sleep 1
+          done
+          docker exec pos-db pg_isready -h 127.0.0.1 -U stage -d v79commerce
+          docker run --rm --network v79-p0-pos-isolated --env-file "$RUNNER_TEMP/pos.env" --entrypoint '' v79-01-pos:test ./node_modules/.bin/prisma migrate deploy
+      - name: Exact candidate worker production mode and read-only root
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --env-file "$RUNNER_TEMP/pos.env" --entrypoint '' v79-01-pos:test node -e 'const assert=require("node:assert/strict");assert.equal(process.getuid(),1000);assert.ok(require("node:fs").existsSync("/app/apps/api/dist/worker.js")); console.log("POS_WORKER_ENTRY_NONROOT_PASS",process.version);'
+          docker run -d --name v79-p0-worker --network v79-p0-pos-isolated --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m --cap-drop ALL --security-opt no-new-privileges --env-file "$RUNNER_TEMP/pos.env" --entrypoint '' v79-01-pos:test node apps/api/dist/worker.js
+          sleep 12
+          test "$(docker inspect --format '{{.State.Running}}' v79-p0-worker)" = true
+          docker stop -t 15 v79-p0-worker
+          test "$(docker inspect --format '{{.State.ExitCode}}' v79-p0-worker)" = 0
+          echo P0_POS_EXACT_WORKER_STARTUP_AND_CLEAN_SHUTDOWN_PASS
+      - name: Remove only disposable worker and DB resources
+        if: always()
+        run: |
+          for c in v79-p0-worker redis pos-db; do if docker container inspect "$c" >/dev/null 2>&1; then docker rm -f "$c"; fi; done
+          if docker network inspect v79-p0-pos-isolated >/dev/null 2>&1; then docker network rm v79-p0-pos-isolated; fi
