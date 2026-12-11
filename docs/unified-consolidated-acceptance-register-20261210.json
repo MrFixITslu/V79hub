@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "observedAtAST": "2026-12-10T21:02:30.277474-04:00",
+  "observedAtAST": "2026-12-10T21:09:14.453871-04:00",
   "status": "PRE_FREEZE_NOT_APPROVED",
   "scopeIndex": "docs/unified-318-case-scope-20261210.md",
   "sourceCommits": {
-    "Hub+Workforce": "d4cf98f110dac5913e9166b9c6db246462414df6",
-    "Academy": "3bc482b243e131ec40da4027098de5986a772d4d",
+    "Hub+Workforce": "4ca13d11f04cd7ceee1ff1c61bf86bec38b0f720",
+    "Academy": "5a2ee4f0fd2d060cd2d05628bbab55823e18dd99",
     "POS": "6060386b238faa20b82e53aa1e7755140e60e091",
-    "Tiquet": "81f4944deb264176c1138ccadac66547ab31c0b4",
+    "Tiquet": "b1446b769696d134cf203979606bab963a25c2ec",
     "Website": "2134c8cd81557bf86f2dba4053d740ec74565386",
-    "Marketing": "bf6377b4b8d3a5917525c9fa9816b534a960a2cb",
-    "FFPRO": "6d20d2470d77877287c363b1a4277d14ddabad99"
+    "Marketing": "3dbab64908129e75c8405d9c9d0597e4e19e378c",
+    "FFPRO": "3003457f47279873c26d76a6755ef61a78e1a4bf"
   },
   "cases": [
     {
@@ -915,8 +915,8 @@
       "title": "Feature inventory gap",
       "owner": "Release QA",
       "sourceDisposition": "GAP",
-      "sourceLocator": "docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json",
-      "sourceNotes": "Expanded structural inventory: 6,112 locators, including 3,981 without file-level suggestions. Exact captured revisions recorded; POS app.js and fixture changed afterwards and require delta refresh. File suggestions are not per-feature mappings. Dynamic reachability and complete classification outstanding.",
+      "sourceLocator": "docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json; docs/unified-feature-reconciliation-queue-20261210.md",
+      "sourceNotes": "Refreshed exact candidate structural inventory: 6113 locators; 3981 without path-level case suggestions. New grouped queue lists 251 files with unclassified non-test locators. Dynamic reachability and semantic feature mapping remain unresolved.",
       "acceptance": "NOT_RUN",
       "evidence": null,
       "acceptedBy": null,
@@ -1670,14 +1670,14 @@
       "priority": "P0",
       "title": "Pilot release controls",
       "owner": "Hub",
-      "sourceDisposition": "GAP",
+      "sourceDisposition": "CANDIDATE",
       "sourceLocator": "src/App.tsx, server.ts, .env.example",
-      "sourceNotes": "Default-off named navigation/search/help pilot, existing sidebar and launch paths retained. Exact legacy UI delta and deployment flag/approved digest evidence still require reconciliation and rollback rehearsal; security changes never rolled back merely by hiding pilot.",
+      "sourceNotes": "Source comparison to previously observed Hub main 1955ecb confirms all eight legacy view-render conditions unchanged; default-off named pilot flags verified in env example, ordinary launch retained. Existing authenticated help API predates pilot and must remain available; pilot widget hidden when off. Not a full pixel/UI equivalence assertion. Exact image, effective config, legacy smoke and rollback rehearsal required. NOT RUN.",
       "acceptance": "NOT_RUN",
       "evidence": null,
       "acceptedBy": null,
       "acceptedAtAST": null,
-      "nextPhase": "SOURCE_RECONCILIATION"
+      "nextPhase": "ISOLATED_ACCEPTANCE"
     },
     {
       "caseId": "UX-040",
@@ -4372,14 +4372,14 @@
       "priority": "P1",
       "title": "Deep link and history",
       "owner": "Hub/POS",
-      "sourceDisposition": "SOURCE_PARTIAL",
-      "sourceLocator": "src/lib/hubNavigation.ts; apps/api/public/app.js; apps/api/src/lib/posHubLaunchView.test.ts",
-      "sourceNotes": "POS native fragment locator/new-tab and scoped browser-history restoration implemented; verifies current user/tenant/permission and retains active checkout. Other app back/forward and new-tab context remain to reconcile. All browser fixtures NOT RUN.",
+      "sourceDisposition": "SOURCE_CANDIDATE",
+      "sourceLocator": "src/lib/hubNavigation.ts; apps/api/public/app.js; apps/api/src/lib/posHubLaunchView.test.ts; Tiquet/Marketing/FFPRO/Academy src/App.tsx",
+      "sourceNotes": "Native history and deep-link candidates across Hub, POS, Tiquet, Marketing, FFPRO, Academy and Website. Tiquet b1446b7, Marketing 3dbab64, FFPRO 3003457 and Academy 5a2ee4f add guarded navigation or locator validation; Website has existing history. Exercise exact original procedure, stale session, permission denial, drafts, history and new-tab behavior. NOT RUN.",
       "acceptance": "NOT_RUN",
       "evidence": null,
       "acceptedBy": null,
       "acceptedAtAST": null,
-      "nextPhase": "SOURCE_RECONCILIATION"
+      "nextPhase": "ISOLATED_ACCEPTANCE"
     },
     {
       "caseId": "UX-008",

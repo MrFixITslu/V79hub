@@ -81,7 +81,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | E2E-015 | Cross-tenant end-to-end | CANDIDATE | Hub | server.ts | Complete two distinct lead-to-cash flows across products |
 | E2E-016 | Reconciliation | CANDIDATE | Hub | src/components/HubOverview.tsx | Reconcile period/currency/source IDs across apps |
 | QA-001 | Release inventory | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
-| QA-002 | Feature inventory gap | GAP | Release QA | docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json | Expanded structural inventory: 6,112 locators, including 3,981 without file-level suggestions. Exact captured revisions recorded; POS app.js and fixture changed afterwards and require delta refresh. File suggestions are not per-feature mappings. Dynamic reachability and complete classification outstanding. |
+| QA-002 | Feature inventory gap | GAP | Release QA | docs/unified-318-case-scope-20261210.md; docs/unified-build-input-inventory-20261210.json; docs/unified-feature-surface-inventory-20261210.json; docs/unified-feature-reconciliation-queue-20261210.md | Refreshed exact candidate structural inventory: 6113 locators; 3981 without path-level case suggestions. New grouped queue lists 251 files with unclassified non-test locators. Dynamic reachability and semantic feature mapping remain unresolved. |
 | QA-003 | Role matrix | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
 | QA-004 | IDOR isolation | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
 | QA-005 | Input validation | GATE | Release QA | Acceptance register / exact release evidence | Deferred to consolidated verification; do not infer PASS from earlier component checks |
@@ -135,7 +135,7 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 | UX-036 | Backup and isolated restore | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-037 | Rollback and forward compatibility | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 | UX-038 | Audit and observability | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
-| UX-039 | Pilot release controls | GAP | Hub | src/App.tsx, server.ts, .env.example | Default-off named navigation/search/help pilot, existing sidebar and launch paths retained. Exact legacy UI delta and deployment flag/approved digest evidence still require reconciliation and rollback rehearsal; security changes never rolled back merely by hiding pilot. |
+| UX-039 | Pilot release controls | CANDIDATE | Hub | src/App.tsx, server.ts, .env.example | Source comparison to previously observed Hub main 1955ecb confirms all eight legacy view-render conditions unchanged; default-off named pilot flags verified in env example, ordinary launch retained. Existing authenticated help API predates pilot and must remain available; pilot widget hidden when off. Not a full pixel/UI equivalence assertion. Exact image, effective config, legacy smoke and rollback rehearsal required. NOT RUN. |
 | UX-040 | Production read-only smoke | GATE | Release QA | Acceptance register / exact release evidence | Consolidated gate; prior evidence only reusable at exact scope |
 
 ## Disposition totals
@@ -144,4 +144,4 @@ Prototype ZIP SHA256: 47fd6e77ec0825a3f6f4218ef512b70ab0a82c95b897707571b034d1b6
 ## Release decision
 
 G01–G05 remain open: 120 P0 cases mapped, not accepted; 198 P1 cases and any newly discovered gaps remain in full register. Do not start final image freeze until material implementation/policy gaps and source reconciliation are resolved. Prior checkpoint 055 and 060 provide scoped integration evidence and outstanding commercial-policy decision. Separate operational acceptance/approval gates G06–G13 remain open.
-Disposition totals after detailed review: CANDIDATE=78, CONDITIONAL=4, GAP=2, GATE=36
+Disposition totals after detailed review: CANDIDATE=79, CONDITIONAL=4, GAP=1, GATE=36

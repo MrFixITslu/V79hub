@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "observed_at_ast": "2026-12-10T21:02:30.277474-04:00",
+  "observed_at_ast": "2026-12-10T21:09:14.453871-04:00",
   "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
   "scope": "7 repositories / 8 components",
-  "main_evidence": "Previously observed GitHub main ancestry checked locally; remote heads not refreshed.",
+  "main_evidence": "Previously observed GitHub main ancestry checked locally; no fresh remote query.",
   "entries": [
     {
       "component": "Hub+Workforce",
@@ -11,11 +11,11 @@
       "worktree": "ux-hub-command-palette-20261210",
       "branch": "review/unified-integration-20261210",
       "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
-      "source_commit": "d4cf98f110dac5913e9166b9c6db246462414df6",
-      "tree": "0243d226ea46fca575fc00ddfada041861b52cb2",
+      "source_commit": "4ca13d11f04cd7ceee1ff1c61bf86bec38b0f720",
+      "tree": "575323f2c4cf941bbffea34a7a513add8c327032",
       "behind": 0,
-      "ahead": 69,
-      "worktree_clean": false,
+      "ahead": 70,
+      "worktree_clean": true,
       "main_is_ancestor": true
     },
     {
@@ -24,10 +24,10 @@
       "worktree": "ux-academy-verified-link-ui-20261210",
       "branch": "review/ux-academy-verified-link-ui-20261210",
       "github_main_observed": "74957d5d5492ab40f5c8bfcf38005f118c72e1ab",
-      "source_commit": "3bc482b243e131ec40da4027098de5986a772d4d",
-      "tree": "560e5593e2eff3b2b5d2e13162147cae1ffc087b",
+      "source_commit": "5a2ee4f0fd2d060cd2d05628bbab55823e18dd99",
+      "tree": "5cf060108ca1d23e016d7698e23b8df68d4727ed",
       "behind": 0,
-      "ahead": 13,
+      "ahead": 14,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -50,10 +50,10 @@
       "worktree": "ux-tiquet-closure-ack-20261210",
       "branch": "review/unified-tiquet-integration-20261210",
       "github_main_observed": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
-      "source_commit": "81f4944deb264176c1138ccadac66547ab31c0b4",
-      "tree": "e1a0384d1d6c8df1fe6e0f01342168207f5e4575",
+      "source_commit": "b1446b769696d134cf203979606bab963a25c2ec",
+      "tree": "ca313de748e8b6e6317403afe4377d5edde4bb2e",
       "behind": 0,
-      "ahead": 42,
+      "ahead": 43,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -76,10 +76,10 @@
       "worktree": "ux-marketing-profile-concurrency-20261209",
       "branch": "review/ux-marketing-profile-concurrency-20261209",
       "github_main_observed": "c2657d5c5dcd45a14d8dde64979a7759d29be5ac",
-      "source_commit": "bf6377b4b8d3a5917525c9fa9816b534a960a2cb",
-      "tree": "ed8164e6c26f72cbfa65881627e1f7c759570222",
+      "source_commit": "3dbab64908129e75c8405d9c9d0597e4e19e378c",
+      "tree": "ff2305db608694028e06c409ec0fb6158bf9d548",
       "behind": 0,
-      "ahead": 12,
+      "ahead": 13,
       "worktree_clean": true,
       "main_is_ancestor": true
     },
@@ -89,10 +89,10 @@
       "worktree": "ux-ffpro-alpine-20261209",
       "branch": "review/ux-ffpro-alpine-20261209",
       "github_main_observed": "8b92392140ede8a197810f45018c68fdbdc31a3b",
-      "source_commit": "6d20d2470d77877287c363b1a4277d14ddabad99",
-      "tree": "394e0bc8c6bfe33718ae239a2e695c3906e6fe11",
+      "source_commit": "3003457f47279873c26d76a6755ef61a78e1a4bf",
+      "tree": "4edb828e76071273554f540ac2c359b864c2e814",
       "behind": 0,
-      "ahead": 8,
+      "ahead": 9,
       "worktree_clean": true,
       "main_is_ancestor": true
     }
@@ -109,19 +109,18 @@
     "P1": 198,
     "total": 318,
     "P1_dispositions": {
-      "SOURCE_CANDIDATE": 177,
+      "SOURCE_CANDIDATE": 178,
       "CONDITIONAL_BLOCKED": 2,
       "CONDITIONAL_VALIDATION": 8,
       "EXTERNAL_SCOPE": 6,
-      "SOURCE_PARTIAL": 1,
       "VALIDATION_REQUIRED": 4
     },
     "formal_acceptance": "NOT RUN",
     "P0_dispositions": {
-      "CANDIDATE": 78,
+      "CANDIDATE": 79,
       "CONDITIONAL": 4,
       "GATE": 36,
-      "GAP": 2
+      "GAP": 1
     }
   },
   "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval.",
