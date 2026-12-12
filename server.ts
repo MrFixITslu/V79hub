@@ -1,3 +1,4 @@
+import { matchesTiquetSummaryScope } from "./server/tiquet-summary-scope.mjs";
 import {createPrivateEstimates} from "./server/private-estimates.mjs";
 import {verifiedReviewTask} from "./server/workforce-specialist-delivery.mjs";
 import {createCrmLeadBridge} from "./server/portal-crm-handoff.mjs";
@@ -4998,6 +4999,11 @@ async function readDashboardSummary(product: DashboardProduct, organizationId: s
       return { status: "unavailable", httpStatus: response.status, metrics: {}, error: "Product summary unavailable." };
     }
 
+    // Financial and operational data must be bound to the requested Hub organisation.
+    // Older unbound Tiquet summaries are unavailable until the coordinated source upgrade.
+    if (product === "tiquet" && !matchesTiquetSummaryScope(payload, organizationId)) {
+      return { status: "unavailable", httpStatus: response.status, metrics: {}, generatedAt: null, error: "Tiquet summary scope could not be verified." };
+    }
     return {
       status: "ok",
       httpStatus: response.status,
