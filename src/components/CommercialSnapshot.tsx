@@ -1,7 +1,7 @@
 import { ArrowUpRight, Users, ClipboardList, ShieldCheck } from "lucide-react";
 import type { EcosystemApp } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
-import { countMetric, numericMetric, isFreshSourceTimestamp, commercialPortfolioRows, openPipelineRows } from "../lib/dashboardTruth";
+import { countMetric, numericMetric, isFreshSourceTimestamp, commercialPortfolioRows, openPipelineRows, settlementDashboardRows } from "../lib/dashboardTruth";
 
 type Source = { status: string; sourceReportedAt?: string | null; metrics?: Record<string, unknown> };
 type Sources = Partial<Record<"tiquet"|"ffpro"|"marketing"|"website"|"pos", Source>>;
@@ -33,6 +33,7 @@ export function CommercialSnapshot({sources,apps,platformOwner}:{sources:Sources
   const f=assigned("app-ffpro") ? freshMetrics(sources.ffpro) : null;
   const w=platformOwner ? freshMetrics(sources.website) : null;
   const service=serviceStatusSnapshot(t);
+  const settlement=t?settlementDashboardRows(t.settlement,t.jobs):null;
   const portfolio=f ? commercialPortfolioRows(f) : [];
   const openPipeline=w?openPipelineRows(w.openPipeline):null;
   const websiteCounts=w ? [{label:"New leads",value:countMetric(w.newLeads)},{label:"Qualified or meeting scheduled",value:countMetric(w.qualifiedLeads)},{label:"Proposal sent or negotiation",value:countMetric(w.proposalsSent)},{label:"Won or converted",value:countMetric(w.wonCustomers)}] : [];
@@ -42,7 +43,7 @@ export function CommercialSnapshot({sources,apps,platformOwner}:{sources:Sources
       {assigned("app-tiquet") && <div className="v79-source-snapshot"><h3>Tiquet · current job status</h3>
         {service===null ? <p className="v79-unified-muted">Job status totals unavailable or not reconciled.</p> : service.length===0 ? <p className="v79-unified-muted">No jobs reported.</p> :
         <dl className="v79-snapshot-values">{service.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>}
-        <p className="v79-unified-muted">Job status is not an invoice or payment balance. Reconciled billing totals are not supplied by this summary.</p>
+        {settlement?<><h3>Tiquet · classified settlement positions</h3><dl className="v79-snapshot-values">{settlement.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl><p className="v79-unified-muted">Classified jobs only. Invoice-stage figures are current adjusted positions, not the original invoice document values. Pre-invoice receipts are not necessarily deposits; recorded payments are not proof of bank settlement. Do not add to FFPRO revenue.</p></>:<p className="v79-unified-muted">Job status is not an invoice or payment balance. Reconciled billing totals are not supplied by this summary.</p>}
         <SourceLink apps={apps} id="app-tiquet" label="Open service jobs"/></div>}
       {platformOwner&&<div className="v79-source-snapshot"><h3>Website · CRM stage observations</h3>
         {websiteCounts.length ? <dl className="v79-snapshot-values">{websiteCounts.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl> : <p className="v79-unified-muted">CRM stage observations unavailable.</p>}
