@@ -1,3 +1,4 @@
+import {projectCustomerOverview} from "./customer-overview.mjs";
 import {customerOffer as offerProjection,customerOfferDigest as offerDigest,acceptedOfferMatches} from "./portal-offer.mjs";
 import {validateProposalPackage} from "./service-catalogue.mjs";
 import {careAction,careGovernance,currentCarePolicy} from "./care-governance.mjs";
@@ -67,6 +68,7 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
  }
  function append(s,key,record){s[key]??=[];if(s[key].length>=2000)throw fail(409,"Portal record capacity reached.");s[key].push(record);return record;}
  return {
+  async customerOverview(actor){const s=await operations.list(actor);return projectCustomerOverview(s,{ownerOrganizationId,organizationActive});},
   async list(actor){const s=await operations.list(actor);return {portals:s.portals||[],grants:s.portalGrants||[],projects:s.portalProjects||[],content:s.portalContent||[],attachments:s.portalAttachments||[],training:s.portalTraining||[],proposalAcceptances:s.portalProposalAcceptances||[],projectMappings:s.portalProjectMappings||[],conversionHandoffs:s.portalConversionHandoffs||[],commercialCommitments:s.portalCommercialCommitments||[],commercialReviews:s.portalCommercialReviews||[]};},
   async careDecision(actor,input){return operations.portalMutation(actor,s=>{if(input?.action==="portal-reply"){const r=(s.portalSupportReceipts||[]).find(x=>x.reference===input.data?.reference);if(!r)throw fail(404,"Confirmed support request unavailable.");customer(s,{organizationId:r.organizationId,userId:r.userId},r.organizationId);}return careAction(s,actor,input);});},
   async careReport(actor,supportBridge){
@@ -457,6 +459,7 @@ export function mountCustomerPortal(app,{portal,requireAuth,ownerContext,session
  const owner=req=>{const actor=ownerContext(req);if(!actor)throw Object.assign(Error("Founder MFA required."),{status:403,publicMessage:"Founder MFA required."});return actor;};
  const write=fn=>respond(async req=>{const a=owner(req);if(!sameOrigin(req)||!freshMfa(req))throw Object.assign(Error("Fresh founder MFA required."),{status:403,publicMessage:"Fresh founder MFA required."});const end=beginWrite();try{return await fn(a,req.body);}finally{end();}});
  app.get("/api/operations-centre/customer-portals",requireAuth,respond(req=>portal.list(owner(req))));
+ app.get("/api/operations-centre/customer-overview",requireAuth,respond(req=>portal.customerOverview(owner(req))));
  app.post("/api/operations-centre/customer-portals/care-decision",requireAuth,write((a,b)=>portal.careDecision(a,b)));
  app.get("/api/operations-centre/customer-portals/care-report",requireAuth,respond(req=>portal.careReport(owner(req),supportBridge)));
  app.post("/api/operations-centre/customer-portals/qualification",requireAuth,write((a,b)=>portal.qualify(a,b)));

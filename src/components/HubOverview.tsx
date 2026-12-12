@@ -23,6 +23,7 @@ import { ModuleBoundary } from "./ModuleBoundary";
 import { SuiteShortcuts } from "./SuiteShortcuts";
 import { OwnerApprovalPreview } from "./OwnerApprovalPreview";
 import { CommercialSnapshot } from "./CommercialSnapshot";
+import { CustomerRecordOverview } from "./CustomerRecordOverview";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -574,6 +575,7 @@ export function HubOverview({
           <ol className="v79-journey">{["Lead","Project","Delivery","Invoice","Payment","Visibility"].map((stage, i) => <li key={stage}><span>{i+1}</span><strong>{stage}</strong></li>)}</ol>
         </section>
         <ModuleBoundary label="Commercial and customer overview"><CommercialSnapshot sources={summaries || {}} apps={ecosystemApps} platformOwner={user.platformOperator === true}/></ModuleBoundary>
+        {user.platformOperator === true && user.ownerAgent === true && <ModuleBoundary label="Linked customer records"><CustomerRecordOverview /></ModuleBoundary>}
         <div className="v79-bottom-grid">
           <section className="v79-attention" aria-labelledby="workspace-attention">
             <div className="v79-section-heading"><div><h2 id="workspace-attention">Needs your attention</h2><p>A clearer view of what to do next.</p></div><span className="v79-count">{actions.length}</span></div>

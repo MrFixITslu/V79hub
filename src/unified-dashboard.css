@@ -106,3 +106,13 @@
 .v79-snapshot-values dd { font-size:17px; font-weight:700; margin:3px 0 0; overflow-wrap:anywhere; }
 .v79-unified-panel > .v79-text-button { margin-right:10px; }
 @media(max-width:390px) { .v79-snapshot-values { grid-template-columns:1fr; } }
+
+.v79-record-selector { display:flex; flex-direction:column; gap:5px; max-width:420px; color:var(--v79-ink); font-size:12px; font-weight:600; margin:12px 0; }
+.v79-record-selector select { border:1px solid var(--v79-line); border-radius:8px; padding:9px; background:var(--v79-surface); color:var(--v79-ink); width:100%; }
+.v79-record-list { display:grid; gap:8px; margin:12px 0; }
+.v79-record-list article { padding:12px; background:var(--v79-soft); border:1px solid var(--v79-line); border-radius:9px; }
+.v79-record-list h3 { font-size:14px; font-weight:700; }
+.v79-record-list dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:9px 0; }
+.v79-record-list dt,.v79-record-list p { font-size:11px; color:var(--v79-muted); }
+.v79-record-list dd { font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+@media(max-width:600px) { .v79-record-list dl { grid-template-columns:1fr; } }
