@@ -15,10 +15,12 @@ import {
   Wallet,
 } from "lucide-react";
 import "../workspace.css";
+import "../unified-dashboard.css";
 import { EcosystemApp, User, ViewState } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
 import { canAccessHubView } from "../lib/hubNavigation";
 import { ModuleBoundary } from "./ModuleBoundary";
+import { SuiteShortcuts } from "./SuiteShortcuts";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -479,6 +481,24 @@ export function HubOverview({
       color: "text-[#ff9a3d]",
       glow: "from-[#FF7A00]/22 to-transparent",
     },
+    {
+      key: "tiquet",
+      label: "Service clients",
+      value: summaries?.tiquet?.status === "ok" ? countMetric(tiquet.clients) : "—",
+      detail: "Tiquet client records · not an active-client count",
+      icon: Headphones,
+      color: "text-[#62c7ff]",
+      glow: "",
+    },
+    {
+      key: "academy",
+      label: "Course enrolments",
+      value: summaries?.academy?.status === "ok" ? countMetric(academy.enrolledCourses) : "—",
+      detail: "Academy enrolled courses",
+      icon: GraduationCap,
+      color: "text-[#52e6c2]",
+      glow: "",
+    },
   ] as const;
   const visibleMetricCards = metricCards.filter((metric) => visibleKeys.has(metric.key));
 
@@ -488,11 +508,12 @@ export function HubOverview({
         <section className="v79-hero" aria-labelledby="workspace-welcome">
           <div className="v79-hero-copy">
             <div className="v79-eyebrow"><Sparkles size={16} aria-hidden="true" /> VISION79 BUSINESS WORKSPACE</div>
-            <h1 id="workspace-welcome">{greeting}{user.fullName ? `, ${user.fullName.trim().split(/\s+/)[0]}` : ""}.</h1>
-            <p>Your business, one command centre.</p>
+            <h1 id="workspace-welcome">Unified Hub</h1>
+            <p>{greeting}{user.fullName ? `, ${user.fullName.trim().split(/\s+/)[0]}` : ""}. Manage your business across the Vision79 suite.</p>
             <div className="v79-hero-actions">
               {canAccessHubView("connections", user) && <button type="button" onClick={() => onNavigate("connections")} className="v79-primary">Explore my apps <ArrowUpRight size={18} /></button>}
               <span>{organizationName}</span>
+              {user.platformOperator === true && canAccessHubView("admin", user) && <button type="button" className="v79-secondary" onClick={() => onNavigate("admin")}>Platform Administration</button>}
             </div>
           </div>
           <aside className="v79-focus" aria-label="Workspace activity summary">
@@ -510,38 +531,40 @@ export function HubOverview({
 
         {loadError && <div className="v79-error" role="alert"><AlertTriangle size={20} />{loadError}</div>}
 
-        <section className="v79-apps" aria-labelledby="workspace-apps">
-          <div className="v79-section-heading">
-            <div><div className="v79-eyebrow">YOUR CONNECTED TOOLS</div><h2 id="workspace-apps">Your workspace apps</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>
-            {canAccessHubView("connections", user) && <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>}
-          </div>
-          <div className="v79-app-grid">
-            {visibleAppCards.map(card=><ModuleBoundary key={card.key} label={card.shortName}>
-              <ProductCard card={card} ecosystemApps={ecosystemApps} summaryValue={summaries?.[card.key]} rawSummary={dashboard?.apps[card.key]}/>
-            </ModuleBoundary>)}
-          </div>
-          {visibleAppCards.length === 0 && <div className="v79-empty"><Activity size={24} /><h3>No enabled applications</h3><p>Your workspace apps will appear here when access is enabled.</p></div>}
-        </section>
-
         <section className="v79-performance" aria-labelledby="workspace-performance">
           <div className="v79-section-heading"><div><h2 id="workspace-performance">Performance overview</h2><p>Connected product metrics, with their own reporting periods.</p></div><span className="v79-section-note"><Activity size={16} />{availableSummaryCount} of {visibleAppCards.length} sources reporting</span></div>
           <div className="v79-kpi-grid">{visibleMetricCards.map((metric) => {
             const Icon = metric.icon;
             const summary = summaries?.[metric.key];
             const meta = statusMeta(summary);
-            return <article key={metric.key} className="v79-kpi" data-product={metric.key}>
+            return <article key={metric.key+":"+metric.label} className="v79-kpi" data-product={metric.key}>
               <div className="v79-kpi-top"><span className="v79-product-icon"><Icon size={19} /></span><span className="v79-status" data-status={meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
               <h3>{metric.label}</h3><div className="v79-kpi-value" data-long={metric.value.length > 8} title={metric.value}>{metric.value}</div><p>{metric.detail}</p>
             </article>;
           })}</div>
         </section>
 
+        <div className="v79-unified-middle">
+          <section className="v79-unified-panel" aria-labelledby="unified-apps-heading">
+            <div className="v79-section-heading"><div><h2 id="unified-apps-heading">My Apps</h2><p>Your connected applications and workspace tools.</p></div></div>
+            <SuiteShortcuts apps={ecosystemApps} user={user} onNavigate={onNavigate} />
+          </section>
         <section className="v79-attention" aria-labelledby="workspace-activity">
-          <div className="v79-section-heading"><div><h2 id="workspace-activity">Live activity</h2><p>Verified metric changes observed in this dashboard session.</p></div><span className="v79-count">{activity.filter(item=>visibleKeys.has(item.key)).length}</span></div>
+          <div className="v79-section-heading"><div><h2 id="workspace-activity">Today · Operations</h2><p>Verified metric changes observed in this dashboard session.</p></div><span className="v79-count">{activity.filter(item=>visibleKeys.has(item.key)).length}</span></div>
           <div className="v79-action-list" aria-live="polite">{activity.filter(item=>visibleKeys.has(item.key)).map((item,index)=>
             <div key={item.at+item.key+item.label+index} className="v79-action" data-product={item.key}><Activity size={20}/><div><h3>{appCards.find(card=>card.key===item.key)?.shortName}: {item.label}</h3><p>{item.before} → {item.after} · {new Date(item.at).toLocaleTimeString("en-GB",{timeZone:"America/St_Lucia",hour:"2-digit",minute:"2-digit",second:"2-digit"})} AST</p></div></div>)}
             {activity.filter(item=>visibleKeys.has(item.key)).length===0 && <div className="v79-empty"><Activity size={20}/><h3>No metric changes observed yet</h3><p>Changes will appear when connected applications report updated values.</p></div>}
           </div>
+        </section>
+          {user.platformOperator === true && canAccessHubView("assistant", user) && <section className="v79-unified-panel" aria-labelledby="unified-approval-heading">
+            <div className="v79-section-heading"><div><h2 id="unified-approval-heading">Pending approvals</h2><p>Review actual owner proposals in the existing approval inbox.</p></div></div>
+            <button type="button" className="v79-text-button" onClick={() => onNavigate("assistant")}>Open approval inbox <ArrowUpRight size={16}/></button>
+            <p className="v79-unified-muted">Approval totals are not available on this dashboard yet.</p>
+          </section>}
+        </div>
+        <section className="v79-unified-panel" aria-labelledby="commercial-journey-heading">
+          <div className="v79-section-heading"><div><h2 id="commercial-journey-heading">Commercial journey</h2><p>Workflow guide · live stage totals are not yet available here.</p></div></div>
+          <ol className="v79-journey">{["Lead","Project","Delivery","Invoice","Payment","Visibility"].map((stage, i) => <li key={stage}><span>{i+1}</span><strong>{stage}</strong></li>)}</ol>
         </section>
         <div className="v79-bottom-grid">
           <section className="v79-attention" aria-labelledby="workspace-attention">
@@ -567,6 +590,20 @@ export function HubOverview({
             })}</div>}
           </section>
         </div>
+        {user.platformOperator === true && canAccessHubView("assistant",user) && <section className="v79-unified-panel" aria-labelledby="unified-skills-heading"><div className="v79-section-heading"><div><h2 id="unified-skills-heading">Skills &amp; automation</h2><p>Manage owner actions, audit and approvals in AI Workforce. This shortcut does not grant additional permissions.</p></div><button className="v79-text-button" type="button" onClick={() => onNavigate("assistant")}>Open AI Workforce <ArrowUpRight size={16}/></button></div></section>}
+        <section className="v79-apps" aria-labelledby="workspace-apps">
+          <div className="v79-section-heading">
+            <div><div className="v79-eyebrow">SOURCE DATA</div><h2 id="workspace-apps">Application details</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>
+            {canAccessHubView("connections", user) && <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>}
+          </div>
+          <div className="v79-app-grid">
+            {visibleAppCards.map(card=><ModuleBoundary key={card.key} label={card.shortName}>
+              <ProductCard card={card} ecosystemApps={ecosystemApps} summaryValue={summaries?.[card.key]} rawSummary={dashboard?.apps[card.key]}/>
+            </ModuleBoundary>)}
+          </div>
+          {visibleAppCards.length === 0 && <div className="v79-empty"><Activity size={24} /><h3>No enabled applications</h3><p>Application details will appear here when access is enabled.</p></div>}
+        </section>
+
         <footer className="v79-footer"><strong>Vision79 <span>From Vision to Value.</span></strong><span>Private data stays in each product. Your Hub brings the signals together.</span></footer>
       </div>
     </div>

@@ -108,7 +108,7 @@ export function CommandPalette({ user, organizationId,onViewChange }: CommandPal
         className="flex h-9 items-center gap-2 rounded-xl border border-[#1a3854] bg-[#091728] px-2.5 text-slate-400 hover:border-[#2b5275] hover:text-[#55c7ff]"
       >
         <Search className="h-4 w-4" />
-        <span className="hidden xl:inline text-xs">Search</span>
+        <span className="hidden xl:inline text-xs">Search V79 Hub or type a command</span><kbd className="hidden 2xl:inline v79-command-key">Ctrl K</kbd>
       </button>
       {open && (
         <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[min(15vh,8rem)]">

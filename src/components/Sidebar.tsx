@@ -12,7 +12,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { ViewState, User } from "../types";
+import { ViewState, User, EcosystemApp } from "../types";
+import { SuiteShortcuts } from "./SuiteShortcuts";
 
 interface SidebarProps {
   currentView: ViewState;
@@ -20,6 +21,7 @@ interface SidebarProps {
   onLogout: () => void;
   user: User;
   organizationName?: string;
+  ecosystemApps: EcosystemApp[];
 }
 
 type NavItem = {
@@ -35,6 +37,7 @@ export function Sidebar({
   onLogout,
   user,
   organizationName = "V79 Digital",
+  ecosystemApps,
 }: SidebarProps) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const permissions = new Set<ViewState>(user.permissions || ["overview"]);
@@ -44,7 +47,7 @@ export function Sidebar({
     permissions.has(view);
 
   const primary: NavItem[] = [
-    { view: "overview", label: "Overview", icon: Home, visible: true },
+    { view: "overview", label: "Dashboard", icon: Home, visible: true },
     { view: "connections", label: "My Apps", icon: Grid3X3, visible: can("connections") },
     { view: "team", label: "Team & Access", icon: Users, visible: can("team") },
     { view: "security", label: "Security", icon: ShieldCheck, visible: can("security") },
@@ -61,12 +64,13 @@ export function Sidebar({
   return (
     <>
       <aside aria-label="Primary workspace navigation" className="v79-sidebar hidden lg:flex">
-        <div className="v79-brand"><span className="v79-brand-mark">V<span>79</span></span><div><strong>Vision<span>79</span></strong><small>From Vision to Value.</small></div></div>
+        <div className="v79-brand"><img className="v79-official-brand" src="/brand/vision79-official-company.png" alt="Vision79 Digital" /><small>From Vision to Value.</small></div>
         <nav className="v79-side-nav"><div className="v79-nav-label">WORKSPACE</div>
           {primary.filter((item) => item.visible).map((item) => {
             const Icon = item.icon;
             return <button key={item.view} onClick={() => onViewChange(item.view)} className={buttonClass(item.view)} aria-current={active(item.view) ? "page" : undefined}><Icon size={19} /><span>{item.label}</span>{active(item.view) && <span className="v79-nav-dot" />}</button>;
           })}
+          <div className="v79-nav-group"><div className="v79-nav-label">APPLICATIONS</div><SuiteShortcuts apps={ecosystemApps} user={user} onNavigate={onViewChange} compact /></div>
           {user.ownerAgent && <div className="v79-nav-group"><div className="v79-nav-label">INTELLIGENCE</div><button onClick={() => onViewChange("assistant")} className={buttonClass("assistant")} aria-current={active("assistant") ? "page" : undefined}><Bot size={19} /><span>Owner Assistant</span><Sparkles size={15} /></button></div>}
           {user.platformOperator && <div className="v79-nav-group"><div className="v79-nav-label">ADMINISTRATION</div><button onClick={() => onViewChange("admin")} className={buttonClass("admin")} aria-current={active("admin") ? "page" : undefined}><Settings2 size={19} /><span>Platform Admin</span></button></div>}
         </nav>
