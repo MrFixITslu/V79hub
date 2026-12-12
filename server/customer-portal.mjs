@@ -69,6 +69,32 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
  function append(s,key,record){s[key]??=[];if(s[key].length>=2000)throw fail(409,"Portal record capacity reached.");s[key].push(record);return record;}
  return {
   async customerOverview(actor){const s=await operations.list(actor);return projectCustomerOverview(s,{ownerOrganizationId,organizationActive});},
+  // One explicit owner-selected commitment per request. Use the existing verified
+  // receipt and conversion bridge, never infer delivery/payment from task completion.
+  async customerProjectEvidence(actor,commitmentId,liveActor){
+   if(!uuid(commitmentId)||typeof liveActor!=="function")throw fail(404,"Recorded project unavailable.");
+   const select=s=>{
+    const view=projectCustomerOverview(s,{ownerOrganizationId,organizationActive});
+    const customer=view.customers.find(c=>c.commitments.some(r=>r.commitmentId===commitmentId));
+    const row=customer?.commitments.find(r=>r.commitmentId===commitmentId);
+    if(!row?.projectId||!row.jobId)throw fail(404,"Current recorded project mapping unavailable.");
+    const raw=s.portalCommercialCommitments.find(c=>c.id===commitmentId);
+    const map=(s.portalProjectMappings||[]).filter(m=>m.organizationId===customer.organizationId&&m.projectId===row.projectId).at(-1);
+    if(!map||!uuid(map.id)||map.acceptanceId!==raw.acceptanceId||map.jobId!==row.jobId)throw fail(404,"Current recorded project mapping unavailable.");
+    return {org:customer.organizationId,row,map};
+   };
+   const before=select(await operations.list(actor));
+   const {sourceOrg,receipt}=await source(await operations.list(actor),before.org,{mappingId:before.map.id,projectId:before.map.projectId,eventDigest:before.map.eventDigest});
+   if(sourceOrg!==ownerOrganizationId||receipt.projectId!==before.row.projectId||receipt.jobId!==before.row.jobId)throw fail(404,"Verified project receipt unavailable.");
+   const latest=(await readProgress(sourceOrg,receipt))[0];
+   const current=liveActor();
+   if(!current||current.userId!==actor.userId||current.organizationId!==actor.organizationId)throw fail(403,"Current founder session required.");
+   const after=select(await operations.list(current));
+   if(JSON.stringify(after)!==JSON.stringify(before)||!liveActor())throw fail(409,"Recorded mapping changed; refresh.");
+   const age=Date.now()-Date.parse(latest?.observedAt||"");
+   const valid=latest?.valid===true&&Number.isFinite(age)&&age>=0&&age<=86400000&&Number.isSafeInteger(latest.taskCount)&&latest.taskCount>0&&latest.taskCount<=2000&&Number.isSafeInteger(latest.completedCount)&&latest.completedCount>=0&&latest.completedCount<=latest.taskCount;
+   return {scope:"verified-provider-planning-receipt",commitmentId,projectId:receipt.projectId,jobId:receipt.jobId,status:valid?"planning-progress":"approval-recorded",observedAt:valid?latest.observedAt:null,taskCount:valid?latest.taskCount:null,completedCount:valid?latest.completedCount:null};
+  },
   async list(actor){const s=await operations.list(actor);return {portals:s.portals||[],grants:s.portalGrants||[],projects:s.portalProjects||[],content:s.portalContent||[],attachments:s.portalAttachments||[],training:s.portalTraining||[],proposalAcceptances:s.portalProposalAcceptances||[],projectMappings:s.portalProjectMappings||[],conversionHandoffs:s.portalConversionHandoffs||[],commercialCommitments:s.portalCommercialCommitments||[],commercialReviews:s.portalCommercialReviews||[]};},
   async careDecision(actor,input){return operations.portalMutation(actor,s=>{if(input?.action==="portal-reply"){const r=(s.portalSupportReceipts||[]).find(x=>x.reference===input.data?.reference);if(!r)throw fail(404,"Confirmed support request unavailable.");customer(s,{organizationId:r.organizationId,userId:r.userId},r.organizationId);}return careAction(s,actor,input);});},
   async careReport(actor,supportBridge){
@@ -460,6 +486,13 @@ export function mountCustomerPortal(app,{portal,requireAuth,ownerContext,session
  const write=fn=>respond(async req=>{const a=owner(req);if(!sameOrigin(req)||!freshMfa(req))throw Object.assign(Error("Fresh founder MFA required."),{status:403,publicMessage:"Fresh founder MFA required."});const end=beginWrite();try{return await fn(a,req.body);}finally{end();}});
  app.get("/api/operations-centre/customer-portals",requireAuth,respond(req=>portal.list(owner(req))));
  app.get("/api/operations-centre/customer-overview",requireAuth,respond(req=>portal.customerOverview(owner(req))));
+ app.get("/api/operations-centre/customer-overview/:commitmentId/progress",requireAuth,respond(req=>{
+  const actor=owner(req);
+  return portal.customerProjectEvidence(actor,String(req.params.commitmentId),()=>{
+   const live=liveSessionContext(req),current=ownerContext(req);
+   return live&&current&&live.userId===actor.userId&&live.organizationId===actor.organizationId&&current.userId===actor.userId&&current.organizationId===actor.organizationId?current:null;
+  });
+ }));
  app.post("/api/operations-centre/customer-portals/care-decision",requireAuth,write((a,b)=>portal.careDecision(a,b)));
  app.get("/api/operations-centre/customer-portals/care-report",requireAuth,respond(req=>portal.careReport(owner(req),supportBridge)));
  app.post("/api/operations-centre/customer-portals/qualification",requireAuth,write((a,b)=>portal.qualify(a,b)));

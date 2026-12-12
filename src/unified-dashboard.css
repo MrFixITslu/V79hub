@@ -116,3 +116,9 @@
 .v79-record-list dt,.v79-record-list p { font-size:11px; color:var(--v79-muted); }
 .v79-record-list dd { font-size:12px; font-weight:600; overflow-wrap:anywhere; }
 @media(max-width:600px) { .v79-record-list dl { grid-template-columns:1fr; } }
+
+.v79-record-totals h3 { font-size:13px; font-weight:700; margin:12px 0 8px; }
+.v79-record-totals dd { font-size:15px; }
+.v79-project-evidence { margin-top:8px; padding-top:8px; border-top:1px solid var(--v79-line); }
+.v79-project-evidence strong,.v79-project-evidence small { display:block; font-size:12px; }
+.v79-project-evidence progress { display:block; width:100%; max-width:360px; height:10px; margin:7px 0; accent-color:var(--v79-accent); }
