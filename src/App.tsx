@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { ViewState, User, EcosystemApp } from "./types";
 import { readHubView, canAccessHubView, hubViewUrl } from "./lib/hubNavigation";
 import { Sidebar } from "./components/Sidebar";
 import { Login } from "./components/Login";
 import { InviteAcceptance } from "./components/InviteAcceptance";
 import { TeamInviteAcceptance } from "./components/TeamInviteAcceptance";
-import { UserManagement } from "./components/UserManagement";
+
 import { AppSwitcher } from "./components/AppSwitcher";
 import { CommandPalette } from "./components/CommandPalette";
 import { CustomerHelp } from "./components/CustomerHelp";
@@ -18,13 +18,21 @@ import { WorkspaceNotifications } from "./components/WorkspaceNotifications";
 import { HubOverview } from "./components/HubOverview";
 import { OwnerSkillsSettings, canShowOwnerSkills } from "./components/OwnerSkillsSettings";
 import { ModuleBoundary } from "./components/ModuleBoundary";
-import { WorkspaceConnections } from "./components/WorkspaceConnections";
-import { WorkspaceTeam } from "./components/WorkspaceTeam";
-import { WorkspaceSecurity } from "./components/WorkspaceSecurity";
-import { WorkspaceBilling } from "./components/WorkspaceBilling";
-import { AdminConsole } from "./components/AdminConsole";
-import { OwnerAssistant } from "./components/OwnerAssistant";
+
+
+
+
+
+
 import { CheckCircle2, AlertCircle, RotateCw, Sun, Moon, ShieldCheck, LogOut, ChevronDown } from "lucide-react";
+
+const WorkspaceConnections = lazy(() => import("./components/WorkspaceConnections").then(m=>({default:m.WorkspaceConnections})));
+const WorkspaceTeam = lazy(() => import("./components/WorkspaceTeam").then(m=>({default:m.WorkspaceTeam})));
+const WorkspaceSecurity = lazy(() => import("./components/WorkspaceSecurity").then(m=>({default:m.WorkspaceSecurity})));
+const WorkspaceBilling = lazy(() => import("./components/WorkspaceBilling").then(m=>({default:m.WorkspaceBilling})));
+const AdminConsole = lazy(() => import("./components/AdminConsole").then(m=>({default:m.AdminConsole})));
+const OwnerAssistant = lazy(() => import("./components/OwnerAssistant").then(m=>({default:m.OwnerAssistant})));
+const UserManagement = lazy(() => import("./components/UserManagement").then(m=>({default:m.UserManagement})));
 
 export default function App() {
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -544,6 +552,7 @@ export default function App() {
         )}
 
         <ModuleBoundary key={requestScope+":"+currentView} label={viewLabel[currentView]||"Workspace view"} onExit={currentView!=="overview"?()=>setCurrentView("overview"):undefined}>
+        <Suspense fallback={<p role="status" className="p-4 text-sm">Loading workspace view…</p>}>
         {(currentView === "overview" || currentView === "dashboard") && (
           <HubOverview key={JSON.stringify([requestScope, user.platformOperator === true])} ecosystemApps={ecosystemApps} onNavigate={setCurrentView} user={user} organizationName={organizationName} />
         )}
@@ -582,6 +591,7 @@ export default function App() {
             currentUserId={user.id}
           />
         )}
+        </Suspense>
         </ModuleBoundary>
       </main>
     </div>

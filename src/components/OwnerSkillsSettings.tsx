@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { BookOpen, ChevronDown } from "lucide-react";
 import type { User } from "../types";
 import { ModuleBoundary } from "./ModuleBoundary";
-import { WorkforceSkillManager } from "./WorkforceSkillManager";
+const WorkforceSkillManager=lazy(()=>import("./WorkforceSkillManager").then(m=>({default:m.WorkforceSkillManager})));
 
 /** Presentation gate only. The existing registry independently checks owner identity,
  * same-origin mutations, signed integrity and fresh MFA for active assignments. */
@@ -27,7 +27,7 @@ export function OwnerSkillsSettings({ user, context }: {
     </div>
     <p className="v79-unified-muted">Use the existing protected skill library, version history and approval controls. This does not change workspace membership or grant execution authority.</p>
     <div id={panelId} hidden={!expanded}>
-      {opened && <ModuleBoundary label="Owner skill settings"><WorkforceSkillManager /></ModuleBoundary>}
+      {opened && <ModuleBoundary label="Owner skill settings"><Suspense fallback={<p role="status">Loading Skills…</p>}><WorkforceSkillManager /></Suspense></ModuleBoundary>}
     </div>
   </section>;
 }
