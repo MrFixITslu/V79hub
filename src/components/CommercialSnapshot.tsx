@@ -34,15 +34,22 @@ export function CommercialSnapshot({sources,apps,platformOwner}:{sources:Sources
   const w=platformOwner ? freshMetrics(sources.website) : null;
   const service=serviceStatusSnapshot(t);
   const portfolio=f ? commercialPortfolioRows(f) : [];
+  const websiteCounts=w ? [{label:"New leads",value:countMetric(w.newLeads)},{label:"Qualified or meeting scheduled",value:countMetric(w.qualifiedLeads)},{label:"Proposal sent or negotiation",value:countMetric(w.proposalsSent)},{label:"Won or converted",value:countMetric(w.wonCustomers)}] : [];
   return <div className="v79-bottom-grid">
     <section className="v79-unified-panel" aria-labelledby="commercial-snapshot-heading">
       <div className="v79-section-heading"><div><h2 id="commercial-snapshot-heading">Commercial snapshot</h2><p>Independent source records, not a combined transaction funnel.</p></div><ClipboardList size={20} aria-hidden="true"/></div>
       {assigned("app-tiquet") && <div className="v79-source-snapshot"><h3>Tiquet · current job status</h3>
         {service===null ? <p className="v79-unified-muted">Job status totals unavailable or not reconciled.</p> : service.length===0 ? <p className="v79-unified-muted">No jobs reported.</p> :
         <dl className="v79-snapshot-values">{service.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>}
+        <p className="v79-unified-muted">Job status is not an invoice or payment balance. Reconciled billing totals are not supplied by this summary.</p>
         <SourceLink apps={apps} id="app-tiquet" label="Open service jobs"/></div>}
+      {platformOwner&&<div className="v79-source-snapshot"><h3>Website · CRM stage observations</h3>
+        {websiteCounts.length ? <dl className="v79-snapshot-values">{websiteCounts.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl> : <p className="v79-unified-muted">CRM stage observations unavailable.</p>}
+        <p className="v79-unified-muted">These source counts are not a reconciled open funnel. Open pipeline value is unavailable: the legacy estimate total includes won records and does not identify each estimate's currency.</p>
+        <SourceLink apps={apps} id="app-website" label="Review Website CRM pipeline"/></div>}
       {assigned("app-ffpro") && <div className="v79-source-snapshot"><h3>FFPRO · verified project portfolio</h3>
         {portfolio.length ? <dl className="v79-snapshot-values">{portfolio.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl> : <p className="v79-unified-muted">Project portfolio not reported by this source.</p>}
+        <p className="v79-unified-muted">Amounts cover verified FFPRO projects only, separated by currency. Do not add these to POS sales or historical commitments.</p>
         <SourceLink apps={apps} id="app-ffpro" label="Review finance and projects"/></div>}
       {!assigned("app-tiquet")&&!assigned("app-ffpro")&&<p className="v79-unified-muted">No assigned commercial reporting sources.</p>}
       <p className="v79-unified-muted">Cross-system lifecycle totals require verified record links. Unlinked records are never merged.</p>

@@ -117,6 +117,8 @@ export function commercialPortfolioRows(m: MetricRecord): Array<{label:string;va
     if(!verified||typeof revenue!=="number"||typeof cost!=="number"||typeof margin!=="number"||
        ![revenue,cost,margin].every(Number.isSafeInteger)||revenue<0||cost<0||revenue-cost!==margin)return unknown;
     rows.push({label:"Verified margin "+currency,value:moneyMetric(margin/100,{currency})});
+    rows.push({label:"Recognised project revenue "+currency,value:moneyMetric(revenue/100,{currency})});
+    rows.push({label:"Verified project cost "+currency,value:moneyMetric(cost/100,{currency})});
   }
   return rows;
 }
