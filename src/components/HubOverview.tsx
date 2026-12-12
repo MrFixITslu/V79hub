@@ -21,6 +21,7 @@ import { appLaunchUrl } from "../lib/appLaunch";
 import { canAccessHubView } from "../lib/hubNavigation";
 import { ModuleBoundary } from "./ModuleBoundary";
 import { SuiteShortcuts } from "./SuiteShortcuts";
+import { OwnerApprovalPreview } from "./OwnerApprovalPreview";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -556,11 +557,7 @@ export function HubOverview({
             {activity.filter(item=>visibleKeys.has(item.key)).length===0 && <div className="v79-empty"><Activity size={20}/><h3>No metric changes observed yet</h3><p>Changes will appear when connected applications report updated values.</p></div>}
           </div>
         </section>
-          {user.platformOperator === true && canAccessHubView("assistant", user) && <section className="v79-unified-panel" aria-labelledby="unified-approval-heading">
-            <div className="v79-section-heading"><div><h2 id="unified-approval-heading">Pending approvals</h2><p>Review actual owner proposals in the existing approval inbox.</p></div></div>
-            <button type="button" className="v79-text-button" onClick={() => onNavigate("assistant")}>Open approval inbox <ArrowUpRight size={16}/></button>
-            <p className="v79-unified-muted">Approval totals are not available on this dashboard yet.</p>
-          </section>}
+          {user.platformOperator === true && canAccessHubView("assistant", user) && <ModuleBoundary label="Owner approval preview"><OwnerApprovalPreview onOpen={()=>onNavigate("assistant")} /></ModuleBoundary>}
         </div>
         <section className="v79-unified-panel" aria-labelledby="commercial-journey-heading">
           <div className="v79-section-heading"><div><h2 id="commercial-journey-heading">Commercial journey</h2><p>Workflow guide · live stage totals are not yet available here.</p></div></div>

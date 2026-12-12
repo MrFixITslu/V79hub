@@ -43,7 +43,8 @@ test("unassigned or not-ready services never get a launch href", () => {
 test("dashboard preserves source-truth contract and labels unverified counts honestly", () => {
   const src = readFileSync(new URL("../src/components/HubOverview.tsx",import.meta.url),"utf8");
   assert.match(src,/fetch\("\/api\/dashboard\/summary"/);
-  assert.match(src,/Approval totals are not available on this dashboard yet/);
+  assert.match(src,/OwnerApprovalPreview/);
+  assert.match(src,/user\.platformOperator === true && canAccessHubView\("assistant", user\)/);
   assert.match(src,/Workflow guide · live stage totals are not yet available/);
   assert.match(src,/Application details/);
   assert.match(src,/Course enrolments/);
