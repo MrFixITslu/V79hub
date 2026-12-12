@@ -1,7 +1,7 @@
 import { ArrowUpRight, Users, ClipboardList, ShieldCheck } from "lucide-react";
 import type { EcosystemApp } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
-import { countMetric, numericMetric, isFreshSourceTimestamp, commercialPortfolioRows } from "../lib/dashboardTruth";
+import { countMetric, numericMetric, isFreshSourceTimestamp, commercialPortfolioRows, openPipelineRows } from "../lib/dashboardTruth";
 
 type Source = { status: string; sourceReportedAt?: string | null; metrics?: Record<string, unknown> };
 type Sources = Partial<Record<"tiquet"|"ffpro"|"marketing"|"website"|"pos", Source>>;
@@ -34,6 +34,7 @@ export function CommercialSnapshot({sources,apps,platformOwner}:{sources:Sources
   const w=platformOwner ? freshMetrics(sources.website) : null;
   const service=serviceStatusSnapshot(t);
   const portfolio=f ? commercialPortfolioRows(f) : [];
+  const openPipeline=w?openPipelineRows(w.openPipeline):null;
   const websiteCounts=w ? [{label:"New leads",value:countMetric(w.newLeads)},{label:"Qualified or meeting scheduled",value:countMetric(w.qualifiedLeads)},{label:"Proposal sent or negotiation",value:countMetric(w.proposalsSent)},{label:"Won or converted",value:countMetric(w.wonCustomers)}] : [];
   return <div className="v79-bottom-grid">
     <section className="v79-unified-panel" aria-labelledby="commercial-snapshot-heading">
@@ -45,7 +46,7 @@ export function CommercialSnapshot({sources,apps,platformOwner}:{sources:Sources
         <SourceLink apps={apps} id="app-tiquet" label="Open service jobs"/></div>}
       {platformOwner&&<div className="v79-source-snapshot"><h3>Website · CRM stage observations</h3>
         {websiteCounts.length ? <dl className="v79-snapshot-values">{websiteCounts.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl> : <p className="v79-unified-muted">CRM stage observations unavailable.</p>}
-        <p className="v79-unified-muted">These source counts are not a reconciled open funnel. Open pipeline value is unavailable: the legacy estimate total includes won records and does not identify each estimate's currency.</p>
+        {openPipeline?<><dl className="v79-snapshot-values">{openPipeline.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl><p className="v79-unified-muted">Classified open estimates only; not committed or recognised revenue. Unclassified amounts are excluded.</p></>:<p className="v79-unified-muted">These source counts are not a reconciled open funnel. Open pipeline value is unavailable: the legacy estimate total includes won records and does not identify each estimate's currency.</p>}
         <SourceLink apps={apps} id="app-website" label="Review Website CRM pipeline"/></div>}
       {assigned("app-ffpro") && <div className="v79-source-snapshot"><h3>FFPRO · verified project portfolio</h3>
         {portfolio.length ? <dl className="v79-snapshot-values">{portfolio.map(row=><div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl> : <p className="v79-unified-muted">Project portfolio not reported by this source.</p>}

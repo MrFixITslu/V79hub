@@ -122,3 +122,18 @@ export function commercialPortfolioRows(m: MetricRecord): Array<{label:string;va
   }
   return rows;
 }
+
+export function openPipelineRows(value: unknown): Array<{label:string;value:string}> | null {
+  if(!value||typeof value!=="object"||Array.isArray(value))return null;
+  const p=value as Record<string,unknown>;
+  const counts=[p.openCount,p.classifiedCount,p.unclassifiedCount];
+  if(!counts.every(v=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0))return null;
+  const [open,classified,unknown]=counts as number[];
+  if(open!==classified+unknown||!["complete","partial"].includes(String(p.status))||(p.status==="complete")!==(unknown===0))return null;
+  const money=[p.xcdMinor,p.usdMinor];
+  if(!money.every(v=>v===null||(typeof v==="number"&&Number.isSafeInteger(v)&&v>=0)))return null;
+  if(open===0 ? money.some(v=>v!==0) : classified===0 ? money.some(v=>v!==null) : money.every(v=>v===null))return null;
+  const rows=[{label:"Open opportunities",value:countMetric(open)},{label:"Unclassified estimates",value:countMetric(unknown)}];
+  for(const [i,currency] of ["XCD","USD"].entries())rows.push({label:"Classified open estimates "+currency,value:moneyMetric(money[i]===null?null:(money[i] as number)/100,{currency})});
+  return rows;
+}
