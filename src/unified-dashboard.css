@@ -97,3 +97,12 @@
 .v79-approval-preview-row svg { flex-shrink:0; color:var(--v79-unified-accent); }
 .v79-approval-preview-row strong { font-size:12px; font-weight:650; line-height:1.4; overflow-wrap:anywhere; }
 .v79-approval-preview-row small { display:block; font-size:11px; color:var(--v79-muted); margin-top:3px; }
+
+.v79-source-snapshot { padding:12px 0; border-bottom:1px solid var(--v79-line); }
+.v79-source-snapshot h3 { font-size:13px; font-weight:700; margin:0 0 8px; }
+.v79-snapshot-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }
+.v79-snapshot-values > div { background:var(--v79-soft); border:1px solid var(--v79-line); padding:9px; border-radius:8px; min-width:0; }
+.v79-snapshot-values dt { font-size:11px; color:var(--v79-muted); overflow-wrap:anywhere; }
+.v79-snapshot-values dd { font-size:17px; font-weight:700; margin:3px 0 0; overflow-wrap:anywhere; }
+.v79-unified-panel > .v79-text-button { margin-right:10px; }
+@media(max-width:390px) { .v79-snapshot-values { grid-template-columns:1fr; } }

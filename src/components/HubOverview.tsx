@@ -22,6 +22,7 @@ import { canAccessHubView } from "../lib/hubNavigation";
 import { ModuleBoundary } from "./ModuleBoundary";
 import { SuiteShortcuts } from "./SuiteShortcuts";
 import { OwnerApprovalPreview } from "./OwnerApprovalPreview";
+import { CommercialSnapshot } from "./CommercialSnapshot";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -500,6 +501,15 @@ export function HubOverview({
       color: "text-[#52e6c2]",
       glow: "",
     },
+    {
+      key: "pos",
+      label: "Critical replenishment",
+      value: summaries?.pos?.status === "ok" ? countMetric(pos.criticalReplenishmentItems) : "—",
+      detail: "POS reorder recommendations: order now, stockout risk or stocked out",
+      icon: AlertTriangle,
+      color: "text-[#ff6b72]",
+      glow: "",
+    },
   ] as const;
   const visibleMetricCards = metricCards.filter((metric) => visibleKeys.has(metric.key));
 
@@ -563,6 +573,7 @@ export function HubOverview({
           <div className="v79-section-heading"><div><h2 id="commercial-journey-heading">Commercial journey</h2><p>Workflow guide · live stage totals are not yet available here.</p></div></div>
           <ol className="v79-journey">{["Lead","Project","Delivery","Invoice","Payment","Visibility"].map((stage, i) => <li key={stage}><span>{i+1}</span><strong>{stage}</strong></li>)}</ol>
         </section>
+        <ModuleBoundary label="Commercial and customer overview"><CommercialSnapshot sources={summaries || {}} apps={ecosystemApps} platformOwner={user.platformOperator === true}/></ModuleBoundary>
         <div className="v79-bottom-grid">
           <section className="v79-attention" aria-labelledby="workspace-attention">
             <div className="v79-section-heading"><div><h2 id="workspace-attention">Needs your attention</h2><p>A clearer view of what to do next.</p></div><span className="v79-count">{actions.length}</span></div>
@@ -587,7 +598,7 @@ export function HubOverview({
             })}</div>}
           </section>
         </div>
-        {user.platformOperator === true && canAccessHubView("assistant",user) && <section className="v79-unified-panel" aria-labelledby="unified-skills-heading"><div className="v79-section-heading"><div><h2 id="unified-skills-heading">Skills &amp; automation</h2><p>Manage owner actions, audit and approvals in AI Workforce. This shortcut does not grant additional permissions.</p></div><button className="v79-text-button" type="button" onClick={() => onNavigate("assistant")}>Open AI Workforce <ArrowUpRight size={16}/></button></div></section>}
+        {user.platformOperator === true && canAccessHubView("assistant",user) && <section className="v79-unified-panel" aria-labelledby="unified-skills-heading"><div className="v79-section-heading"><div><h2 id="unified-skills-heading">Skills &amp; automation</h2><p>Manage owner actions, audit and approvals in AI Workforce. This shortcut does not grant additional permissions.</p></div><div><button className="v79-text-button" type="button" onClick={() => onNavigate("security")}>Settings · Skills <ArrowUpRight size={16}/></button><button className="v79-text-button" type="button" onClick={() => onNavigate("assistant")}>Open AI Workforce <ArrowUpRight size={16}/></button></div></div></section>}
         <section className="v79-apps" aria-labelledby="workspace-apps">
           <div className="v79-section-heading">
             <div><div className="v79-eyebrow">SOURCE DATA</div><h2 id="workspace-apps">Application details</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>

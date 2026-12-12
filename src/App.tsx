@@ -16,6 +16,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { CustomerHelp } from "./components/CustomerHelp";
 import { WorkspaceNotifications } from "./components/WorkspaceNotifications";
 import { HubOverview } from "./components/HubOverview";
+import { OwnerSkillsSettings, canShowOwnerSkills } from "./components/OwnerSkillsSettings";
 import { ModuleBoundary } from "./components/ModuleBoundary";
 import { WorkspaceConnections } from "./components/WorkspaceConnections";
 import { WorkspaceTeam } from "./components/WorkspaceTeam";
@@ -436,6 +437,7 @@ export default function App() {
                 <div className="text-[12px] font-bold text-white truncate">{organizationName}</div>
               </div>
             </div>
+            {workspaceSwitchEnabled && <button type="button" disabled={switchingWorkspace} onClick={()=>void handleSwitchWorkspace()} className="v79-secondary hidden sm:inline-flex" aria-label="Switch workspace by signing in again">Switch workspace <ChevronDown size={14}/></button>}
             <div className="hidden xl:flex items-center gap-2 text-[12px]">
               <span className="text-slate-600">/</span>
               <span className="font-semibold text-slate-400">{viewLabel[currentView] || "Workspace"}</span>
@@ -566,9 +568,9 @@ export default function App() {
           />
         )}
 
-        {currentView === "security" && canView("security") && <WorkspaceSecurity onNavigate={setCurrentView} />}
+        {currentView === "security" && canView("security") && <WorkspaceSecurity onNavigate={setCurrentView} skillsPanel={canShowOwnerSkills(user) ? <OwnerSkillsSettings user={user} context="business"/> : undefined} />}
         {currentView === "billing" && canView("billing") && <WorkspaceBilling onNavigate={setCurrentView} />}
-        {currentView === "admin" && canView("admin") && <AdminConsole ecosystemApps={ecosystemApps} />}
+        {currentView === "admin" && canView("admin") && <AdminConsole ecosystemApps={ecosystemApps} skillsPanel={canShowOwnerSkills(user) ? <OwnerSkillsSettings user={user} context="platform"/> : undefined} />}
         {currentView === "assistant" && canView("assistant") && <OwnerAssistant />}
 
         {currentView === "users" && isAdmin && (
