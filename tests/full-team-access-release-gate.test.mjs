@@ -144,6 +144,7 @@ async function startMock(product, secret, t) {
         return res.end(JSON.stringify({ error: "not provisioned" }));
       }
       return res.end(JSON.stringify({
+        ...(product === "tiquet" ? { product: "tiquet", organizationId, subjectId: `account-${organizationId}` } : {}),
         generatedAt: new Date().toISOString(),
         metrics: { organizationMarker: organizationId, productMarker: product },
       }));
