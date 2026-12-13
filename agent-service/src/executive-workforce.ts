@@ -83,6 +83,71 @@ export function executiveWorkforceStructure() {
       executiveId: executiveForSpecialist(specialist.id).id,
       mode: "read-only" as const,
     })),
+    playbookReporting: {
+      version: "1.5.0",
+      status: "staging-candidate",
+      authority: "none",
+      independentRuntimeIdentitiesVerified: false,
+      roles: [
+  {
+    "roleId": "ceo",
+    "skillId": "v79-ceo-strategy",
+    "reportsTo": "founder"
+  },
+  {
+    "roleId": "coo",
+    "skillId": "v79-coo-operations",
+    "reportsTo": "ceo"
+  },
+  {
+    "roleId": "head-marketing",
+    "skillId": "v79-head-marketing",
+    "reportsTo": "ceo"
+  },
+  {
+    "roleId": "technical-security",
+    "skillId": "v79-head-technology",
+    "reportsTo": "coo"
+  },
+  {
+    "roleId": "finance",
+    "skillId": "v79-head-finance",
+    "reportsTo": "coo"
+  },
+  {
+    "roleId": "sales",
+    "skillId": "v79-head-sales",
+    "reportsTo": "coo"
+  },
+  {
+    "roleId": "customer-service",
+    "skillId": "v79-customer-care",
+    "reportsTo": "coo"
+  },
+  {
+    "roleId": "website-studio",
+    "skillId": "v79-website-studio",
+    "reportsTo": "coo"
+  },
+  {
+    "roleId": "marketing",
+    "skillId": "v79-marketing-growth",
+    "reportsTo": "head-marketing"
+  },
+  {
+    "roleId": "design",
+    "skillId": "v79-creative-design",
+    "reportsTo": "head-marketing"
+  },
+  {
+    "roleId": "interactive-learning",
+    "skillId": "v79-interactive-learning-post",
+    "reportsTo": "website-studio"
+  }
+],
+      independentReview: { roleId: "creative-reviewer", reportsTo: null, approvalAuthority: "none", status: "advisory-only; signed visual acceptance pending" },
+      compatibilityRole: { roleId: "strategy", authority: "none", status: "legacy advisory" },
+    },
     specialistCapabilities: {
       marketIntelligence: {
         parentSpecialist: "growth" as const,

@@ -112,7 +112,7 @@ test("reject executable/huge/invalid draft types and control characters; flags s
  for(const invalid of [
   {name:"x",content:"some content"},
   {name:"good",content:""},
-  {name:"good",content:"a".repeat(32001)},
+  {name:"good",content:"a".repeat(1024 * 1024 - 4096 + 1)},
   {name:"good",content:"test\u0000x"},
   {name:"good",content:123},
   {name:"good",content:"ok",workers:["ceo"]},
@@ -130,5 +130,22 @@ test("all allowed roles are present in the runtime map without cross-role bleed"
   assert.deepEqual(Object.keys(assignments),[...SKILL_WORKERS]);
   assert.equal(assignments.sales.length,1);
   for(const role of SKILL_WORKERS.filter(x=>x!=="sales"))assert.equal(assignments[role].length,0);
+ }finally{clean(env);}
+});
+
+test("specialist draft import is atomic and idempotent without assignment changes",async()=>{
+ const env=fresh();
+ try{
+  const r=env.registry,one=draft("Project Management","# PM advisory only"),two=draft("Network Design","# Network advisory only");
+  const first=await r.importCandidateDrafts([one,two],"owner");
+  assert.deepEqual(first.map(x=>x.status),["created","created"]);
+  assert.ok(first.every(x=>x.skill.activeVersion===null&&x.skill.workers.length===0));
+  const active=await r.activate(first[0].skill.id,1,["coo"],1,"owner");
+  const again=await r.importCandidateDrafts([one,two],"owner");
+  assert.deepEqual(again.map(x=>x.status),["existing","existing"]);
+  assert.equal(again[0].skill.revision,active.revision);
+  assert.equal(r.assignedSkills().coo.length,1);
+  await assert.rejects(r.importCandidateDrafts([draft("New candidate"),draft("Project Management","# changed")],"owner"),{status:409});
+  assert.equal(r.list().skills.length,2);
  }finally{clean(env);}
 });

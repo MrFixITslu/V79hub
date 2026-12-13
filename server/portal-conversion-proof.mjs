@@ -14,6 +14,8 @@ export function createConversionProofBridge({baseUrl,secret,fetchImpl=fetch}){
   try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>4096)throw fail();chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}
   const v=JSON.parse(Buffer.concat(chunks,n).toString("utf8"));
   if(v.organizationId!==org||v.jobId!==jobId||v.acceptanceDigest!==digest||!id(v.eventId)||!sha(v.payloadFingerprint)||!Number.isFinite(Date.parse(v.recordedAt))||Date.parse(v.recordedAt)>Date.now()+60000)throw fail();
-  return {organizationId:org,jobId,eventId:v.eventId,acceptanceDigest:digest,payloadFingerprint:v.payloadFingerprint,recordedAt:v.recordedAt};
+  if(v.commitmentId!==undefined&&(!id(v.commitmentId)||!sha(v.commitmentDigest)||!id(v.customerOrganizationId)))throw fail();
+  return {organizationId:org,jobId,eventId:v.eventId,acceptanceDigest:digest,payloadFingerprint:v.payloadFingerprint,recordedAt:v.recordedAt,
+   ...(v.commitmentId?{commitmentId:v.commitmentId,commitmentDigest:v.commitmentDigest,customerOrganizationId:v.customerOrganizationId}:{})};
  };
 }

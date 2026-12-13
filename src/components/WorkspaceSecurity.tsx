@@ -1,6 +1,6 @@
 import { AiProviderSettings } from "./AiProviderSettings";
 import { MfaSetupQr } from "./MfaSetupQr";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Lock, KeyRound, ShieldCheck, Copy, CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react";
 import { ViewState } from "../types";
 
@@ -10,7 +10,7 @@ interface MfaStatus {
   method: string | null;
 }
 
-export function WorkspaceSecurity({ onNavigate }: { onNavigate: (view: ViewState) => void }) {
+export function WorkspaceSecurity({ onNavigate, skillsPanel }: { onNavigate: (view: ViewState) => void; skillsPanel?: ReactNode }) {
   const [status, setStatus] = useState<MfaStatus | null>(null);
   const [challengeId, setChallengeId] = useState("");
   const [secret, setSecret] = useState("");
@@ -119,6 +119,7 @@ export function WorkspaceSecurity({ onNavigate }: { onNavigate: (view: ViewState
           </div>
         </section>
 
+        {skillsPanel}
         <AiProviderSettings />
 
         {message && (

@@ -121,6 +121,21 @@ export async function readBusinessSnapshot(context: AgentContext) {
   return payload as Record<string, any>;
 }
 
+export type ReviewKnowledge={id:string;revision:number;title:string;reviewDate:string;guidance:string;escalation:string};
+export async function readReviewKnowledge(context:AgentContext,task:{role:unknown;skillSha:unknown;system:unknown;title:unknown;detail:unknown}):Promise<ReviewKnowledge[]>{
+ if(!context.ownerAgent)throw Error("Owner context required");
+ const token=readInternalToken();if(!token)throw Error("Internal token unavailable");
+ const base=new URL(snapshotUrl);
+ if(base.username||base.password||!["http:","https:"].includes(base.protocol)||!["hub","v79-hub","localhost","127.0.0.1"].includes(base.hostname))throw Error("Private Hub endpoint required");
+ const response=await fetch(new URL("/internal/agent/review-knowledge",base),{method:"POST",redirect:"error",headers:{"content-type":"application/json","x-v79-agent-token":token,"x-v79-owner-email":context.email,"x-v79-organization-id":context.organizationId},body:JSON.stringify({...task,userId:context.userId}),signal:AbortSignal.timeout(5000)});
+ if(!response.ok||!response.body)throw Error("Approved knowledge unavailable");
+ const reader=response.body.getReader(),chunks:Buffer[]=[];let total=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>8192)throw Error("Knowledge response too large");chunks.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}
+ const payload=JSON.parse(Buffer.concat(chunks,total).toString("utf8"));
+ if(!Array.isArray(payload.references)||payload.references.length>2||!["matched","disabled","no-authorised-match"].includes(payload.status)||payload.status!=="matched"&&payload.references.length||payload.status==="matched"&&!/^[a-f0-9]{64}$/.test(payload.taskDigest||""))throw Error("Invalid knowledge response");
+ for(const r of payload.references){if(typeof r.id!=="string"||r.id.length>128||!Number.isSafeInteger(r.revision)||r.revision<1||typeof r.title!=="string"||r.title.length>160||typeof r.reviewDate!=="string"||! /^\d{4}-\d{2}-\d{2}$/.test(r.reviewDate)||typeof r.guidance!=="string"||r.guidance.length>600||typeof r.escalation!=="string"||r.escalation.length>200)throw Error("Invalid knowledge reference");}
+ return payload.references;
+}
 export const getBusinessSnapshotTool = tool({
   name: "get_business_snapshot",
   description:

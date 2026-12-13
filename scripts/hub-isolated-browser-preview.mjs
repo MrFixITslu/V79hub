@@ -118,7 +118,7 @@ try{
     await page.getByRole("heading",{name:heading}).first().waitFor();
     await shot(page,name,button+" desktop");
   }
-  await side.getByRole("button",{name:"Overview",exact:true}).click();
+  await side.getByRole("button",{name:"Dashboard",exact:true}).click();
   await page.locator(".hub-dashboard").waitFor();
   await page.getByRole("button",{name:"Switch to light mode"}).click();
   await shot(page,"09-overview-light","Overview desktop light");await context.close();

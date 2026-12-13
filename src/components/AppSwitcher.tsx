@@ -13,6 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import { EcosystemApp } from "../types";
+import { appLaunchUrl } from "../lib/appLaunch";
 
 interface AppSwitcherProps {
   apps: EcosystemApp[];
@@ -70,18 +71,7 @@ export function AppSwitcher({
     }
   };
 
-  const getLaunchUrl = (app: EcosystemApp): string | null => {
-    if (app.launchReady === false) return null;
-    const managed: Record<string, string> = {
-      "app-ffpro": "/api/apps/ffpro/launch",
-      "app-tiquet": "/api/apps/tiquet/launch",
-      "app-marketing": "/api/apps/marketing/launch",
-      "app-v79pos": "/api/apps/pos/launch",
-    };
-    if (managed[app.id]) return managed[app.id];
-    if (app.id === "app-academy") return "https://academy.v79sl.com/";
-    return /^https:\/\//i.test(app.appUrl || "") ? app.appUrl : null;
-  };
+  const getLaunchUrl = (app: EcosystemApp): string | null => appLaunchUrl(app);
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -133,7 +123,6 @@ export function AppSwitcher({
           <div className="grid grid-cols-3 gap-2 py-3 max-h-64 overflow-y-auto">
             {filteredApps.map((app) => {
               const url = getLaunchUrl(app);
-              const managedLaunch = app.id in { "app-ffpro": true, "app-tiquet": true, "app-marketing": true, "app-v79pos": true };
               if (!url) return null;
               return (
                 <a

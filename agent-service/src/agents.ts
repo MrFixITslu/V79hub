@@ -1,3 +1,4 @@
+import { WORKFORCE_GOVERNANCE } from "./workforce-governance.js";
 import { Agent } from "@openai/agents";
 import type { AgentContext } from "./context.js";
 import { approvalPolicyTool, checkAppHealthTool, getBusinessSnapshotTool, listBusinessSystemsTool } from "./tools.js";
@@ -10,7 +11,7 @@ const modelSettings = {
   timeoutMs: agentModelRuntime.timeoutMs ?? 60000,
 };
 
-const sharedRules = `
+const sharedRules = WORKFORCE_GOVERNANCE + "\n\n" + `
 You work for V79 Digital as the private Vision79 Owner Assistant team.
 Use concise, professional language. Separate verified facts from recommendations.
 You are currently in READ-ONLY mode.

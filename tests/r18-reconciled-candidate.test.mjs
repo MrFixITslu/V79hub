@@ -64,8 +64,114 @@ test("R4 evidence record preserves exact historical and reviewed source pins", (
   assert.deepEqual(record.r3_pins,historicalR3);
   assert.deepEqual(record.r4_pins,frozenR4);
 });
-for (const [file, sha] of Object.entries(frozenR4)) {
-  test("Reviewed R4 release Git blob: " + file, () => {
+// The immutable R3/R4 records above remain unchanged. This local candidate
+// transition restores bounded skill transport and the approved support contact.
+const candidateTransition = {
+  "server.ts": {
+    "prior": "c1d83ead869721e0f49829f99fc2a4e9202e6f36",
+    "candidate": "4051c55ec50d323204293505036d244e1f9779e2"
+  },
+  "src/components/Login.tsx": {
+    "prior": "ce6658d1af922000e7a6999186d48f41fe27192c",
+    "candidate": "8486e066c861b25ee3f03dd8d71fb2131bf95128"
+  }
+};
+test("Candidate transition preserves the historical record and explicitly identifies changed source", () => {
+  const transition = JSON.parse(readFileSync("docs/launch/hub-ux-source-transition-20261209.json","utf8"));
+  assert.equal(transition.status,"LOCAL_CANDIDATE_TRANSITION_NOT_RELEASE_APPROVAL");
+  assert.equal(transition.parent,"74f2bf73a71e5a1fd29c58635f6cd176f096e093");
+  assert.equal(transition.previous_record_sha256,createHash("sha256").update(readFileSync(transition.previous_record)).digest("hex"));
+  assert.deepEqual(transition.changed_pins,candidateTransition);
+  for(const [file, change] of Object.entries(candidateTransition))assert.equal(change.prior,frozenR4[file]);
+});
+const priorCandidatePins = {...frozenR4,...Object.fromEntries(Object.entries(candidateTransition).map(([file,change])=>[file,change.candidate]))};
+// Keep R3/R4 and Dec 9 historical records immutable. The approved unified
+// source freeze is a separate provenance transition, not production approval.
+const unifiedPins = {
+  "server.ts": {
+    "prior": "4051c55ec50d323204293505036d244e1f9779e2",
+    "candidate": "c3cbb6380af67b26cba4156effc4c450ceee037e",
+    "verifiedPriorAncestor": "b9d140ab5ff0cf05a5a7196ee4e103186dc1e1d5"
+  },
+  "src/App.tsx": {
+    "prior": "5aee07a5bfc5757acc0fdcf838836895882095c1",
+    "candidate": "7763d442ff796048332a50d68dfb516d4eed8c1e",
+    "verifiedPriorAncestor": "cb84e84dbbaaa7d6e509dc1ecf8a7c340dc0f381"
+  },
+  "src/components/Login.tsx": {
+    "prior": "8486e066c861b25ee3f03dd8d71fb2131bf95128",
+    "candidate": "f1fab2ae103d976402b7bb51b4cb4fabed12f40c",
+    "verifiedPriorAncestor": "915c46b3d94639ca6c3bc1a33aa9fa674726f5a1"
+  },
+  "src/components/HubOverview.tsx": {
+    "prior": "1b7d37ea8f1dce7a114cdd0355e6c5b699e10e59",
+    "candidate": "d9284bd602aa44ed95fc9b5f6e9eb5fa5aa2112b",
+    "verifiedPriorAncestor": "cb84e84dbbaaa7d6e509dc1ecf8a7c340dc0f381"
+  }
+};
+test("Unified frozen source transition preserves exact predecessor and scoped changes",()=>{
+ const record=JSON.parse(readFileSync("docs/launch/hub-unified-source-transition-20261210.json","utf8"));
+ assert.equal(record.status,"FROZEN_SOURCE_VALIDATION_TRANSITION_NOT_RELEASE_APPROVAL");
+ assert.equal(record.frozenSourceCommit,"8c9a2dc062ac5d017c4848216be41a034455023d");
+ assert.equal(record.previousRecord,"docs/launch/hub-ux-source-transition-20261209.json");
+ assert.equal(record.previousRecordSha256,"ef7d349457e02b331b4062c1b2e1ea135848745108531f2c99fccebecdf38eda");
+ assert.equal(createHash("sha256").update(readFileSync(record.previousRecord)).digest("hex"),record.previousRecordSha256);
+ assert.deepEqual(Object.keys(record.changedPins).sort(),Object.keys(unifiedPins).sort());
+ for(const [file,pin] of Object.entries(unifiedPins)){
+  assert.equal(pin.prior,priorCandidatePins[file]);
+  const {history,...actual}=record.changedPins[file];
+  assert.deepEqual(actual,pin);
+  assert.ok(Array.isArray(history)&&history.length>0);
+ }
+});
+const candidatePins={...priorCandidatePins,...Object.fromEntries(Object.entries(unifiedPins).map(([file,pin])=>[file,pin.candidate]))};
+// Dashboard and Website Admin SSO transition from 8c9a2dc to 167c5cc14e42ebcd72876672f4aad140dde80d4d.
+// Keep historical pins immutable. Only the listed files may differ.
+// The two browser fixtures follow the exact Dashboard navigation label.
+const dashboardTransition = {
+  "scripts/hub-r3-isolated-browser-preview.mjs": {
+    "prior": "2cdd84705eb50f9d2c42ab47c119e8e33d07c56d",
+    "candidate": "cab499649394e6bc01dfc748bffcb155ff166362"
+  },
+  "scripts/hub-isolated-browser-preview.mjs": {
+    "prior": "f7761f0fa93d9bc279ac28514fab95e72bfca894",
+    "candidate": "743f5c62c4a8a208c5edf64e973a18470738eff1"
+  },
+  "server.ts": {
+    "prior": "c3cbb6380af67b26cba4156effc4c450ceee037e",
+    "candidate": "96e5331c3bd91a820b010f74fbfffe1cb937cc88"
+  },
+  "src/App.tsx": {
+    "prior": "7763d442ff796048332a50d68dfb516d4eed8c1e",
+    "candidate": "4d23dd6a3ad0d3046915d11eda7ba325519768cd"
+  },
+  "src/components/Sidebar.tsx": {
+    "prior": "e3ac9f4eb15345cf00786ec51755fdbf5515dda6",
+    "candidate": "a26a0302cc2af2ae50f00ad4e684f0c46793a5f6"
+  },
+  "src/components/AdminConsole.tsx": {
+    "prior": "e21c2fe167c53f180ce0f2b1dff8071bf834b0b7",
+    "candidate": "ed4e8ee54effce593ecedc4e9bd97b4d38d1216d"
+  },
+  "src/components/HubOverview.tsx": {
+    "prior": "d9284bd602aa44ed95fc9b5f6e9eb5fa5aa2112b",
+    "candidate": "490e4090b7910a4fcb0986a6c6cc27914345221e"
+  },
+  "src/lib/dashboardTruth.ts": {
+    "prior": "91e443e0def605823c29e00771dd85ed341c6d5f",
+    "candidate": "704bf467c5a87c55e14b3d9cdc9d51a5877d4702"
+  }
+};
+const dashboardPins = { ...candidatePins };
+for (const [file, { prior, candidate }] of Object.entries(dashboardTransition)) {
+  test("Dashboard transition preserves previous pin: " + file, () => {
+    assert.equal(candidatePins[file], prior);
+    assert.notEqual(candidate, prior);
+  });
+  dashboardPins[file] = candidate;
+}
+for (const [file, sha] of Object.entries(dashboardPins)) {
+  test("Candidate release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
   });
 }

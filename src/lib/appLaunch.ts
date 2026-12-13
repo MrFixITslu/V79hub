@@ -35,16 +35,24 @@ export function appLaunchUrl(
   fallback = "",
 ): string | null {
   if (app?.launchReady === false) return null;
+  if (app?.id === "app-website") return websiteAdminUrl();
+  const managed = managedLaunchPath(app, fallback);
+  if (managed) return managed;
+  const stagingHost = typeof window !== "undefined" &&
+    window.location.hostname.toLowerCase() !== "hub.v79sl.com";
   const external = [app?.appUrl, fallback].find(candidate => {
     if (!candidate) return false;
     try {
       const url = new URL(candidate);
-      return url.protocol === "https:" && !url.username && !url.password;
+      if (url.protocol !== "https:" || url.username || url.password) return false;
+      // A staging Hub must not silently launch a live V79 app from a fallback URL.
+      if (stagingHost && (url.hostname === "v79sl.com" || url.hostname.endsWith(".v79sl.com"))) return false;
+      return true;
     } catch {
       return false;
     }
   });
-  return managedLaunchPath(app, fallback) || external || null;
+  return external || null;
 }
 
 export function isManagedHubApp(
@@ -52,4 +60,14 @@ export function isManagedHubApp(
   fallback = "",
 ): boolean {
   return Boolean(managedLaunchPath(app, fallback));
+}
+
+/** Website Admin belongs to the platform operator, independently of the customer catalogue.
+ * Start on Website so its browser-bound state and verifier are created before Hub authorises.
+ * Never take a callback, origin or token from a catalogue entry or query string.
+ */
+export function websiteAdminUrl(origin = typeof window === "undefined" ? "" : window.location.origin): string | null {
+  if (origin === "https://hub-gateway:4443") return "https://website-gateway:4443/api/admin/hub-sso/start";
+  if (origin === "https://hub.v79sl.com") return "https://v79sl.com/api/admin/hub-sso/start";
+  return null;
 }
