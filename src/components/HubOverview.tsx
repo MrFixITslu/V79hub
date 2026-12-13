@@ -1,3 +1,4 @@
+import { websiteAdminUrl } from "../lib/appLaunch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -170,8 +171,8 @@ const appCards: Array<{
     ],
   },
   {
-    key: "website", id: "app-website", shortName: "Website", title: "V79 Digital Website",
-    category: "CRM and leads", fallback: "https://v79sl.com", icon: Globe,
+    key: "website", id: "app-website", shortName: "Website Admin", title: "V79 Digital Website Admin",
+    category: "CRM and leads", fallback: "", icon: Globe,
     iconClass: "text-[#0ea5e9]", accent: "#0ea5e9", accentSoft: "from-[#0ea5e9]/24 to-[#0ea5e9]/5", border: "hover:border-[#0ea5e9]/65",
     description: "Website enquiries, CRM pipeline and follow-up activity.",
     metrics: (m) => [
@@ -204,10 +205,10 @@ function ProductCard({card,ecosystemApps,summaryValue,rawSummary}:{
               const summary = summaryValue;
               const meta = statusMeta(rawSummary);
               const metrics = card.metrics(summary?.metrics || {});
-              const launchUrl = appLaunchUrl(app, card.fallback);
+              const launchUrl = card.key === "website" && !app ? websiteAdminUrl() : appLaunchUrl(app, card.fallback);
               const Icon = card.icon;
               return (
-                <a href={launchUrl || undefined} target={launchUrl ? "_blank" : undefined}
+                <a href={launchUrl || undefined} target={launchUrl && card.key !== "website" ? "_blank" : undefined}
                   rel={launchUrl ? "noopener noreferrer" : undefined} aria-disabled={!launchUrl}
                   className="v79-app-card" data-product={card.key}>
                   <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "Stale / unverified" ? "misconfigured" : meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
@@ -582,9 +583,10 @@ export function HubOverview({
             <div className="v79-action-list">{actions.length ? actions.map((action) => {
               const card = appCards.find((item) => item.key === action.key)!;
               const Icon = card.icon;
-              const launchUrl = appLaunchUrl(appFor(card.id, card.shortName), card.fallback);
+              const item = appFor(card.id, card.shortName);
+              const launchUrl = card.key === "website" && !item ? websiteAdminUrl() : appLaunchUrl(item, card.fallback);
               const actionText = action.key === "ffpro" ? "Review cash flow" : action.key === "tiquet" ? "Review service jobs" : action.key === "pos" ? "Review purchase orders" : action.key === "marketing" ? "Open marketing" : "Review in app";
-              return <div key={action.title} className="v79-action" data-product={card.key}><span className="v79-product-icon"><Icon size={20} /></span><div><h3>{action.title}</h3><p>{action.detail}</p>{launchUrl && <a href={launchUrl} target="_blank" rel="noopener noreferrer">{actionText}<ArrowUpRight size={15} /></a>}</div></div>;
+              return <div key={action.title} className="v79-action" data-product={card.key}><span className="v79-product-icon"><Icon size={20} /></span><div><h3>{action.title}</h3><p>{action.detail}</p>{launchUrl && <a href={launchUrl} target={card.key === "website" ? "_self" : "_blank"} rel="noopener noreferrer">{actionText}<ArrowUpRight size={15} /></a>}</div></div>;
             }) : <div className="v79-empty" role="status">
               {!dashboard || loadError || availableSummaryCount === 0 ? <Activity size={24} /> : <CheckCircle2 size={24} />}
               <h3>{!dashboard || loadError || availableSummaryCount === 0 ? "No verified action insights available" : "No action alerts reported by available sources"}</h3>

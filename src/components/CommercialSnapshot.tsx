@@ -1,3 +1,4 @@
+import { websiteAdminUrl } from "../lib/appLaunch";
 import { ArrowUpRight, Users, ClipboardList, ShieldCheck } from "lucide-react";
 import type { EcosystemApp } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
@@ -23,8 +24,8 @@ export function serviceStatusSnapshot(metrics: Record<string,unknown> | null): A
 }
 function SourceLink({apps,id,label}:{apps:EcosystemApp[];id:string;label:string}) {
   const app=apps.find(item=>item.id===id);
-  const url=app ? appLaunchUrl(app) : null;
-  return url ? <a className="v79-text-button" href={url} target="_blank" rel="noopener noreferrer">{label} <ArrowUpRight size={15}/></a> : null;
+  const url=app ? appLaunchUrl(app) : id==="app-website" ? websiteAdminUrl() : null;
+  return url ? <a className="v79-text-button" href={url} target={id==="app-website" ? "_self" : "_blank"} rel="noopener noreferrer">{label} <ArrowUpRight size={15}/></a> : null;
 }
 export function CommercialSnapshot({sources,apps,platformOwner}:{sources:Sources;apps:EcosystemApp[];platformOwner:boolean}) {
   const assigned=(id:string)=>apps.some(app=>app.id===id);

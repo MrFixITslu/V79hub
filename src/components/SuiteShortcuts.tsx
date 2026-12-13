@@ -1,3 +1,4 @@
+import { websiteAdminUrl } from "../lib/appLaunch";
 import { ArrowUpRight, Bot, GraduationCap, Globe, Layers, Megaphone, ShoppingBag, Ticket, Wallet } from "lucide-react";
 import type { EcosystemApp, User, ViewState } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
@@ -9,7 +10,7 @@ const products = [
   { id: "app-v79pos", name: "POS", detail: "Sales and inventory", Icon: ShoppingBag, colour: "pos" },
   { id: "app-marketing", name: "Marketing", detail: "Campaigns and CRM", Icon: Megaphone, colour: "marketing" },
   { id: "app-academy", name: "Academy", detail: "Learning and courses", Icon: GraduationCap, colour: "academy" },
-  { id: "app-website", name: "Website", detail: "Website management", Icon: Globe, colour: "website" },
+  { id: "app-website", name: "Website Admin", detail: "CRM and website management", Icon: Globe, colour: "website" },
 ] as const;
 
 /** Only server-returned, assigned applications can produce shortcuts. Keep existing signed-launch policy. */
@@ -21,6 +22,10 @@ export function SuiteShortcuts({ apps, user, onNavigate, compact = false }: {
   const items = products.flatMap(product => {
     if (product.id === "app-website" && !owner) return [];
     const app = apps.find(item => item.id === product.id);
+    if (product.id === "app-website" && !app) {
+      const url = websiteAdminUrl();
+      return url ? [{ ...product, url, access: undefined }] : [];
+    }
     if (!app) return [];
     return [{ ...product, url: appLaunchUrl(app), access: app.accessMessage }];
   });
@@ -31,7 +36,7 @@ export function SuiteShortcuts({ apps, user, onNavigate, compact = false }: {
     </button>
     {items.map(({id,name,detail,Icon,colour,url,access}) => {
       const content = <><span className="v79-suite-icon"><Icon size={18}/></span><span><strong>{name}</strong>{!compact && <small>{url ? detail : access || "Not ready to launch"}</small>}{id === "app-website" && <small className="v79-owner-label">Owner only</small>}</span>{!compact && url && <ArrowUpRight size={14} className="v79-suite-arrow" aria-hidden="true"/>}</>;
-      return url ? <a key={id} className={cls} data-product={colour} href={url} target="_blank" rel="noopener noreferrer">{content}</a> : <div key={id} className={cls} data-product={colour} aria-disabled="true">{content}</div>;
+      return url ? <a key={id} className={cls} data-product={colour} href={url} target={id === "app-website" ? "_self" : "_blank"} rel="noopener noreferrer">{content}</a> : <div key={id} className={cls} data-product={colour} aria-disabled="true">{content}</div>;
     })}
     {canWorkforce && <button type="button" className={cls} data-product="workforce" onClick={() => onNavigate("assistant")}>
       <span className="v79-suite-icon"><Bot size={18}/></span><span><strong>AI Workforce</strong>{!compact && <small>Skills and approvals</small>}<small className="v79-owner-label">Owner only</small></span>

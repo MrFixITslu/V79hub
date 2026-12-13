@@ -35,6 +35,7 @@ export function appLaunchUrl(
   fallback = "",
 ): string | null {
   if (app?.launchReady === false) return null;
+  if (app?.id === "app-website") return websiteAdminUrl();
   const managed = managedLaunchPath(app, fallback);
   if (managed) return managed;
   const stagingHost = typeof window !== "undefined" &&
@@ -59,4 +60,14 @@ export function isManagedHubApp(
   fallback = "",
 ): boolean {
   return Boolean(managedLaunchPath(app, fallback));
+}
+
+/** Website Admin belongs to the platform operator, independently of the customer catalogue.
+ * Start on Website so its browser-bound state and verifier are created before Hub authorises.
+ * Never take a callback, origin or token from a catalogue entry or query string.
+ */
+export function websiteAdminUrl(origin = typeof window === "undefined" ? "" : window.location.origin): string | null {
+  if (origin === "https://hub-gateway:4443") return "https://website-gateway:4443/api/admin/hub-sso/start";
+  if (origin === "https://hub.v79sl.com") return "https://v79sl.com/api/admin/hub-sso/start";
+  return null;
 }
