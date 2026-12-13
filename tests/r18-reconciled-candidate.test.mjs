@@ -125,7 +125,52 @@ test("Unified frozen source transition preserves exact predecessor and scoped ch
  }
 });
 const candidatePins={...priorCandidatePins,...Object.fromEntries(Object.entries(unifiedPins).map(([file,pin])=>[file,pin.candidate]))};
-for (const [file, sha] of Object.entries(candidatePins)) {
+// Dashboard and Website Admin SSO transition from 8c9a2dc to 167c5cc14e42ebcd72876672f4aad140dde80d4d.
+// Keep historical pins immutable. Only the listed files may differ.
+// The two browser fixtures follow the exact Dashboard navigation label.
+const dashboardTransition = {
+  "scripts/hub-r3-isolated-browser-preview.mjs": {
+    "prior": "2cdd84705eb50f9d2c42ab47c119e8e33d07c56d",
+    "candidate": "cab499649394e6bc01dfc748bffcb155ff166362"
+  },
+  "scripts/hub-isolated-browser-preview.mjs": {
+    "prior": "f7761f0fa93d9bc279ac28514fab95e72bfca894",
+    "candidate": "743f5c62c4a8a208c5edf64e973a18470738eff1"
+  },
+  "server.ts": {
+    "prior": "c3cbb6380af67b26cba4156effc4c450ceee037e",
+    "candidate": "96e5331c3bd91a820b010f74fbfffe1cb937cc88"
+  },
+  "src/App.tsx": {
+    "prior": "7763d442ff796048332a50d68dfb516d4eed8c1e",
+    "candidate": "4d23dd6a3ad0d3046915d11eda7ba325519768cd"
+  },
+  "src/components/Sidebar.tsx": {
+    "prior": "e3ac9f4eb15345cf00786ec51755fdbf5515dda6",
+    "candidate": "a26a0302cc2af2ae50f00ad4e684f0c46793a5f6"
+  },
+  "src/components/AdminConsole.tsx": {
+    "prior": "e21c2fe167c53f180ce0f2b1dff8071bf834b0b7",
+    "candidate": "ed4e8ee54effce593ecedc4e9bd97b4d38d1216d"
+  },
+  "src/components/HubOverview.tsx": {
+    "prior": "d9284bd602aa44ed95fc9b5f6e9eb5fa5aa2112b",
+    "candidate": "490e4090b7910a4fcb0986a6c6cc27914345221e"
+  },
+  "src/lib/dashboardTruth.ts": {
+    "prior": "91e443e0def605823c29e00771dd85ed341c6d5f",
+    "candidate": "704bf467c5a87c55e14b3d9cdc9d51a5877d4702"
+  }
+};
+const dashboardPins = { ...candidatePins };
+for (const [file, { prior, candidate }] of Object.entries(dashboardTransition)) {
+  test("Dashboard transition preserves previous pin: " + file, () => {
+    assert.equal(candidatePins[file], prior);
+    assert.notEqual(candidate, prior);
+  });
+  dashboardPins[file] = candidate;
+}
+for (const [file, sha] of Object.entries(dashboardPins)) {
   test("Candidate release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
   });
