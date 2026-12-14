@@ -11,7 +11,7 @@ const ROLES:readonly Role[] = [
  {id:"creative-reviewer",name:"V79 Independent Creative Reviewer",scope:"growth",skillSha:"8d55afd149a747e8a8ba9946f67b767f454bddbd"},
  {id:"head-marketing",name:"V79 Head of Marketing",scope:"growth",skillSha:"cf30708838168d075230c76e41f2f0d99874c0d7"},
  {id:'ceo',name:'V79 CEO',scope:'owner',skillSha:'29108d06d5fa30ad491dec022331811df134b376'},
- {id:'coo',name:'V79 COO',scope:'owner',skillSha:'46f5e0fe40c328aa4b66ad137e9b58b7bab703e1'},
+ {id:'coo',name:'V79 COO',scope:'owner',skillSha:'dfd0e96e7254b2bbfc1eb983267741167aef4939'},
  {id:'finance',name:'V79 Finance',scope:'finance',skillSha:'be38136760e41013f0106d5a244807726d7999a5'},
  {id:'strategy',name:'V79 Strategy',scope:'owner',skillSha:'5ec7c3214bc29bba8fe8e83eb2a5589790154dee'},
  {id:'marketing',name:'V79 Marketing & Growth',scope:'growth',skillSha:'5265265024fe382d199043f4e70c3536730b21a6'},

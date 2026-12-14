@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "observedAtAST": "2026-12-10T21:14:47.983632-04:00",
+  "status": "SOURCE_INVENTORY_NOT_FREEZE",
+  "note": "Git blob IDs pin tracked inputs at exact source commits; no dependency installation, remote base digest resolution, image build, CI dispatch or deployment. Documentation commit after capture intentionally not included. Live workflow permissions, registry base images, dependency integrity and effective configuration still require validation.",
+  "components": [
+    {
+      "component": "Hub+Workforce",
+      "sourceCommit": "23e8ac5a815dfc514b4285a587f935e2433d9867",
+      "tree": "ce7d2426806fd808a68e1f2556472a6ab850364e",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/coo-workboard-isolated.yml",
+          "gitBlob": "832c483623e102f7c07c4203b699c75773fb73a0"
+        },
+        {
+          "path": ".github/workflows/deploy-ecosystem.yml",
+          "gitBlob": "eae7749e4dbef99a6eba76924eb6789cfc29b12b"
+        },
+        {
+          "path": ".github/workflows/g12-isolated-smoke.yml",
+          "gitBlob": "8f307ab2e9aa162547b72a4475113c2d93ae97c8"
+        },
+        {
+          "path": ".github/workflows/hub-dashboard-truth-browser.yml",
+          "gitBlob": "c8494ec79e43b4783cbd925ac6133aca5318c192"
+        },
+        {
+          "path": ".github/workflows/hub-design-validate.yml",
+          "gitBlob": "c1e4740b575ff7394ae62a4ee8bc9b0bdba64344"
+        },
+        {
+          "path": ".github/workflows/hub-g3-launch-qa-contracts.yml",
+          "gitBlob": "50340caa0ece4c7461d3c7af8f3a01c52b6ad0d8"
+        },
+        {
+          "path": ".github/workflows/hub-isolated-browser-preview.yml",
+          "gitBlob": "038dfc034ea31d8e66e179c308dfc874c553f779"
+        },
+        {
+          "path": ".github/workflows/hub-login-only-release.yml",
+          "gitBlob": "bab27e2f1e184b436a0e1e418be87ad81e1d2d3c"
+        },
+        {
+          "path": ".github/workflows/hub-tiquet-bound-logout-isolated.yml",
+          "gitBlob": "f29ac205495e4cf66237bdb0c444d9ae172fc537"
+        },
+        {
+          "path": ".github/workflows/mcp-g3-tracking-readonly-contract.yml",
+          "gitBlob": "2ed353630208d05bb0d187351e477f053c659b14"
+        },
+        {
+          "path": ".github/workflows/p1-immutable-stage-candidates.yml",
+          "gitBlob": "30c7ebad7b45cbdf58cf26ec9c48f2c49289f1d0"
+        },
+        {
+          "path": ".github/workflows/p1-r1-acer-disconnected-db-restore-safety.yml",
+          "gitBlob": "8006e38f0a4f1b60bb82c7c12372faa6551e39f7"
+        },
+        {
+          "path": ".github/workflows/p1-r1-offhost-capture-isolated.yml",
+          "gitBlob": "d620fe4cf2e289d26ac2ddd07ecb0ec1e47152fb"
+        },
+        {
+          "path": ".github/workflows/p1-r1-pg17-stream-rehearsal.yml",
+          "gitBlob": "c7eab2701121745d9a749dba2e8fdb07f80445ae"
+        },
+        {
+          "path": ".github/workflows/p1-r1-readonly-contract.yml",
+          "gitBlob": "e81dbc0ab577c7cd22fc9f6bcd0af8d0eb23acc3"
+        },
+        {
+          "path": ".github/workflows/portfolio-pinned-rollout.yml",
+          "gitBlob": "6cdcd26e5f5347c3b817491e8869781dde071091"
+        },
+        {
+          "path": ".github/workflows/portfolio-remaining-preflight.yml",
+          "gitBlob": "eea884c9cc621f83612a20f1b929394e06d676e0"
+        },
+        {
+          "path": ".github/workflows/portfolio-remaining-rollout.yml",
+          "gitBlob": "6d3fc78fbd14b1c2ee9d3d2670c982165036106e"
+        },
+        {
+          "path": ".github/workflows/r18-my-apps-403-isolated.yml",
+          "gitBlob": "7da6e9a784fdf704b329026677db17b7752581bf"
+        },
+        {
+          "path": ".github/workflows/r18-reconciled-candidate.yml",
+          "gitBlob": "3b0a9d76f254e340f7ba42316aad44b743bd76ef"
+        },
+        {
+          "path": ".github/workflows/r18-refresh-restore-view.yml",
+          "gitBlob": "eb00c42d72a31ef012eb3c0b5e0b5f54ffd997d3"
+        },
+        {
+          "path": ".github/workflows/sentinel-g2-interoperability.yml",
+          "gitBlob": "c8660d5116fd28271c88921e9135586bfffe2d5c"
+        },
+        {
+          "path": ".github/workflows/tiquet-cached-startup-diagnostic.yml",
+          "gitBlob": "bc970220cdfca9603899229cd30bc54d91e722da"
+        },
+        {
+          "path": ".github/workflows/v79-01-ephemeral-staging.yml",
+          "gitBlob": "a7a6b5ba6e81383ec450bb8efd7f62cf867441ff"
+        },
+        {
+          "path": ".github/workflows/v79-ci-cd.yml",
+          "gitBlob": "2dd5c7ec226b391f3b227f5ef9c2e89904533b1e"
+        },
+        {
+          "path": ".github/workflows/v79-customer-journey.yml",
+          "gitBlob": "745b4cca76a7d3a074f4f9cb23e302c389ab8437"
+        },
+        {
+          "path": ".github/workflows/workforce-briefings-isolated.yml",
+          "gitBlob": "4d2c58536e7dcace4d88cbc9bfb246d5a6777611"
+        },
+        {
+          "path": ".github/workflows/workforce-specialist-gates-isolated.yml",
+          "gitBlob": "d11172de3234cddcbb87d766364d22128f94c2b5"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "54ea92becc44363fc51823d3c5c546dd192e8ffb"
+        },
+        {
+          "path": "agent-service/Dockerfile",
+          "gitBlob": "3f15200609e356386095138be72e1c5dfa07e7e1"
+        },
+        {
+          "path": "agent-service/package-lock.json",
+          "gitBlob": "ac395cf0679c83442d269c890df506e3621ee766"
+        },
+        {
+          "path": "agent-service/package.json",
+          "gitBlob": "2e0bca64599525c2e933dc5d875e40f20f51376b"
+        },
+        {
+          "path": "bun.lock",
+          "gitBlob": "1e87075b0adbf6f4dd4128e7c12b4cd35f056b19"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "4c7bb774f648d323ac65dcfb7f40091ea92334a8"
+        },
+        {
+          "path": "package-lock.json",
+          "gitBlob": "ef949f742e73247f3e9c3f58432563b3c4469c46"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "92656e6f73089b561184f07ec186b9f75a73be5d"
+        }
+      ],
+      "lockfileCount": 3
+    },
+    {
+      "component": "Academy",
+      "sourceCommit": "5a2ee4f0fd2d060cd2d05628bbab55823e18dd99",
+      "tree": "5cf060108ca1d23e016d7698e23b8df68d4727ed",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/academy-billing-boundary-isolated.yml",
+          "gitBlob": "8fd42741e304eac52a9c9b852e3e85e5a582aa7c"
+        },
+        {
+          "path": ".github/workflows/academy-payer-email-contract.yml",
+          "gitBlob": "a1f25c46c19e54b53596f9e96257c9b16aad1fd9"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "gitBlob": "a490254e1faf924b6a2d8e50100b5c21bd39deaf"
+        },
+        {
+          "path": ".github/workflows/delivery.yml",
+          "gitBlob": "4baf8b36407e58d73193782412cc9d2c34769f31"
+        },
+        {
+          "path": ".github/workflows/p2-academy-publish-portal-optin.yml",
+          "gitBlob": "53eff1780967980406f940c1dcaa23c1e0076495"
+        },
+        {
+          "path": ".github/workflows/p2-academy-publish-repro.yml",
+          "gitBlob": "a9a0e13f775a956e6c1148d0bd6b22c8ccd1bbf7"
+        },
+        {
+          "path": ".github/workflows/p2-academy-publish-ui-contract.yml",
+          "gitBlob": "d0bdcaa72373a2ab511f23104b8b53279dbb2bd8"
+        },
+        {
+          "path": ".github/workflows/p2-academy-wipay-pricing-review.yml",
+          "gitBlob": "86c850b24bba82dd1ac8c834d50ae864e48414da"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "504e806aaa40f67bf97263f66073689ecbcf244c"
+        },
+        {
+          "path": "bun.lock",
+          "gitBlob": "8cabe41e3367c3c8ff3e67ec2cf5959322987ce7"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "a1d99778d6389808aa369aafeb830522ed1f0538"
+        },
+        {
+          "path": "package-lock.json",
+          "gitBlob": "dcf95fa2f9220e6ec0d5003dac906db5817ef536"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "1555f66f2be4dd57fee41ef749eb9a79ac0b1d5a"
+        }
+      ],
+      "lockfileCount": 2
+    },
+    {
+      "component": "POS",
+      "sourceCommit": "6060386b238faa20b82e53aa1e7755140e60e091",
+      "tree": "9485e88cdeaae6ce06609995df002941ec35aa8f",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/baseline-migration.yml",
+          "gitBlob": "0f32bda9a71040acbf1275980eecc739d20de7f0"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "gitBlob": "f0f25ad459a43b2167efe5fef368d3ceb638c9ed"
+        },
+        {
+          "path": ".github/workflows/p2-pos-boundary-checks.yml",
+          "gitBlob": "7a1f083220b3fb0b539d9c2ecaf15f9e594e5506"
+        },
+        {
+          "path": ".github/workflows/p2-pos-release-preflight.yml",
+          "gitBlob": "2bbd5475bc6155fc37c1b6347a7b1657409c9a9b"
+        },
+        {
+          "path": ".github/workflows/release-check.yml",
+          "gitBlob": "eb1d4eb356b62a15c4cfb6f0f14c315275a15f8e"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "1c4506dc6c832abb96afdaf91c7073589855c7b8"
+        },
+        {
+          "path": "apps/api/package.json",
+          "gitBlob": "4da67d1479431a023db011bacd1a2c5f1a3e8bc7"
+        },
+        {
+          "path": "docker-compose.dev.yml",
+          "gitBlob": "a48d72ed7498e5d206fdb052ed99ed7daaa41902"
+        },
+        {
+          "path": "docker-compose.prod.yml",
+          "gitBlob": "f2b01b58301b826c75417db583410d7efebbbd1c"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "734b1b27b3cb94c10c34bbaa310d39665f8b898b"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "7bba1bf807f76dbaf38c59627eaca04bb6d623af"
+        },
+        {
+          "path": "packages/domain/package.json",
+          "gitBlob": "0760b56ffb3f69cf68abada13a1b988c71f5f614"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "gitBlob": "cf9036b46ec20a0b9c513ed8093682d8efead03d"
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "gitBlob": "e9b0dad63bacd2aa6865fcb9b7e86ad630964730"
+        },
+        {
+          "path": "prisma/migrations/20260925_baseline/migration.sql",
+          "gitBlob": "ec7fba31422b00e723f9a8cf1f8835b2cfd79279"
+        },
+        {
+          "path": "prisma/migrations/20261109140000_technician_stock/migration.sql",
+          "gitBlob": "a1cc9634826bf5eb42af001553ff64ba56e1306d"
+        },
+        {
+          "path": "prisma/migrations/20261113_hub_org_name_sync/migration.sql",
+          "gitBlob": "8ffc83940e08faabdeb37dae79eb23b0b23e6788"
+        },
+        {
+          "path": "prisma/migrations/20261113_technician_lot_quarantine/migration.sql",
+          "gitBlob": "1c8c782ff7c780a169f3f4de5f9ee3ed5642a0d6"
+        },
+        {
+          "path": "prisma/migrations/20261125034000_job_stock_receipts/migration.sql",
+          "gitBlob": "1c74870331bad035373d0bfe6776fd58829e4fd2"
+        },
+        {
+          "path": "prisma/migrations/20261125093600_verified_transfer_cost_allocations/migration.sql",
+          "gitBlob": "1193fc0fb3e8045dcfc68f5395017daa13e0d023"
+        },
+        {
+          "path": "prisma/migrations/20261210160000_offline_register_leases/migration.sql",
+          "gitBlob": "e4febbb2f7799b00c652616b5c8bf8b3cadda73f"
+        },
+        {
+          "path": "prisma/migrations/20261210170000_offline_recovery_incidents/migration.sql",
+          "gitBlob": "86f7b0bde88f92f4e66a371e747b4df7a8883c9e"
+        },
+        {
+          "path": "prisma/migrations/20261210180000_offline_cold_grants/migration.sql",
+          "gitBlob": "fcb9a1905b9385724469efb31097c03a90274140"
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "gitBlob": "e41561884dad6e1cad5319968a66177595b078c0"
+        }
+      ],
+      "lockfileCount": 1
+    },
+    {
+      "component": "Tiquet",
+      "sourceCommit": "b1446b769696d134cf203979606bab963a25c2ec",
+      "tree": "ca313de748e8b6e6317403afe4377d5edde4bb2e",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/p1-tenant-file-delta.yml",
+          "gitBlob": "4a84ebc70aac6ed783bb192fa234139c4e0b0066"
+        },
+        {
+          "path": ".github/workflows/tiquet-p1-cumulative-security-review.yml",
+          "gitBlob": "7e861dd0f08748f40ec0b2a7fbd289c4c714783b"
+        },
+        {
+          "path": ".github/workflows/tiquet-portal-ws-postgres.yml",
+          "gitBlob": "ffe603dc61ce076cce712106647dcd57616e7fd6"
+        },
+        {
+          "path": ".github/workflows/tiquet-staff-ws-parity.yml",
+          "gitBlob": "8898141d8be473ef412cd3f428408d86387a2c9e"
+        },
+        {
+          "path": ".github/workflows/v79-ci-cd.yml",
+          "gitBlob": "3ac32246613fd8ab4d6b1efc187d7504aacc583b"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "b5d39d1427d6678421d10b43c256ca173932082c"
+        },
+        {
+          "path": "Dockerfile.release",
+          "gitBlob": "b0f105015206786383295bb8d5892c53f217bd5c"
+        },
+        {
+          "path": "bun.lock",
+          "gitBlob": "35b2b63adb1e7ad25462fea078f87be144ca5000"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "81139e79a2090a18b409214f5e9d508c22fc8dcc"
+        },
+        {
+          "path": "package-lock.json",
+          "gitBlob": "6949964290660ba0d08b1dc4069b734b5cf15060"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "960813209c5279835cfe2b8337fe0a9a540b861e"
+        }
+      ],
+      "lockfileCount": 2
+    },
+    {
+      "component": "Website",
+      "sourceCommit": "2134c8cd81557bf86f2dba4053d740ec74565386",
+      "tree": "19a1f52b03f97b0ee6230e8cb310e61eaf9aab1c",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "gitBlob": "3be8f97a74ff4b27e448f8a8e720dd3014377cc0"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "a7a25e2460688a155cd33f47de3be3dc6f0bf16f"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "a8efea93d912cd1c1761467d6205a41db078f4a2"
+        },
+        {
+          "path": "package-lock.json",
+          "gitBlob": "a890b62f345dc8a66a1c0662d5850010bbff3842"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "ec19f237740351532c85f5d9fe3dc2ece19dc77a"
+        }
+      ],
+      "lockfileCount": 1
+    },
+    {
+      "component": "Marketing",
+      "sourceCommit": "3dbab64908129e75c8405d9c9d0597e4e19e378c",
+      "tree": "ff2305db608694028e06c409ec0fb6158bf9d548",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/marketing-browser-acceptance.yml",
+          "gitBlob": "c796ecb6270491970e83f2bd9439319d50412133"
+        },
+        {
+          "path": ".github/workflows/redteam-validation.yml",
+          "gitBlob": "ff51376019303cb06456f96aca5f5e2fde91072e"
+        },
+        {
+          "path": ".github/workflows/studio-browser-acceptance.yml",
+          "gitBlob": "3660b66ffe9b225938c1f0ac558571f3cb06887f"
+        },
+        {
+          "path": ".github/workflows/studio-complete-journey.yml",
+          "gitBlob": "d8202176b4efc863ef30fa815407e4c518585cb1"
+        },
+        {
+          "path": ".github/workflows/v79-ci-cd.yml",
+          "gitBlob": "1eaf6f8b1f8c9a27b89dbda732eaf869be024d38"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "6cd77c45f9d4cb7e01425b321eacd8bc5a4008cc"
+        },
+        {
+          "path": "Dockerfile.server",
+          "gitBlob": "e6e759eba2e92d146902c3a523cd421943611658"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "462cd647ebb4cf0a93cb24673a60d17bb666d3a1"
+        },
+        {
+          "path": "package-lock.json",
+          "gitBlob": "39fcf9641e25968ccaedf84d55c32d10c0e40eb8"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "076143849826ce7bffcdd0ce66b20e1378d6288e"
+        }
+      ],
+      "lockfileCount": 1
+    },
+    {
+      "component": "FFPRO",
+      "sourceCommit": "106165898852bc149eb33f1e25401c471469e6ad",
+      "tree": "066a553d4ec3a8df5cfeaf5bdce083da70d54ede",
+      "trackedBuildInputs": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "gitBlob": "af3a0787b97a3d7d62ea2e99131479a23d54fe92"
+        },
+        {
+          "path": ".github/workflows/delivery.yml",
+          "gitBlob": "0a1e22befbec8c2656b2a041a8669a15b28f78a5"
+        },
+        {
+          "path": ".github/workflows/ffpro-db-network-boundary.yml",
+          "gitBlob": "c50ca134be1dda891efc14db9f5f6874fe472ac3"
+        },
+        {
+          "path": ".github/workflows/ffpro-workspace-visual.yml",
+          "gitBlob": "b4f3748240c5497e1b07805c5657791bcd1b9c30"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlob": "fa08f9dc62fb6e6fd1751fd94829f142c1f7d523"
+        },
+        {
+          "path": "bun.lock",
+          "gitBlob": "c15661cee76aa4c94fd18be881c7b08812d349a7"
+        },
+        {
+          "path": "docker-compose.yml",
+          "gitBlob": "58cea10894f871dbecf103e7f9f4f2ffc437395c"
+        },
+        {
+          "path": "package-lock.json",
+          "gitBlob": "d9aa6ef5a8235bf915d7aedc6755bfe8859519b1"
+        },
+        {
+          "path": "package.json",
+          "gitBlob": "98c6a72b7622cd4b8cf5c7cc3768eff2e953f443"
+        }
+      ],
+      "lockfileCount": 2
+    }
+  ]
+}

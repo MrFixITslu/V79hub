@@ -83,6 +83,7 @@ async function startProductMock(product, platformSecret, t) {
       }
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({
+        ...(product === "tiquet" ? { product: "tiquet", organizationId, subjectId: `account-${organizationId}` } : {}),
         generatedAt: new Date().toISOString(),
         metrics: {
           organizationMarker: organizationId,

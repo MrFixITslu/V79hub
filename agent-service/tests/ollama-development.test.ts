@@ -27,7 +27,7 @@ test("development model refuses nonlocal endpoints before making any request", (
         env: { OLLAMA_BASE_URL: baseURL },
         fetchImpl: async () => { throw new Error("Must not call network."); },
       }),
-      /must be local/,
+      /must be an approved local Ollama service/,
     );
   }
 });

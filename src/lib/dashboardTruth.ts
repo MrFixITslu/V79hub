@@ -117,6 +117,49 @@ export function commercialPortfolioRows(m: MetricRecord): Array<{label:string;va
     if(!verified||typeof revenue!=="number"||typeof cost!=="number"||typeof margin!=="number"||
        ![revenue,cost,margin].every(Number.isSafeInteger)||revenue<0||cost<0||revenue-cost!==margin)return unknown;
     rows.push({label:"Verified margin "+currency,value:moneyMetric(margin/100,{currency})});
+    rows.push({label:"Recognised project revenue "+currency,value:moneyMetric(revenue/100,{currency})});
+    rows.push({label:"Verified project cost "+currency,value:moneyMetric(cost/100,{currency})});
   }
   return rows;
+}
+
+export function openPipelineRows(value: unknown): Array<{label:string;value:string}> | null {
+  if(!value||typeof value!=="object"||Array.isArray(value))return null;
+  const p=value as Record<string,unknown>;
+  const counts=[p.openCount,p.classifiedCount,p.unclassifiedCount];
+  if(!counts.every(v=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0))return null;
+  const [open,classified,unknown]=counts as number[];
+  if(open!==classified+unknown||!["complete","partial"].includes(String(p.status))||(p.status==="complete")!==(unknown===0))return null;
+  const money=[p.xcdMinor,p.usdMinor];
+  if(!money.every(v=>v===null||(typeof v==="number"&&Number.isSafeInteger(v)&&v>=0)))return null;
+  if(open===0 ? money.some(v=>v!==0) : classified===0 ? money.some(v=>v!==null) : money.every(v=>v===null))return null;
+  const rows=[{label:"Open opportunities",value:countMetric(open)},{label:"Unclassified estimates",value:countMetric(unknown)}];
+  for(const [i,currency] of ["XCD","USD"].entries())rows.push({label:"Classified open estimates "+currency,value:moneyMetric(money[i]===null?null:(money[i] as number)/100,{currency})});
+  return rows;
+}
+
+export function settlementDashboardRows(value:unknown,expectedJobs:unknown):Array<{label:string;value:string}>|null {
+ if(!value||typeof value!=="object"||Array.isArray(value))return null;
+ const v=value as Record<string,any>;
+ const integer=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
+ if(v.version!==1||!["complete","partial"].includes(v.status)||![v.jobCount,v.classifiedCount,v.reconciliationCount].every(integer)
+    ||v.jobCount!==v.classifiedCount+v.reconciliationCount||v.jobCount!==numericMetric(expectedJobs)||(v.status==="complete")!==(v.reconciliationCount===0)
+    ||!v.currencies||typeof v.currencies!=="object"||Array.isArray(v.currencies))return null;
+ const rows=[{label:"Classified job positions",value:countMetric(v.classifiedCount)},{label:"Jobs requiring reconciliation",value:countMetric(v.reconciliationCount)}];
+ let classified=0;
+ const amounts=[["grossMinor","Gross recorded payments"],["refundMinor","Approved refunds"],["netReceivedMinor","Net recorded payments"],["invoiceStageValueMinor","Adjusted invoice-stage value"],["invoiceStageCreditMinor","Invoice-stage credits"],["invoiceStageOutstandingMinor","Invoice-stage outstanding"],["overpaidMinor","Overpayments"],["preInvoiceNetMinor","Pre-invoice net receipts"],["cancelledNetMinor","Cancelled-job net receipts"]];
+ for(const currency of ["XCD","USD"]){
+   const group=v.currencies[currency];
+   if(group===null) {if(v.jobCount===0)return null;continue;}
+   if(!group||typeof group!=="object"||!["jobs","invoiceStageJobs","dispatchConfirmedJobs",...amounts.map(([key])=>key)].every(k=>integer(group[k])))return null;
+   if(group.jobs>v.jobCount||group.invoiceStageJobs>group.jobs||group.dispatchConfirmedJobs>group.invoiceStageJobs
+      ||group.grossMinor-group.refundMinor!==group.netReceivedMinor||group.invoiceStageOutstandingMinor>group.invoiceStageValueMinor
+      ||group.overpaidMinor>group.netReceivedMinor||group.preInvoiceNetMinor+group.cancelledNetMinor>group.netReceivedMinor
+      ||(!group.jobs&&Object.values(group).some(n=>n!==0)))return null;
+   classified+=group.jobs;
+   rows.push({label:"Invoice-stage jobs "+currency,value:countMetric(group.invoiceStageJobs)},{label:"Confirmed invoice dispatches "+currency,value:countMetric(group.dispatchConfirmedJobs)});
+   for(const [key,label] of amounts)rows.push({label:label+" "+currency,value:moneyMetric(group[key]/100,{currency})});
+ }
+ if(classified!==v.classifiedCount)return null;
+ return rows;
 }

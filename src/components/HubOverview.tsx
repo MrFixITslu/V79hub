@@ -1,3 +1,4 @@
+import { websiteAdminUrl } from "../lib/appLaunch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -15,8 +16,15 @@ import {
   Wallet,
 } from "lucide-react";
 import "../workspace.css";
+import "../unified-dashboard.css";
 import { EcosystemApp, User, ViewState } from "../types";
 import { appLaunchUrl } from "../lib/appLaunch";
+import { canAccessHubView } from "../lib/hubNavigation";
+import { ModuleBoundary } from "./ModuleBoundary";
+import { SuiteShortcuts } from "./SuiteShortcuts";
+import { OwnerApprovalPreview } from "./OwnerApprovalPreview";
+import { CommercialSnapshot } from "./CommercialSnapshot";
+import { CustomerRecordOverview } from "./CustomerRecordOverview";
 import { countMetric, percentMetric, moneyMetric, numericMetric, summaryCurrency, openJobsMetric, hasUsableSummary, connectionCopy, commercialPortfolioRows, isFreshSourceTimestamp } from "../lib/dashboardTruth";
 
 type ProductKey = "pos" | "ffpro" | "tiquet" | "marketing" | "academy" | "website";
@@ -163,8 +171,8 @@ const appCards: Array<{
     ],
   },
   {
-    key: "website", id: "app-website", shortName: "Website", title: "V79 Digital Website",
-    category: "CRM and leads", fallback: "https://v79sl.com", icon: Globe,
+    key: "website", id: "app-website", shortName: "Website Admin", title: "V79 Digital Website Admin",
+    category: "CRM and leads", fallback: "", icon: Globe,
     iconClass: "text-[#0ea5e9]", accent: "#0ea5e9", accentSoft: "from-[#0ea5e9]/24 to-[#0ea5e9]/5", border: "hover:border-[#0ea5e9]/65",
     description: "Website enquiries, CRM pipeline and follow-up activity.",
     metrics: (m) => [
@@ -188,6 +196,32 @@ function statusMeta(summary?: ProductSummary) {
   if (summary.status === "needs_setup") return { label: "Ready to activate", dot: "bg-amber-400", text: "text-amber-300", score: 70 };
   if (summary.status === "misconfigured") return { label: "Needs attention", dot: "bg-amber-400", text: "text-amber-300", score: 45 };
   return { label: "Unavailable", dot: "bg-rose-400", text: "text-rose-300", score: 20 };
+}
+
+function ProductCard({card,ecosystemApps,summaryValue,rawSummary}:{
+ card:(typeof appCards)[number];ecosystemApps:EcosystemApp[];summaryValue?:ProductSummary;rawSummary?:ProductSummary;
+}){
+              const app = ecosystemApps.find(app=>app.id===card.id||app.shortName===card.shortName);
+              const summary = summaryValue;
+              const meta = statusMeta(rawSummary);
+              const metrics = card.metrics(summary?.metrics || {});
+              const launchUrl = card.key === "website" && !app ? websiteAdminUrl() : appLaunchUrl(app, card.fallback);
+              const Icon = card.icon;
+              return (
+                <a href={launchUrl || undefined} target={launchUrl && card.key !== "website" ? "_blank" : undefined}
+                  rel={launchUrl ? "noopener noreferrer" : undefined} aria-disabled={!launchUrl}
+                  className="v79-app-card" data-product={card.key}>
+                  <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "Stale / unverified" ? "misconfigured" : meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
+                  <div className="v79-card-title"><h3>{card.shortName}</h3><span>{card.category}</span></div>
+                  <p className="v79-card-description">{card.description}</p>
+                  <dl className="v79-card-metrics">{metrics.map((metric) => <div key={metric.label}><dt>{metric.label}</dt><dd data-long={metric.value.length > 8} title={metric.value}>{summary?.status === "ok" ? metric.value : "—"}</dd></div>)}</dl>
+                  <div className="v79-card-source" title={summary?.sourceReportedAt || "Source timestamp unavailable"}>
+                    {summary?.sourceReportedAt && Number.isFinite(Date.parse(summary.sourceReportedAt))
+                      ? `Product reported ${new Date(summary.sourceReportedAt).toLocaleString("en-GB", { timeZone:"America/St_Lucia", day:"2-digit",month:"short",hour:"2-digit", minute:"2-digit", second:"2-digit" })} AST` : "Product source timestamp unavailable"}
+                  </div>
+                  <div className="v79-card-footer"><span>{launchUrl ? "Ready to open" : app?.accessMessage || "Setup pending"}</span><span className="v79-open">{launchUrl ? "Open app" : "Unavailable"}<ArrowUpRight size={17} /></span></div>
+                </a>
+              );
 }
 
 export function HubOverview({
@@ -323,7 +357,8 @@ export function HubOverview({
   const visibleKeys = new Set(visibleAppCards.map((card) => card.key));
 
   // Display only fresh, verified source metrics. Missing timestamps are not proof of freshness.
-  const summaries = dashboard?.apps && Object.fromEntries(Object.entries(dashboard.apps).map(([key,summary])=>{
+  const summaries = dashboard?.apps && Object.fromEntries(Object.entries(dashboard.apps)
+    .filter(([key]) => visibleKeys.has(key as ProductKey)).map(([key,summary])=>{
     if (summary?.status==="ok" && statusMeta(summary).label==="Stale / unverified") return [key,{...summary,status:"unavailable",metrics:{}}];
     return [key,summary];
   })) as DashboardSummary["apps"]|undefined;
@@ -331,16 +366,21 @@ export function HubOverview({
     if (!dashboard) return;
     const changes:Array<{key:ProductKey;label:string;before:string;after:string;at:string}>=[];
     for(const card of appCards){
-      if (card.key==="website" && !user.platformOperator) continue;
+      if (card.key === "website" ? !user.platformOperator : !ecosystemApps.some(app => app.id === card.id || app.shortName === card.shortName)) {
+        previousMetrics.current.delete(card.key);
+        continue;
+      }
       const summary=dashboard.apps[card.key];
       if(!summary||statusMeta(summary).label!=="Data available"){previousMetrics.current.delete(card.key);continue;}
-      const now=new Map(card.metrics(summary.metrics||{}).map(m=>[m.label,m.value]));
+      let now:Map<string,string>;
+      try{now=new Map(card.metrics(summary.metrics||{}).map(m=>[m.label,m.value]));}
+      catch{previousMetrics.current.delete(card.key);continue;}
       const prior=previousMetrics.current.get(card.key);
       if(prior)for(const [label,after] of now){const before=prior.get(label);if(before&&before!=="—"&&after!=="—"&&before!==after)changes.push({key:card.key,label,before,after,at:summary.sourceReportedAt!});}
       previousMetrics.current.set(card.key,now);
     }
     if(changes.length)setActivity(current=>[...changes.reverse(),...current].slice(0,12));
-  },[dashboard,user.platformOperator]);
+  },[dashboard,user.platformOperator,ecosystemApps]);
   const ffpro = summaries?.ffpro?.metrics || {};
   const tiquet = summaries?.tiquet?.metrics || {};
   const marketing = summaries?.marketing?.metrics || {};
@@ -445,6 +485,33 @@ export function HubOverview({
       color: "text-[#ff9a3d]",
       glow: "from-[#FF7A00]/22 to-transparent",
     },
+    {
+      key: "tiquet",
+      label: "Service clients",
+      value: summaries?.tiquet?.status === "ok" ? countMetric(tiquet.clients) : "—",
+      detail: "Tiquet client records · not an active-client count",
+      icon: Headphones,
+      color: "text-[#62c7ff]",
+      glow: "",
+    },
+    {
+      key: "academy",
+      label: "Course enrolments",
+      value: summaries?.academy?.status === "ok" ? countMetric(academy.enrolledCourses) : "—",
+      detail: "Academy enrolled courses",
+      icon: GraduationCap,
+      color: "text-[#52e6c2]",
+      glow: "",
+    },
+    {
+      key: "pos",
+      label: "Critical replenishment",
+      value: summaries?.pos?.status === "ok" ? countMetric(pos.criticalReplenishmentItems) : "—",
+      detail: "POS reorder recommendations: order now, stockout risk or stocked out",
+      icon: AlertTriangle,
+      color: "text-[#ff6b72]",
+      glow: "",
+    },
   ] as const;
   const visibleMetricCards = metricCards.filter((metric) => visibleKeys.has(metric.key));
 
@@ -454,11 +521,12 @@ export function HubOverview({
         <section className="v79-hero" aria-labelledby="workspace-welcome">
           <div className="v79-hero-copy">
             <div className="v79-eyebrow"><Sparkles size={16} aria-hidden="true" /> VISION79 BUSINESS WORKSPACE</div>
-            <h1 id="workspace-welcome">{greeting}{user.fullName ? `, ${user.fullName.trim().split(/\s+/)[0]}` : ""}.</h1>
-            <p>Your business, one command centre.</p>
+            <h1 id="workspace-welcome">Unified Hub</h1>
+            <p>{greeting}{user.fullName ? `, ${user.fullName.trim().split(/\s+/)[0]}` : ""}. Manage your business across the Vision79 suite.</p>
             <div className="v79-hero-actions">
-              <button type="button" onClick={() => onNavigate("connections")} className="v79-primary">Explore my apps <ArrowUpRight size={18} /></button>
+              {canAccessHubView("connections", user) && <button type="button" onClick={() => onNavigate("connections")} className="v79-primary">Explore my apps <ArrowUpRight size={18} /></button>}
               <span>{organizationName}</span>
+              {user.platformOperator === true && canAccessHubView("admin", user) && <button type="button" className="v79-secondary" onClick={() => onNavigate("admin")}>Platform Administration</button>}
             </div>
           </div>
           <aside className="v79-focus" aria-label="Workspace activity summary">
@@ -476,68 +544,49 @@ export function HubOverview({
 
         {loadError && <div className="v79-error" role="alert"><AlertTriangle size={20} />{loadError}</div>}
 
-        <section className="v79-apps" aria-labelledby="workspace-apps">
-          <div className="v79-section-heading">
-            <div><div className="v79-eyebrow">YOUR CONNECTED TOOLS</div><h2 id="workspace-apps">Your workspace apps</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>
-            <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>
-          </div>
-          <div className="v79-app-grid">
-            {visibleAppCards.map((card) => {
-              const app = appFor(card.id, card.shortName);
-              const summary = summaries?.[card.key];
-              const meta = statusMeta(dashboard?.apps[card.key]);
-              const metrics = card.metrics(summary?.metrics || {});
-              const launchUrl = appLaunchUrl(app, card.fallback);
-              const Icon = card.icon;
-              return (
-                <a key={card.key} href={launchUrl || undefined} target={launchUrl ? "_blank" : undefined}
-                  rel={launchUrl ? "noopener noreferrer" : undefined} aria-disabled={!launchUrl}
-                  className="v79-app-card" data-product={card.key}>
-                  <div className="v79-card-top"><span className="v79-product-icon"><Icon size={23} /></span><span className="v79-status" data-status={meta.label === "Stale / unverified" ? "misconfigured" : meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
-                  <div className="v79-card-title"><h3>{card.shortName}</h3><span>{card.category}</span></div>
-                  <p className="v79-card-description">{card.description}</p>
-                  <dl className="v79-card-metrics">{metrics.map((metric) => <div key={metric.label}><dt>{metric.label}</dt><dd data-long={metric.value.length > 8} title={metric.value}>{summary?.status === "ok" ? metric.value : "—"}</dd></div>)}</dl>
-                  <div className="v79-card-source" title={summary?.sourceReportedAt || "Source timestamp unavailable"}>
-                    {summary?.sourceReportedAt && Number.isFinite(Date.parse(summary.sourceReportedAt))
-                      ? `Product reported ${new Date(summary.sourceReportedAt).toLocaleString("en-GB", { timeZone:"America/St_Lucia", day:"2-digit",month:"short",hour:"2-digit", minute:"2-digit", second:"2-digit" })} AST` : "Product source timestamp unavailable"}
-                  </div>
-                  <div className="v79-card-footer"><span>{launchUrl ? "Ready to open" : app?.accessMessage || "Setup pending"}</span><span className="v79-open">{launchUrl ? "Open app" : "Unavailable"}<ArrowUpRight size={17} /></span></div>
-                </a>
-              );
-            })}
-          </div>
-          {visibleAppCards.length === 0 && <div className="v79-empty"><Activity size={24} /><h3>No enabled applications</h3><p>Your workspace apps will appear here when access is enabled.</p></div>}
-        </section>
-
         <section className="v79-performance" aria-labelledby="workspace-performance">
           <div className="v79-section-heading"><div><h2 id="workspace-performance">Performance overview</h2><p>Connected product metrics, with their own reporting periods.</p></div><span className="v79-section-note"><Activity size={16} />{availableSummaryCount} of {visibleAppCards.length} sources reporting</span></div>
           <div className="v79-kpi-grid">{visibleMetricCards.map((metric) => {
             const Icon = metric.icon;
             const summary = summaries?.[metric.key];
             const meta = statusMeta(summary);
-            return <article key={metric.key} className="v79-kpi" data-product={metric.key}>
+            return <article key={metric.key+":"+metric.label} className="v79-kpi" data-product={metric.key}>
               <div className="v79-kpi-top"><span className="v79-product-icon"><Icon size={19} /></span><span className="v79-status" data-status={meta.label === "No metrics" ? "unknown" : summary?.status || "unknown"}><span />{meta.label}</span></div>
               <h3>{metric.label}</h3><div className="v79-kpi-value" data-long={metric.value.length > 8} title={metric.value}>{metric.value}</div><p>{metric.detail}</p>
             </article>;
           })}</div>
         </section>
 
+        <div className="v79-unified-middle">
+          <section className="v79-unified-panel" aria-labelledby="unified-apps-heading">
+            <div className="v79-section-heading"><div><h2 id="unified-apps-heading">My Apps</h2><p>Your connected applications and workspace tools.</p></div></div>
+            <SuiteShortcuts apps={ecosystemApps} user={user} onNavigate={onNavigate} />
+          </section>
         <section className="v79-attention" aria-labelledby="workspace-activity">
-          <div className="v79-section-heading"><div><h2 id="workspace-activity">Live activity</h2><p>Verified metric changes observed in this dashboard session.</p></div><span className="v79-count">{activity.filter(item=>visibleKeys.has(item.key)).length}</span></div>
+          <div className="v79-section-heading"><div><h2 id="workspace-activity">Today · Operations</h2><p>Verified metric changes observed in this dashboard session.</p></div><span className="v79-count">{activity.filter(item=>visibleKeys.has(item.key)).length}</span></div>
           <div className="v79-action-list" aria-live="polite">{activity.filter(item=>visibleKeys.has(item.key)).map((item,index)=>
             <div key={item.at+item.key+item.label+index} className="v79-action" data-product={item.key}><Activity size={20}/><div><h3>{appCards.find(card=>card.key===item.key)?.shortName}: {item.label}</h3><p>{item.before} → {item.after} · {new Date(item.at).toLocaleTimeString("en-GB",{timeZone:"America/St_Lucia",hour:"2-digit",minute:"2-digit",second:"2-digit"})} AST</p></div></div>)}
             {activity.filter(item=>visibleKeys.has(item.key)).length===0 && <div className="v79-empty"><Activity size={20}/><h3>No metric changes observed yet</h3><p>Changes will appear when connected applications report updated values.</p></div>}
           </div>
         </section>
+          {user.platformOperator === true && canAccessHubView("assistant", user) && <ModuleBoundary label="Owner approval preview"><OwnerApprovalPreview onOpen={()=>onNavigate("assistant")} /></ModuleBoundary>}
+        </div>
+        <section className="v79-unified-panel" aria-labelledby="commercial-journey-heading">
+          <div className="v79-section-heading"><div><h2 id="commercial-journey-heading">Commercial journey</h2><p>Workflow guide · live stage totals are not yet available here.</p></div></div>
+          <ol className="v79-journey">{["Lead","Project","Delivery","Invoice","Payment","Visibility"].map((stage, i) => <li key={stage}><span>{i+1}</span><strong>{stage}</strong></li>)}</ol>
+        </section>
+        <ModuleBoundary label="Commercial and customer overview"><CommercialSnapshot sources={summaries || {}} apps={ecosystemApps} platformOwner={user.platformOperator === true}/></ModuleBoundary>
+        {user.platformOperator === true && user.ownerAgent === true && <ModuleBoundary label="Linked customer records"><CustomerRecordOverview /></ModuleBoundary>}
         <div className="v79-bottom-grid">
           <section className="v79-attention" aria-labelledby="workspace-attention">
             <div className="v79-section-heading"><div><h2 id="workspace-attention">Needs your attention</h2><p>A clearer view of what to do next.</p></div><span className="v79-count">{actions.length}</span></div>
             <div className="v79-action-list">{actions.length ? actions.map((action) => {
               const card = appCards.find((item) => item.key === action.key)!;
               const Icon = card.icon;
-              const launchUrl = appLaunchUrl(appFor(card.id, card.shortName), card.fallback);
+              const item = appFor(card.id, card.shortName);
+              const launchUrl = card.key === "website" && !item ? websiteAdminUrl() : appLaunchUrl(item, card.fallback);
               const actionText = action.key === "ffpro" ? "Review cash flow" : action.key === "tiquet" ? "Review service jobs" : action.key === "pos" ? "Review purchase orders" : action.key === "marketing" ? "Open marketing" : "Review in app";
-              return <div key={action.title} className="v79-action" data-product={card.key}><span className="v79-product-icon"><Icon size={20} /></span><div><h3>{action.title}</h3><p>{action.detail}</p>{launchUrl && <a href={launchUrl} target="_blank" rel="noopener noreferrer">{actionText}<ArrowUpRight size={15} /></a>}</div></div>;
+              return <div key={action.title} className="v79-action" data-product={card.key}><span className="v79-product-icon"><Icon size={20} /></span><div><h3>{action.title}</h3><p>{action.detail}</p>{launchUrl && <a href={launchUrl} target={card.key === "website" ? "_self" : "_blank"} rel="noopener noreferrer">{actionText}<ArrowUpRight size={15} /></a>}</div></div>;
             }) : <div className="v79-empty" role="status">
               {!dashboard || loadError || availableSummaryCount === 0 ? <Activity size={24} /> : <CheckCircle2 size={24} />}
               <h3>{!dashboard || loadError || availableSummaryCount === 0 ? "No verified action insights available" : "No action alerts reported by available sources"}</h3>
@@ -553,6 +602,20 @@ export function HubOverview({
             })}</div>}
           </section>
         </div>
+        {user.platformOperator === true && canAccessHubView("assistant",user) && <section className="v79-unified-panel" aria-labelledby="unified-skills-heading"><div className="v79-section-heading"><div><h2 id="unified-skills-heading">Skills &amp; automation</h2><p>Manage owner actions, audit and approvals in AI Workforce. This shortcut does not grant additional permissions.</p></div><div><button className="v79-text-button" type="button" onClick={() => onNavigate("security")}>Settings · Skills <ArrowUpRight size={16}/></button><button className="v79-text-button" type="button" onClick={() => onNavigate("assistant")}>Open AI Workforce <ArrowUpRight size={16}/></button></div></div></section>}
+        <section className="v79-apps" aria-labelledby="workspace-apps">
+          <div className="v79-section-heading">
+            <div><div className="v79-eyebrow">SOURCE DATA</div><h2 id="workspace-apps">Application details</h2><p>Live change notifications with a 5-second reconciliation check while visible. Source timestamps show when each app reported.</p></div>
+            {canAccessHubView("connections", user) && <button onClick={() => onNavigate("connections")} className="v79-text-button">Manage apps <ArrowUpRight size={17} /></button>}
+          </div>
+          <div className="v79-app-grid">
+            {visibleAppCards.map(card=><ModuleBoundary key={card.key} label={card.shortName}>
+              <ProductCard card={card} ecosystemApps={ecosystemApps} summaryValue={summaries?.[card.key]} rawSummary={dashboard?.apps[card.key]}/>
+            </ModuleBoundary>)}
+          </div>
+          {visibleAppCards.length === 0 && <div className="v79-empty"><Activity size={24} /><h3>No enabled applications</h3><p>Application details will appear here when access is enabled.</p></div>}
+        </section>
+
         <footer className="v79-footer"><strong>Vision79 <span>From Vision to Value.</span></strong><span>Private data stays in each product. Your Hub brings the signals together.</span></footer>
       </div>
     </div>

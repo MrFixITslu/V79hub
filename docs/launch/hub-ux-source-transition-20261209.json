@@ -1,0 +1,18 @@
+{
+  "status": "LOCAL_CANDIDATE_TRANSITION_NOT_RELEASE_APPROVAL",
+  "parent": "74f2bf73a71e5a1fd29c58635f6cd176f096e093",
+  "source_commit": "2ef9e6def79ff641f518b479362d27b274999f9d",
+  "scope": "Restore bounded full-document registry and worker excerpt transport; public recovery contact; retain existing product-session 401/404 contract and current login artwork.",
+  "previous_record": "docs/launch/hub-r4-source-acceptance-20261208.json",
+  "previous_record_sha256": "6598d91b236ea17b257f161f3f8038b6eeb1a048ca8f721b68134c42828d192d",
+  "changed_pins": {
+    "server.ts": {
+      "prior": "c1d83ead869721e0f49829f99fc2a4e9202e6f36",
+      "candidate": "4051c55ec50d323204293505036d244e1f9779e2"
+    },
+    "src/components/Login.tsx": {
+      "prior": "ce6658d1af922000e7a6999186d48f41fe27192c",
+      "candidate": "8486e066c861b25ee3f03dd8d71fb2131bf95128"
+    }
+  }
+}

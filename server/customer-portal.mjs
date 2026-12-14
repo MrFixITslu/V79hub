@@ -1,3 +1,4 @@
+import {projectCustomerOverview} from "./customer-overview.mjs";
 import {customerOffer as offerProjection,customerOfferDigest as offerDigest,acceptedOfferMatches} from "./portal-offer.mjs";
 import {validateProposalPackage} from "./service-catalogue.mjs";
 import {careAction,careGovernance,currentCarePolicy} from "./care-governance.mjs";
@@ -67,7 +68,34 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
  }
  function append(s,key,record){s[key]??=[];if(s[key].length>=2000)throw fail(409,"Portal record capacity reached.");s[key].push(record);return record;}
  return {
-  async list(actor){const s=await operations.list(actor);return {portals:s.portals||[],grants:s.portalGrants||[],projects:s.portalProjects||[],content:s.portalContent||[],attachments:s.portalAttachments||[],training:s.portalTraining||[],proposalAcceptances:s.portalProposalAcceptances||[],projectMappings:s.portalProjectMappings||[],conversionHandoffs:s.portalConversionHandoffs||[]};},
+  async customerOverview(actor){const s=await operations.list(actor);return projectCustomerOverview(s,{ownerOrganizationId,organizationActive});},
+  // One explicit owner-selected commitment per request. Use the existing verified
+  // receipt and conversion bridge, never infer delivery/payment from task completion.
+  async customerProjectEvidence(actor,commitmentId,liveActor){
+   if(!uuid(commitmentId)||typeof liveActor!=="function")throw fail(404,"Recorded project unavailable.");
+   const select=s=>{
+    const view=projectCustomerOverview(s,{ownerOrganizationId,organizationActive});
+    const customer=view.customers.find(c=>c.commitments.some(r=>r.commitmentId===commitmentId));
+    const row=customer?.commitments.find(r=>r.commitmentId===commitmentId);
+    if(!row?.projectId||!row.jobId)throw fail(404,"Current recorded project mapping unavailable.");
+    const raw=s.portalCommercialCommitments.find(c=>c.id===commitmentId);
+    const map=(s.portalProjectMappings||[]).filter(m=>m.organizationId===customer.organizationId&&m.projectId===row.projectId).at(-1);
+    if(!map||!uuid(map.id)||map.acceptanceId!==raw.acceptanceId||map.jobId!==row.jobId)throw fail(404,"Current recorded project mapping unavailable.");
+    return {org:customer.organizationId,row,map};
+   };
+   const before=select(await operations.list(actor));
+   const {sourceOrg,receipt}=await source(await operations.list(actor),before.org,{mappingId:before.map.id,projectId:before.map.projectId,eventDigest:before.map.eventDigest});
+   if(sourceOrg!==ownerOrganizationId||receipt.projectId!==before.row.projectId||receipt.jobId!==before.row.jobId)throw fail(404,"Verified project receipt unavailable.");
+   const latest=(await readProgress(sourceOrg,receipt))[0];
+   const current=liveActor();
+   if(!current||current.userId!==actor.userId||current.organizationId!==actor.organizationId)throw fail(403,"Current founder session required.");
+   const after=select(await operations.list(current));
+   if(JSON.stringify(after)!==JSON.stringify(before)||!liveActor())throw fail(409,"Recorded mapping changed; refresh.");
+   const age=Date.now()-Date.parse(latest?.observedAt||"");
+   const valid=latest?.valid===true&&Number.isFinite(age)&&age>=0&&age<=86400000&&Number.isSafeInteger(latest.taskCount)&&latest.taskCount>0&&latest.taskCount<=2000&&Number.isSafeInteger(latest.completedCount)&&latest.completedCount>=0&&latest.completedCount<=latest.taskCount;
+   return {scope:"verified-provider-planning-receipt",commitmentId,projectId:receipt.projectId,jobId:receipt.jobId,status:valid?"planning-progress":"approval-recorded",observedAt:valid?latest.observedAt:null,taskCount:valid?latest.taskCount:null,completedCount:valid?latest.completedCount:null};
+  },
+  async list(actor){const s=await operations.list(actor);return {portals:s.portals||[],grants:s.portalGrants||[],projects:s.portalProjects||[],content:s.portalContent||[],attachments:s.portalAttachments||[],training:s.portalTraining||[],proposalAcceptances:s.portalProposalAcceptances||[],projectMappings:s.portalProjectMappings||[],conversionHandoffs:s.portalConversionHandoffs||[],commercialCommitments:s.portalCommercialCommitments||[],commercialReviews:s.portalCommercialReviews||[]};},
   async careDecision(actor,input){return operations.portalMutation(actor,s=>{if(input?.action==="portal-reply"){const r=(s.portalSupportReceipts||[]).find(x=>x.reference===input.data?.reference);if(!r)throw fail(404,"Confirmed support request unavailable.");customer(s,{organizationId:r.organizationId,userId:r.userId},r.organizationId);}return careAction(s,actor,input);});},
   async careReport(actor,supportBridge){
    const s=await operations.list(actor),since=Date.now()-7*86400000,receipts=(s.portalSupportReceipts||[]).filter(r=>Date.parse(r.recordedAt)>=since),feedback=(s.portalFeedback||[]).filter(r=>Date.parse(r.recordedAt)>=since);
@@ -282,7 +310,7 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
    }
    return operations.portalMutation(actor,next=>{
     const all=next.portalConversionHandoffs||[],prior=all.filter(x=>x.acceptanceId===a.id&&x.organizationId===org).at(-1);
-    if(!b.enabled){if(!prior)throw fail(404,"Handoff unavailable.");if(!prior.enabled)return prior;return append(next,"portalConversionHandoffs",{...prior,enabled:false,at:at(),actorUserId:actor.userId,evidence:b.evidence.trim()});}
+    if(!b.enabled){if((next.portalCommercialCommitments||[]).some(c=>c.acceptanceId===a.id))throw fail(409,"A durable commercial commitment exists. Record reviewed cancellation or compensation evidence instead.");if(!prior)throw fail(404,"Handoff unavailable.");if(!prior.enabled)return prior;return append(next,"portalConversionHandoffs",{...prior,enabled:false,at:at(),actorUserId:actor.userId,evidence:b.evidence.trim()});}
     const r=approvedContent(next,org,a.recordId);
     if(!r||r.fingerprint!==a.fingerprint||!acceptedOfferMatches(a,r)||state(next,org)?.enabled!==true||state(next,org).activationId!==state(s,org)?.activationId)throw fail(409,"Accepted offer or workspace changed.");
     if(all.some(x=>(x.acceptanceId===a.id||x.leadId===b.leadId)&&(x.acceptanceId!==a.id||x.leadId!==b.leadId||x.organizationId!==org)))throw fail(409,"Acceptance or CRM lead already bound; no reassignment allowed.");
@@ -299,6 +327,65 @@ export function createCustomerPortal({operations,ownerOrganizationId,activeMembe
    const r=a&&approvedContent(s,a.organizationId,a.recordId);
    if(!h?.enabled||!r||r.fingerprint!==a.fingerprint||!acceptedOfferMatches(a,r)||state(s,a.organizationId)?.enabled!==true||h.activationId!==state(s,a.organizationId).activationId||h.leadId!==leadId||h.leadIdentityDigest!==leadIdentityDigest||h.acceptanceReference!==reference)throw fail(409,"Current founder-approved handoff required.");
    return {acceptanceReference:h.acceptanceReference,leadId:h.leadId,leadCreatedAt:h.leadCreatedAt,leadIdentityDigest:h.leadIdentityDigest,contractValueMinor:h.contractValueMinor,currency:"XCD",billingEmail:h.billingEmail,scope:h.scope};
+  },
+  // A durable commitment is the authority linearisation point, not proof of
+  // delivery. One acceptance/lead/proposal/event tuple can never be reassigned.
+  async commitConversion(actor,b,stillAuthorized=()=>false){
+   if(!exact(b,"billingEmail,contractValueMinor,leadId,leadIdentityDigest,proposalId,providerOrganizationId,reference,scope")||
+    !uuid(b.proposalId)||b.providerOrganizationId!==ownerOrganizationId||typeof b.reference!=="string"||!b.reference.startsWith("hub-portal:")||!uuid(b.reference.slice(11))||
+    !Number.isSafeInteger(b.leadId)||b.leadId<1||! /^[a-f0-9]{64}$/.test(b.leadIdentityDigest||"")||!Number.isSafeInteger(b.contractValueMinor)||b.contractValueMinor<0||
+    !text(b.scope,4000)||!text(b.billingEmail,254))throw fail(400,"Exact approved conversion terms required.");
+   return operations.portalMutation(actor,s=>{
+    if(!stillAuthorized())throw fail(403,"Current founder MFA required.");
+    const all=s.portalCommercialCommitments||[],acceptanceId=b.reference.slice(11),prior=all.find(c=>c.acceptanceId===acceptanceId);
+    if(prior){
+     if(prior.proposalId!==b.proposalId||prior.providerOrganizationId!==b.providerOrganizationId||prior.leadId!==b.leadId||
+      prior.leadIdentityDigest!==b.leadIdentityDigest||prior.contractValueMinor!==b.contractValueMinor||prior.scope!==b.scope||prior.billingEmail!==b.billingEmail)throw fail(409,"Committed terms cannot change.");
+     return prior;
+    }
+    if(process.env.V79_COMMERCIAL_COMMITMENT_ENABLED!=="1")throw fail(503,"Commitment pilot disabled.");
+    const a=(s.portalProposalAcceptances||[]).find(x=>x.id===acceptanceId);
+    const h=a&&(s.portalConversionHandoffs||[]).filter(x=>x.acceptanceId===a.id&&x.organizationId===a.organizationId).at(-1);
+    const r=a&&approvedContent(s,a.organizationId,a.recordId);
+    if(!a||!h?.enabled||!r||r.fingerprint!==a.fingerprint||!acceptedOfferMatches(a,r)||state(s,a.organizationId)?.enabled!==true||
+     h.activationId!==state(s,a.organizationId).activationId||h.leadId!==b.leadId||h.leadIdentityDigest!==b.leadIdentityDigest||
+     h.contractValueMinor!==b.contractValueMinor||h.scope!==b.scope||h.billingEmail!==b.billingEmail||
+     all.some(c=>c.leadId===b.leadId||c.proposalId===b.proposalId))throw fail(409,"Current exact founder-approved handoff required.");
+    const id=randomUUID(),terms={id,acceptanceId,acceptanceReference:b.reference,proposalId:b.proposalId,
+     providerOrganizationId:ownerOrganizationId,customerOrganizationId:a.organizationId,leadId:h.leadId,leadCreatedAt:h.leadCreatedAt,
+     leadIdentityDigest:h.leadIdentityDigest,contractValueMinor:h.contractValueMinor,currency:"XCD",billingEmail:h.billingEmail,scope:h.scope,
+     offerDigest:a.offerDigest,approvalFingerprint:a.fingerprint,eventId:"v79-crm-"+id,committedAt:at(),committedBy:actor.userId};
+    return append(s,"portalCommercialCommitments",{...terms,commitmentDigest:createHash("sha256").update(JSON.stringify(terms)).digest("hex"),state:"committed"});
+   });
+  },
+  async verifyCommittedConversion(b,product){
+   const common="commitmentDigest,commitmentId,contractValueMinor,currency,customerOrganizationId,eventId,providerOrganizationId";
+   const required=product==="tiquet"?common+",acceptanceReference,billingEmail,proposalId,scope":common+",jobId";
+   if(!exact(b,required.split(",").sort().join(","))||!uuid(b.commitmentId)||! /^[a-f0-9]{64}$/.test(b.commitmentDigest||"")||
+    b.providerOrganizationId!==ownerOrganizationId||b.currency!=="XCD"||!Number.isSafeInteger(b.contractValueMinor))throw fail(400,"Exact commitment identity required.");
+   const s=await operations.portalRead(),c=(s.portalCommercialCommitments||[]).find(x=>x.id===b.commitmentId);
+   if(!c||c.state!=="committed"||c.commitmentDigest!==b.commitmentDigest||
+    c.providerOrganizationId!==b.providerOrganizationId||c.customerOrganizationId!==b.customerOrganizationId||
+    c.eventId!==b.eventId||c.contractValueMinor!==b.contractValueMinor||c.currency!==b.currency||
+    (product==="tiquet"&&(c.acceptanceReference!==b.acceptanceReference||c.proposalId!==b.proposalId||c.billingEmail!==b.billingEmail||c.scope!==b.scope)))
+     throw fail(409,"Commitment mismatch.");
+   if(product==="ffpro"){
+    const proof=await conversionProof(c.providerOrganizationId,b.jobId,createHash("sha256").update(c.acceptanceReference).digest("hex"));
+    if(proof.eventId!==c.eventId||proof.commitmentId!==c.id||proof.commitmentDigest!==c.commitmentDigest||proof.customerOrganizationId!==c.customerOrganizationId)
+      throw fail(409,"Exact Tiquet conversion receipt required.");
+   }
+   return {allowed:true,commitmentId:c.id,commitmentDigest:c.commitmentDigest,eventId:c.eventId,providerOrganizationId:c.providerOrganizationId,customerOrganizationId:c.customerOrganizationId};
+  },
+  async reviewCommitment(actor,b){
+   if(!exact(b,"commitmentDigest,commitmentId,evidence,kind")||!uuid(b.commitmentId)||! /^[a-f0-9]{64}$/.test(b.commitmentDigest||"")||
+    !["cancellation-review","compensation-review"].includes(b.kind)||!text(b.evidence,4000))throw fail(400,"Exact commitment and review evidence required.");
+   return operations.portalMutation(actor,s=>{
+    const c=(s.portalCommercialCommitments||[]).find(x=>x.id===b.commitmentId&&x.commitmentDigest===b.commitmentDigest);
+    if(!c)throw fail(404,"Commitment unavailable.");
+    const prior=(s.portalCommercialReviews||[]).find(x=>x.commitmentId===c.id&&x.kind===b.kind&&x.evidence===b.evidence.trim());
+    if(prior)return prior;
+    return append(s,"portalCommercialReviews",{id:randomUUID(),commitmentId:c.id,commitmentDigest:c.commitmentDigest,kind:b.kind,evidence:b.evidence.trim(),recordedBy:actor.userId,recordedAt:at(),state:"review-recorded-no-financial-effect"});
+   });
   },
   async mapProject(actor,b){
    if(!exact(b,"acceptanceId,enabled,eventDigest,evidence,organizationId,projectId")||!allowedOrg(b.organizationId)||!uuid(b.acceptanceId)||!uuid(b.projectId)||typeof b.enabled!=="boolean"||! /^[a-f0-9]{64}$/.test(b.eventDigest||"")||!text(b.evidence,4000))throw fail(400,"Exact customer acceptance, project and evidence required.");
@@ -398,12 +485,21 @@ export function mountCustomerPortal(app,{portal,requireAuth,ownerContext,session
  const owner=req=>{const actor=ownerContext(req);if(!actor)throw Object.assign(Error("Founder MFA required."),{status:403,publicMessage:"Founder MFA required."});return actor;};
  const write=fn=>respond(async req=>{const a=owner(req);if(!sameOrigin(req)||!freshMfa(req))throw Object.assign(Error("Fresh founder MFA required."),{status:403,publicMessage:"Fresh founder MFA required."});const end=beginWrite();try{return await fn(a,req.body);}finally{end();}});
  app.get("/api/operations-centre/customer-portals",requireAuth,respond(req=>portal.list(owner(req))));
+ app.get("/api/operations-centre/customer-overview",requireAuth,respond(req=>portal.customerOverview(owner(req))));
+ app.get("/api/operations-centre/customer-overview/:commitmentId/progress",requireAuth,respond(req=>{
+  const actor=owner(req);
+  return portal.customerProjectEvidence(actor,String(req.params.commitmentId),()=>{
+   const live=liveSessionContext(req),current=ownerContext(req);
+   return live&&current&&live.userId===actor.userId&&live.organizationId===actor.organizationId&&current.userId===actor.userId&&current.organizationId===actor.organizationId?current:null;
+  });
+ }));
  app.post("/api/operations-centre/customer-portals/care-decision",requireAuth,write((a,b)=>portal.careDecision(a,b)));
  app.get("/api/operations-centre/customer-portals/care-report",requireAuth,respond(req=>portal.careReport(owner(req),supportBridge)));
  app.post("/api/operations-centre/customer-portals/qualification",requireAuth,write((a,b)=>portal.qualify(a,b)));
  app.post("/api/operations-centre/customer-portals/grant",requireAuth,write((a,b)=>portal.grant(a,b)));
  app.get("/api/operations-centre/customer-portals/crm-lead/:id",requireAuth,respond(req=>portal.previewCrmLead(owner(req),Number(req.params.id))));
  app.post("/api/operations-centre/customer-portals/conversion-handoff",requireAuth,write((a,b)=>portal.prepareConversion(a,b)));
+ app.post("/api/operations-centre/customer-portals/commercial-review",requireAuth,write((a,b)=>portal.reviewCommitment(a,b)));
  app.post("/api/operations-centre/customer-portals/project-mapping",requireAuth,write((a,b)=>portal.mapProject(a,b)));
  app.post("/api/operations-centre/customer-portals/project",requireAuth,write((a,b)=>portal.shareProject(a,b)));
  app.post("/api/operations-centre/customer-portals/content",requireAuth,write((a,b)=>portal.shareContent(a,b)));
