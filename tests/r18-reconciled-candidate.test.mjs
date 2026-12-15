@@ -125,7 +125,52 @@ test("Unified frozen source transition preserves exact predecessor and scoped ch
  }
 });
 const candidatePins={...priorCandidatePins,...Object.fromEntries(Object.entries(unifiedPins).map(([file,pin])=>[file,pin.candidate]))};
-for (const [file, sha] of Object.entries(candidatePins)) {
+// Additive reviewed local transition. Prior R3/R4/Dec9/Dec10 records and pins remain immutable.
+const reviewedDashboardPins = {
+  "server.ts": {
+    "prior": "c3cbb6380af67b26cba4156effc4c450ceee037e",
+    "candidate": "96e5331c3bd91a820b010f74fbfffe1cb937cc88"
+  },
+  "src/App.tsx": {
+    "prior": "7763d442ff796048332a50d68dfb516d4eed8c1e",
+    "candidate": "4d23dd6a3ad0d3046915d11eda7ba325519768cd"
+  },
+  "src/components/Sidebar.tsx": {
+    "prior": "e3ac9f4eb15345cf00786ec51755fdbf5515dda6",
+    "candidate": "a26a0302cc2af2ae50f00ad4e684f0c46793a5f6"
+  },
+  "src/components/AdminConsole.tsx": {
+    "prior": "e21c2fe167c53f180ce0f2b1dff8071bf834b0b7",
+    "candidate": "ed4e8ee54effce593ecedc4e9bd97b4d38d1216d"
+  },
+  "src/components/HubOverview.tsx": {
+    "prior": "d9284bd602aa44ed95fc9b5f6e9eb5fa5aa2112b",
+    "candidate": "490e4090b7910a4fcb0986a6c6cc27914345221e"
+  },
+  "src/lib/dashboardTruth.ts": {
+    "prior": "91e443e0def605823c29e00771dd85ed341c6d5f",
+    "candidate": "704bf467c5a87c55e14b3d9cdc9d51a5877d4702"
+  },
+  "scripts/hub-r3-isolated-browser-preview.mjs": {
+    "prior": "2cdd84705eb50f9d2c42ab47c119e8e33d07c56d",
+    "candidate": "cab499649394e6bc01dfc748bffcb155ff166362"
+  }
+};
+test("Reviewed dashboard source transition retains the exact predecessor and reviewed pins", () => {
+  const bytes = readFileSync("docs/launch/hub-reviewed-dashboard-source-transition-20261214.json");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), "3b270777c9f11b1ba1f8ad8ba535e9d3694366951c9e9ad26735cef705c0dc5d");
+  const record = JSON.parse(bytes);
+  assert.equal(record.status,"REVIEWED_LOCAL_SOURCE_TRANSITION_NOT_RELEASE_APPROVAL");
+  assert.equal(record.baselineCommit,"8c9a2dc062ac5d017c4848216be41a034455023d");
+  assert.equal(record.reviewedSourceCommit,"167c5cc14e42ebcd72876672f4aad140dde80d4d");
+  assert.equal(record.reviewedSourceTree,"2fb8d2603e9ed9c0eb44dfd5026b968ed7fe7bfc");
+  assert.equal(record.previousRecord,"docs/launch/hub-unified-source-transition-20261210.json");
+  assert.equal(createHash("sha256").update(readFileSync(record.previousRecord)).digest("hex"),record.previousRecordSha256);
+  assert.deepEqual(record.changedPins,reviewedDashboardPins);
+  for (const [file,pin] of Object.entries(reviewedDashboardPins)) assert.equal(pin.prior,candidatePins[file]);
+});
+const reviewedCandidatePins = {...candidatePins,...Object.fromEntries(Object.entries(reviewedDashboardPins).map(([file,pin])=>[file,pin.candidate]))};
+for (const [file, sha] of Object.entries(reviewedCandidatePins)) {
   test("Candidate release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
   });
