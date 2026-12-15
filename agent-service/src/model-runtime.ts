@@ -1,3 +1,5 @@
+import { classifiedLocalFetch } from "./classified-model-transport.js";
+import { assertPrivateProvider, localModelBaseURL, localModelName } from "./model-route-policy.js";
 import { OpenAIProvider, setDefaultModelProvider, setTracingDisabled } from "@openai/agents";
 import { OpenAI } from "openai";
 
@@ -23,11 +25,12 @@ function parseKeepAlive(value: string | undefined): string | number {
 
 export function resolveAgentModelRuntime(env: NodeJS.ProcessEnv = process.env): AgentModelRuntime {
   const provider = String(env.V79_AGENT_MODEL_PROVIDER || "ollama").trim().toLowerCase();
+  assertPrivateProvider(provider);
   if (provider === "ollama") {
     return {
       provider: "ollama",
-      model: String(env.OLLAMA_AGENT_MODEL || "qwen2.5:1.5b").trim(),
-      baseURL: String(env.OLLAMA_OPENAI_BASE_URL || "http://ollama:11434/v1").trim().replace(/\/+$/, ""),
+      model: localModelName(String(env.OLLAMA_AGENT_MODEL || "qwen2.5:1.5b")),
+      baseURL: localModelBaseURL(String(env.OLLAMA_OPENAI_BASE_URL || "http://ollama:11434/v1").trim(), "openai"),
       timeoutMs: positiveInteger(env.OLLAMA_REQUEST_TIMEOUT_MS, 90_000),
     };
   }
@@ -72,7 +75,7 @@ export async function prewarmAgentModel(
   const timeoutMs = positiveInteger(env.OLLAMA_PREWARM_TIMEOUT_MS, 120_000);
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${nativeBaseURL}/api/generate`, {
+    const response = await classifiedLocalFetch()(`${nativeBaseURL}/api/generate`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({

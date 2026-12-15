@@ -87,6 +87,7 @@ interface Quiz {
 
 interface AdminConsoleProps {
   ecosystemApps: EcosystemApp[];
+  skillsPanel?: React.ReactNode;
 }
 
 type AdminSection = "academy" | "platform";
@@ -118,7 +119,7 @@ const statusClass: Record<string, string> = {
   Archived: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-export function AdminConsole({ ecosystemApps }: AdminConsoleProps) {
+export function AdminConsole({ ecosystemApps, skillsPanel }: AdminConsoleProps) {
   const [section, setSection] = useState<AdminSection>("platform");
   const [academyView, setAcademyView] = useState<AcademyView>("courses");
   const [platformView, setPlatformView] = useState<PlatformView>("overview");
@@ -405,6 +406,7 @@ export function AdminConsole({ ecosystemApps }: AdminConsoleProps) {
         </div>
         <div className="v79-area-hero-actions"><button className="v79-primary" onClick={() => { setSection("platform"); setPlatformView("customers"); }}><Users size={17} /> Manage customers</button></div>
       </header>
+      {skillsPanel}
 
       {message && (
         <div className={`rounded-xl border px-4 py-3 text-sm font-medium ${

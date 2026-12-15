@@ -79,7 +79,7 @@ test("G1.1 read-only CEO COO preview uses owner-scoped Hub evidence and two mock
     }) } }));
   });
   hub.listen(0,"127.0.0.1");
-  model.listen(0,"127.0.0.1");
+  model.listen(11434,"127.0.0.1");
   await Promise.all([once(hub,"listening"),once(model,"listening")]);
   const hb = hub.address(), mb = model.address();
   assert.ok(hb && typeof hb === "object");

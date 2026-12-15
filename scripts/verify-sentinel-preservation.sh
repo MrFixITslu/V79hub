@@ -9,7 +9,17 @@ container="${2:-v79-hub}"
 test -d "$incoming" || { echo "Hub release stage missing" >&2; exit 31; }
 test -s "$incoming/server.ts" || { echo "Hub release server source missing" >&2; exit 32; }
 if ! docker inspect "$container" >/dev/null 2>&1; then
-  # New installations have no live security modules to preserve.
+  # An inspect failure alone is not proof of absence (daemon outage, access
+  # failure, or a container that still exists but cannot be inspected).
+  if ! listed="$(docker container ls --all --format '{{.Names}}')"; then
+    echo "BLOCKED: existing Hub container state cannot be established" >&2
+    exit 36
+  fi
+  if grep -Fxq -- "$container" <<< "$listed"; then
+    echo "BLOCKED: existing Hub container cannot be inspected" >&2
+    exit 36
+  fi
+  # A successful container inventory with no exact name establishes absence.
   echo "No existing Hub container; source preservation guard not applicable"
   exit 0
 fi

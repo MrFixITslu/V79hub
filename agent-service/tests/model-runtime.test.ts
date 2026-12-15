@@ -25,12 +25,9 @@ test("Ollama runtime accepts bounded local overrides", () => {
   });
 });
 
-test("OpenAI remains an explicit optional provider", () => {
-  assert.deepEqual(resolveAgentModelRuntime({
+test("Private workforce rejects a global cloud provider", () => {
+  assert.throws(() => resolveAgentModelRuntime({
     V79_AGENT_MODEL_PROVIDER: "openai",
     OPENAI_AGENT_MODEL: "gpt-5.6-sol",
-  }), {
-    provider: "openai",
-    model: "gpt-5.6-sol",
-  });
+  }), /Private workforce requires local Ollama/);
 });

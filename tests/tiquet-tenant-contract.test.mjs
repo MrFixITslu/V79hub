@@ -20,6 +20,7 @@ test("Tiquet provisioning activates exact SMB tenants and keeps ticketing launch
   const platformSecret = "platform-test-secret-12345678901234567890";
   const launchSecret = "tiquet-launch-secret-12345678901234567890";
   const provisioned = new Map();
+  let summaryScopeMode = "valid";
   const teamProvisioned = [];
   const teamDeprovisioned = [];
 
@@ -138,6 +139,8 @@ test("Tiquet provisioning activates exact SMB tenants and keeps ticketing launch
       }
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({
+        product: summaryScopeMode === "wrong-product" ? "ffpro" : "tiquet",
+        organizationId: summaryScopeMode === "legacy" ? undefined : summaryScopeMode === "wrong-organization" ? "different-organization" : organizationId, subjectId: "fixture-"+organizationId,
         generatedAt: new Date().toISOString(),
         metrics: { transactionCount: 1, organizationMarker: organizationId },
       }));
@@ -396,4 +399,14 @@ test("Tiquet provisioning activates exact SMB tenants and keeps ticketing launch
   assert.equal(dashA.apps.tiquet.metrics.organizationMarker, a.organization.id);
   assert.equal(dashB.apps.tiquet.metrics.organizationMarker, b.organization.id);
   assert.notEqual(dashA.apps.tiquet.metrics.organizationMarker, dashB.apps.tiquet.metrics.organizationMarker);
+  for (const mode of ["wrong-organization", "wrong-product", "legacy"]) {
+    summaryScopeMode = mode;
+    const denied = await (await request("/api/dashboard/summary", { headers: { Cookie: a.cookie } })).json();
+    assert.equal(denied.apps.tiquet.status,"unavailable", mode);
+    assert.deepEqual(denied.apps.tiquet.metrics,{},mode);
+  }
+  summaryScopeMode = "valid";
+  const restored = await (await request("/api/dashboard/summary", { headers: { Cookie: a.cookie } })).json();
+  assert.equal(restored.apps.tiquet.metrics.organizationMarker,a.organization.id);
+
 });

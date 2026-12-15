@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "observed_at_ast": "2026-12-10T21:14:47.983632-04:00",
+  "status": "LOCAL_INTEGRATION_CANDIDATE_NOT_FROZEN",
+  "scope": "7 repositories / 8 components",
+  "main_evidence": "Previously observed GitHub main ancestry checked locally; no fresh remote query.",
+  "entries": [
+    {
+      "component": "Hub+Workforce",
+      "repository": "MrFixITslu/V79hub",
+      "worktree": "ux-hub-command-palette-20261210",
+      "branch": "review/unified-integration-20261210",
+      "github_main_observed": "1955ecb8b2fa9cc251f25c573cbee67885f49257",
+      "source_commit": "23e8ac5a815dfc514b4285a587f935e2433d9867",
+      "tree": "ce7d2426806fd808a68e1f2556472a6ab850364e",
+      "behind": 0,
+      "ahead": 71,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    },
+    {
+      "component": "Academy",
+      "repository": "MrFixITslu/V79acaedmy",
+      "worktree": "ux-academy-verified-link-ui-20261210",
+      "branch": "review/ux-academy-verified-link-ui-20261210",
+      "github_main_observed": "74957d5d5492ab40f5c8bfcf38005f118c72e1ab",
+      "source_commit": "5a2ee4f0fd2d060cd2d05628bbab55823e18dd99",
+      "tree": "5cf060108ca1d23e016d7698e23b8df68d4727ed",
+      "behind": 0,
+      "ahead": 14,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    },
+    {
+      "component": "POS",
+      "repository": "MrFixITslu/V79POS",
+      "worktree": "ux-pos-offline-contract-20261210",
+      "branch": "review/ux-pos-offline-contract-20261210",
+      "github_main_observed": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
+      "source_commit": "6060386b238faa20b82e53aa1e7755140e60e091",
+      "tree": "9485e88cdeaae6ce06609995df002941ec35aa8f",
+      "behind": 0,
+      "ahead": 41,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    },
+    {
+      "component": "Tiquet",
+      "repository": "MrFixITslu/V79Tiquet",
+      "worktree": "ux-tiquet-closure-ack-20261210",
+      "branch": "review/unified-tiquet-integration-20261210",
+      "github_main_observed": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
+      "source_commit": "b1446b769696d134cf203979606bab963a25c2ec",
+      "tree": "ca313de748e8b6e6317403afe4377d5edde4bb2e",
+      "behind": 0,
+      "ahead": 43,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    },
+    {
+      "component": "Website",
+      "repository": "MrFixITslu/v79website",
+      "worktree": "ux-website-explicit-crm-link-20261210",
+      "branch": "review/ux-website-explicit-crm-link-20261210",
+      "github_main_observed": "ae8c159ceb4479c9a16fe8933e0fb6d45b77693b",
+      "source_commit": "2134c8cd81557bf86f2dba4053d740ec74565386",
+      "tree": "19a1f52b03f97b0ee6230e8cb310e61eaf9aab1c",
+      "behind": 0,
+      "ahead": 7,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    },
+    {
+      "component": "Marketing",
+      "repository": "MrFixITslu/V79Marketing",
+      "worktree": "ux-marketing-profile-concurrency-20261209",
+      "branch": "review/ux-marketing-profile-concurrency-20261209",
+      "github_main_observed": "c2657d5c5dcd45a14d8dde64979a7759d29be5ac",
+      "source_commit": "3dbab64908129e75c8405d9c9d0597e4e19e378c",
+      "tree": "ff2305db608694028e06c409ec0fb6158bf9d548",
+      "behind": 0,
+      "ahead": 13,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    },
+    {
+      "component": "FFPRO",
+      "repository": "MrFixITslu/FFPRO2",
+      "worktree": "ux-ffpro-alpine-20261209",
+      "branch": "review/ux-ffpro-alpine-20261209",
+      "github_main_observed": "8b92392140ede8a197810f45018c68fdbdc31a3b",
+      "source_commit": "106165898852bc149eb33f1e25401c471469e6ad",
+      "tree": "066a553d4ec3a8df5cfeaf5bdce083da70d54ede",
+      "behind": 0,
+      "ahead": 10,
+      "worktree_clean": true,
+      "main_is_ancestor": true
+    }
+  ],
+  "original_hub": "843fc61468475631d2b65080f427a0afee3b4a14",
+  "original_workforce": "7a938fcafa34dad88063291201413df2b35c09c0",
+  "original_tiquet": "4cb13e173eb4d5a3af5d96031afdc848e1b8f520",
+  "tiquet_history_merge": "7a14a45a18f4aa5ace2e3ad041478ada21edc72b",
+  "validation": "not run",
+  "publication": "not performed",
+  "production": "not changed",
+  "acceptance_scope": {
+    "P0": 120,
+    "P1": 198,
+    "total": 318,
+    "P1_dispositions": {
+      "SOURCE_CANDIDATE": 178,
+      "CONDITIONAL_BLOCKED": 2,
+      "CONDITIONAL_VALIDATION": 8,
+      "EXTERNAL_SCOPE": 6,
+      "VALIDATION_REQUIRED": 4
+    },
+    "formal_acceptance": "NOT RUN",
+    "P0_dispositions": {
+      "CANDIDATE": 79,
+      "CONDITIONAL": 4,
+      "GATE": 36,
+      "GAP": 1
+    }
+  },
+  "policy_decisions": "Approved by founder for isolated staging implementation on 2026-12-10; no production approval.",
+  "build_input_inventory": "docs/unified-build-input-inventory-20261210.json",
+  "acceptance_register": "docs/unified-consolidated-acceptance-register-20261210.json",
+  "feature_surface_inventory": "docs/unified-feature-surface-inventory-20261210.json",
+  "feature_domain_reconciliation": "docs/unified-feature-domain-reconciliation-20261210.json"
+}
