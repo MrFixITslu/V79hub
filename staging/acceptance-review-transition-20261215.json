@@ -1,0 +1,30 @@
+{
+  "schema": "v79-review-revision-transition-v1",
+  "scope": "REVIEW_ONLY",
+  "historical_manifest": "staging/acceptance-revisions.json",
+  "historical_manifest_sha256": "ee76ae597539b7adc4e38b3489e5214138b0ee488de39b7b6658c682b2144717",
+  "workflow": ".github/workflows/v79-01-ephemeral-staging.yml",
+  "reviewed_workflow_sha256": "abba308401422330e0341889cf49070d8b206c7b00b290cff01ca8a2bf2e0988",
+  "reviewed_head": "d5c436fe564b29c8f6a9e716b5c155eeb18595a1",
+  "revisions": {
+    "pos": {
+      "historical_main_sha": "f3afbb2e47101acd8dce0a391b5c4891111ea421",
+      "review_sha": "8d74b9b25b5bc0800f53b9bf58f0f074598d81fb"
+    },
+    "ffpro": {
+      "historical_main_sha": "127009da684733a49ed7bdb348ca09c93f0c98cc",
+      "review_sha": "6fdffcb6d14f626ac9842d0026c90729bf507e2a"
+    },
+    "tiquet": {
+      "historical_main_sha": "0a1e157d5f8c45dcc5852649d9b2dfbedb331bac",
+      "review_sha": "cfc2425a0bd90616b879d51f8f06607462d95028"
+    },
+    "marketing": {
+      "historical_main_sha": "c2657d5c5dcd45a14d8dde64979a7759d29be5ac",
+      "review_sha": "d7ce9719d4a42063c25408b9c18a128ea2cde5c5"
+    }
+  },
+  "hub_runtime_ref": "same-repository pull request head; historical main pin preserved, no production equivalence claimed",
+  "recovery": "UNKNOWN",
+  "deployment_authorized": false
+}
