@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "records": [],
+  "recordFields": [
+    "id",
+    "identifiedAt",
+    "originatingAgent",
+    "contributors",
+    "problem",
+    "evidence",
+    "baseline",
+    "hypothesis",
+    "expectedValue",
+    "resources",
+    "risks",
+    "dependencies",
+    "requiredApprovals",
+    "pilotPlan",
+    "successCriteria",
+    "rollback",
+    "actualResults",
+    "executiveDecision",
+    "lessons",
+    "status",
+    "nextReviewDate"
+  ],
+  "note": "Template only; no live datastore or automated execution."
+}

@@ -77,3 +77,20 @@ test("G1 source freshness cutoffs use milliseconds, not rounded age seconds", ()
   assert.equal(ownerWithin?.state, "available");
   assert.equal(ownerBeyond?.state, "unknown");
 });
+
+for (const [label,envelope,product] of [
+  ["expired",at(-900_001),at(-850_000)],
+  ["far-future",at(120_001),at(0)],
+]) {
+  test("G1 direct ledger rejects "+label+" collection envelope", () => {
+    const result = findFFPRO(envelope, product);
+    assert.equal(result.source.state, "unknown");
+    assert.deepEqual(compactFromEvidence(result.ledger).systems.ffpro.metrics, {});
+    assert.ok(!prepareExecutiveHandoff(result.ledger).cooReport.findings.some(x=>x.id==="ffpro:currentMonthNet"));
+  });
+}
+test("G1 direct ledger preserves allowed collection clock boundaries", () => {
+  for (const [envelope, product] of [[at(-900_000),at(-850_000)],[at(120_000),at(0)]]) {
+    assert.equal(findFFPRO(envelope,product).source.state,"available");
+  }
+});

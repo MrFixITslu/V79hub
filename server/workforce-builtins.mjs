@@ -10,7 +10,7 @@ const ROLES = Object.freeze([
   {"id": "website-studio", "name": "V79 Website Studio", "focus": "Read-only specialist guidance; no execution authority", "sha": "e00701a97f202cb0c8f251a87c490b03952ea1fa"},
   {"id": "interactive-learning", "name": "V79 Interactive Learning", "focus": "Read-only specialist guidance; no execution authority", "sha": "52b3e4e5d9c6765fd1de6ad4b2cffb779d1fb528"},
   {id:"ceo", name:"CEO", focus:"Strategic decisions, portfolio risk and founder priorities", sha:"29108d06d5fa30ad491dec022331811df134b376"},
-  {id:"coo", name:"COO", focus:"Daily operations, service delivery and tracked blockers", sha:"46f5e0fe40c328aa4b66ad137e9b58b7bab703e1"},
+  {id:"coo", name:"COO", focus:"Daily operations, service delivery and tracked blockers", sha:"dfd0e96e7254b2bbfc1eb983267741167aef4939"},
   {id:"finance", name:"Finance", focus:"Verified finance signals, budgets and risk without transactions", sha:"be38136760e41013f0106d5a244807726d7999a5"},
   {id:"strategy", name:"Strategy", focus:"Roadmaps, trade-offs, partnerships and go/no-go decisions", sha:"5ec7c3214bc29bba8fe8e83eb2a5589790154dee"},
   {id:"marketing", name:"Marketing", focus:"Evidence-based campaign planning and consent-aware promotion", sha:"5265265024fe382d199043f4e70c3536730b21a6"},

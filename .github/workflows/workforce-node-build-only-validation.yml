@@ -1,0 +1,34 @@
+name: Workforce exact Node security image (validation only)
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  validate-agent-image:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/node-december-workforce-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact review head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build reviewed agent image on disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          grep -Fx 'ARG NODE_BASE=node@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d' agent-service/Dockerfile
+          docker build --file agent-service/Dockerfile --tag workforce-node-review:ci agent-service
+          test "$(docker image inspect --format '{{.Config.User}}' workforce-node-review:ci)" = '1000:1000'
+          docker image inspect --format 'CI_IMAGE_ID={{.Id}}' workforce-node-review:ci
+      - name: Verify executable and existing skill pins without service startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint node workforce-node-review:ci --version)" = 'v24.24.0'
+          echo 'NODE_RUNTIME_24_24_0=PASS'
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint node workforce-node-review:ci tests/image-runtime-skill-pins.mjs
