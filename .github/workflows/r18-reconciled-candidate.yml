@@ -2,7 +2,7 @@ name: R18 P1 Reconciled Hub Candidate (Nondeploying)
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, release/hub-current-production-20261217]
     paths:
       - "tests/r18-reconciled-candidate.test.mjs"
       - ".github/workflows/r18-reconciled-candidate.yml"
