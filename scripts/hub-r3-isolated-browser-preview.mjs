@@ -129,7 +129,7 @@ try{
     if(button==="Platform Admin") await page.getByText("VISION79 PLATFORM ADMIN",{exact:true}).first().waitFor();
     await shot(page,name,button+" desktop");
   }
-  await side.getByRole("button",{name:"Overview",exact:true}).click();
+  await side.getByRole("button",{name:"Dashboard",exact:true}).click();
   await page.locator(".hub-dashboard").waitFor();
   const switchToDark=page.getByRole("button",{name:"Switch to dark mode"});
   const switchToLight=page.getByRole("button",{name:"Switch to light mode"});
