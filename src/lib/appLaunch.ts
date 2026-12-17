@@ -44,6 +44,31 @@ export function isMarketingHubLaunchUrl(
   }
 }
 
+/** Store only a non-secret history marker. Never persist the one-use launch ticket in history state. */
+export function marketingLaunchHistoryState(state: unknown): Record<string, unknown> {
+  const current = state && typeof state === "object" ? state as Record<string, unknown> : {};
+  return { ...current, v79EmbeddedApp: "marketing" };
+}
+
+/** Re-issue a fresh Hub-authorised launch on Forward; do not reuse a one-use ticket. */
+export function marketingLaunchUrlFromHistoryState(state: unknown, origin: string): string | null {
+  if (!state || typeof state !== "object" || (state as Record<string, unknown>).v79EmbeddedApp !== "marketing" || !origin) return null;
+  try {
+    const url = new URL("/api/apps/marketing/launch", origin);
+    return url.origin === origin && isMarketingHubLaunchUrl(url.toString(), origin) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remove only our marker while preserving unrelated browser history state. */
+export function clearMarketingLaunchHistoryState(state: unknown): Record<string, unknown> {
+  const current = state && typeof state === "object" ? state as Record<string, unknown> : {};
+  const next = { ...current };
+  delete next.v79EmbeddedApp;
+  return next;
+}
+
 export function appLaunchUrl(
   app?: Pick<EcosystemApp, "id" | "appUrl" | "ssoSupported" | "launchReady"> | null,
   fallback = "",
