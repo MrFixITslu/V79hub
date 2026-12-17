@@ -1,0 +1,17 @@
+{
+  "status": "EXACT_PRODUCTION_SOURCE_PIN_RECONCILIATION_NOT_RELEASE_APPROVAL",
+  "productionCommit": "167c5cc14e42ebcd72876672f4aad140dde80d4d",
+  "candidateCodeHead": "b5de7978a7f01af9912398b36fdec231149d4e51",
+  "candidateHeadAfterValidationTrigger": "21a4b5e274a204df5dbf6948bd1012b6bf6ab2c5",
+  "pullRequest": 267,
+  "scope": "Correct stale current-candidate Git blob expectations to the exact files on the production-derived Hub candidate. Historical R3/R4 acceptance records remain immutable.",
+  "pins": {
+    "server.ts": "5400221fd56e6e25e2a548a50ba7bd7adcebb468",
+    "src/App.tsx": "236b392afb92691ac63269d23121b64b8cd5188c",
+    "src/components/Sidebar.tsx": "a26a0302cc2af2ae50f00ad4e684f0c46793a5f6",
+    "src/components/AdminConsole.tsx": "ed4e8ee54effce593ecedc4e9bd97b4d38d1216d",
+    "src/components/HubOverview.tsx": "490e4090b7910a4fcb0986a6c6cc27914345221e",
+    "src/lib/dashboardTruth.ts": "704bf467c5a87c55e14b3d9cdc9d51a5877d4702",
+    "scripts/hub-r3-isolated-browser-preview.mjs": "54284a5ce2b7cb633a8052cffbab87fff666a6a5"
+  }
+}
