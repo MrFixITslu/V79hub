@@ -31,7 +31,7 @@ const summary={generatedAt:"2026-10-15T16:00:00-04:00",apps:{
   pos:{status:"ok",metrics:{revenue30d:19240,sales30d:86,openPurchaseOrders:2}},
   academy:{status:"not_configured",metrics:{}}
 }};
-const report={screens:[],errors:[],blockedExternal:[],marketingLaunchCount:0};
+const report={screens:[],errors:[],blockedExternal:[],marketingLaunchCount:0,apiCalls:[]};
 function api(path,auth){
   if(path==="/api/billing/pricing/catalog")return [200,pricingCatalog()];
   if(path==="/api/billing/pricing/requests"||path==="/api/admin/pricing/requests")return [200,{requests:[]}];
@@ -77,6 +77,7 @@ async function contextFor(w,h,auth){
       return route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html><body><main><h1>Marketing isolated browser acceptance</h1><p id="launch-count">Fresh launch '+count+'</p></main></body></html>'});
     }
     const result=api(pathname,auth);
+    report.apiCalls.push({pathname,status:result[0]});
     return route.fulfill({status:result[0],contentType:"application/json",body:JSON.stringify(result[1])});
   });
   return context;
@@ -122,6 +123,9 @@ try{
   }
   const context=await contextFor(1440,900,true);const page=await context.newPage();checkErrors(page,"desktop");
   await page.goto(root);await page.locator(".hub-dashboard").waitFor();
+  await page.waitForTimeout(500);
+  console.log("HUB_PREVIEW_API "+JSON.stringify(report.apiCalls));
+  console.log("HUB_PREVIEW_APP_CARDS "+await page.locator("a.v79-app-card").count());
   await shot(page,"03-overview-desktop","Overview desktop dark");
   const side=page.locator('aside[aria-label="Primary workspace navigation"]');
 
