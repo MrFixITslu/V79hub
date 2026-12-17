@@ -74,6 +74,7 @@ async function contextFor(w,h,auth){
     if(pathname==="/api/apps/marketing/launch"){
       report.marketingLaunchCount++;
       const count=report.marketingLaunchCount;
+      console.log("MOCK_MARKETING_LAUNCH_REQUEST "+count);
       return route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html><body><main><h1>Marketing isolated browser acceptance</h1><p id="launch-count">Fresh launch '+count+'</p></main></body></html>'});
     }
     const result=api(pathname,auth);
@@ -148,6 +149,7 @@ try{
   assert.equal(new URL(await marketingLink.getAttribute("href"),root).pathname,"/api/apps/marketing/launch");
   const hubUrlBefore=page.url();
   await marketingLink.click();
+  console.log("MARKETING_CLICK_RESULT "+JSON.stringify({topUrl:page.url(),iframeCount:await page.locator('iframe[title="V79 Marketing"]').count(),launchCount:report.marketingLaunchCount}));
   const marketingFrame=page.frameLocator('iframe[title="V79 Marketing"]');
   await marketingFrame.getByRole("heading",{name:"Marketing isolated browser acceptance"}).waitFor();
   assert.equal(report.marketingLaunchCount,1,"first in-Hub launch must be issued once");
