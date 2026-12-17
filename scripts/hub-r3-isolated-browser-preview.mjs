@@ -127,9 +127,9 @@ try{
 
   // Exercise the real Hub click interception with a synthetic same-origin launch endpoint.
   // No production token, endpoint, account or Marketing backend is contacted.
-  await page.getByRole("button",{name:"Open V79 app launcher"}).click();
-  const marketingLink=page.locator('#v79-app-launcher a[href="/api/apps/marketing/launch"]');
+  const marketingLink=page.locator('a.v79-app-card[data-product="marketing"]');
   await marketingLink.waitFor({state:"visible"});
+  assert.equal(new URL(await marketingLink.getAttribute("href"),root).pathname,"/api/apps/marketing/launch");
   const hubUrlBefore=page.url();
   await marketingLink.click();
   const marketingFrame=page.frameLocator('iframe[title="V79 Marketing"]');
