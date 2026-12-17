@@ -116,7 +116,7 @@ app.use((req, res, next) => {
   // Seven-day HSTS probation on this host only; never include unrelated subdomains.
   res.setHeader("Strict-Transport-Security", "max-age=604800");
   // Conservative first CSP: avoids breaking authenticated app launchers.
-  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src 'self' https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src 'self' https://accounts.google.com https://marketing.v79sl.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   // Staging-first diagnostic policy: keep enforced policy until authenticated compatibility is verified.
   // Enforced after authenticated staging CSP compatibility verification.
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");

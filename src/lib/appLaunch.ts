@@ -30,6 +30,20 @@ export function managedLaunchPath(
   }
 }
 
+/** Accept only the Hub-issued Marketing launch endpoint for in-shell navigation. */
+export function isMarketingHubLaunchUrl(
+  value: string,
+  origin = typeof window === "undefined" ? "" : window.location.origin,
+): boolean {
+  if (!origin) return false;
+  try {
+    const url = new URL(value, origin);
+    return url.origin === origin && url.pathname === "/api/apps/marketing/launch";
+  } catch {
+    return false;
+  }
+}
+
 export function appLaunchUrl(
   app?: Pick<EcosystemApp, "id" | "appUrl" | "ssoSupported" | "launchReady"> | null,
   fallback = "",

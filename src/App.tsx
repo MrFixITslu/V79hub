@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { ViewState, User, EcosystemApp } from "./types";
 import { readHubView, canAccessHubView, hubViewUrl } from "./lib/hubNavigation";
+import { isMarketingHubLaunchUrl } from "./lib/appLaunch";
 import { Sidebar } from "./components/Sidebar";
 import { Login } from "./components/Login";
 import { InviteAcceptance } from "./components/InviteAcceptance";
@@ -55,17 +56,35 @@ export default function App() {
   requestScopeRef.current = requestScope;
   const hubDataRequest = useRef<AbortController | null>(null);
   const [currentView, setCurrentViewState] = useState<ViewState>(() => readHubView(window.location.search));
+  const [embeddedMarketingUrl, setEmbeddedMarketingUrl] = useState<string | null>(null);
 
   // Browser reload and Back/Forward must restore the intended page without
   // storing authorization or private session data outside the server cookie.
   useEffect(() => {
-    const onPopState = () => setCurrentViewState(readHubView(window.location.search));
+    const onPopState = () => {
+      setEmbeddedMarketingUrl(null);
+      setCurrentViewState(readHubView(window.location.search));
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+  useEffect(() => {
+    const openMarketingInsideHub = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!target || !isMarketingHubLaunchUrl(target.href, window.location.origin)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      window.history.pushState({ ...(window.history.state || {}), v79EmbeddedApp: "marketing" }, "", window.location.href);
+      setEmbeddedMarketingUrl(target.href);
+    };
+    document.addEventListener("click", openMarketingInsideHub, true);
+    return () => document.removeEventListener("click", openMarketingInsideHub, true);
   }, []);
 
   const setCurrentView = (view: ViewState) => {
     if (!canAccessHubView(view, user)) return;
+    setEmbeddedMarketingUrl(null);
     setCurrentViewState(view);
     const url = hubViewUrl(window.location.href, view);
     window.history.pushState(window.history.state, "", url);
@@ -73,6 +92,7 @@ export default function App() {
 
   useEffect(() => {
     if (!user || isVerifyingSession || canAccessHubView(currentView, user)) return;
+    setEmbeddedMarketingUrl(null);
     setCurrentViewState("overview");
     window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
   }, [currentView, user, isVerifyingSession]);
@@ -326,6 +346,7 @@ export default function App() {
     setUnifiedNavigationPilot(false);
     setOrganizationName("V79 Digital"); setOrganizationId("");
     setUsers([]); setEcosystemApps([]);
+    setEmbeddedMarketingUrl(null);
     setCurrentViewState("overview");
     window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
   };
@@ -448,7 +469,7 @@ export default function App() {
             {workspaceSwitchEnabled && <button type="button" disabled={switchingWorkspace} onClick={()=>void handleSwitchWorkspace()} className="v79-secondary hidden sm:inline-flex" aria-label="Switch workspace by signing in again">Switch workspace <ChevronDown size={14}/></button>}
             <div className="hidden xl:flex items-center gap-2 text-[12px]">
               <span className="text-slate-600">/</span>
-              <span className="font-semibold text-slate-400">{viewLabel[currentView] || "Workspace"}</span>
+              <span className="font-semibold text-slate-400">{embeddedMarketingUrl ? "Marketing" : (viewLabel[currentView] || "Workspace")}</span>
             </div>
           </div>
 
@@ -551,6 +572,29 @@ export default function App() {
           </div>
         )}
 
+        {embeddedMarketingUrl ? (
+          <section className="flex flex-1 min-h-0 flex-col bg-white" aria-label="Marketing application inside Hub">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 text-slate-800">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold">V79 Marketing</p>
+                <p className="text-[11px] text-slate-500">Securely opened inside your Vision79 Hub workspace</p>
+              </div>
+              <button type="button" onClick={() => {
+                if (window.history.state?.v79EmbeddedApp === "marketing") window.history.back();
+                else setEmbeddedMarketingUrl(null);
+              }} className="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                ← Back to Hub
+              </button>
+            </div>
+            <iframe
+              key={embeddedMarketingUrl}
+              title="V79 Marketing"
+              src={embeddedMarketingUrl}
+              referrerPolicy="strict-origin-when-cross-origin"
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+            />
+          </section>
+        ) : (
         <ModuleBoundary key={requestScope+":"+currentView} label={viewLabel[currentView]||"Workspace view"} onExit={currentView!=="overview"?()=>setCurrentView("overview"):undefined}>
         <Suspense fallback={<p role="status" className="p-4 text-sm">Loading workspace view…</p>}>
         {(currentView === "overview" || currentView === "dashboard") && (
@@ -593,6 +637,7 @@ export default function App() {
         )}
         </Suspense>
         </ModuleBoundary>
+        )}
       </main>
     </div>
   );
