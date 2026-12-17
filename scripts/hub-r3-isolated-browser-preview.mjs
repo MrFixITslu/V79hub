@@ -37,7 +37,7 @@ function api(path,auth){
   if(path==="/api/billing/pricing/requests"||path==="/api/admin/pricing/requests")return [200,{requests:[]}];
   if(path==="/api/billing/orders"||path==="/api/admin/billing/manual/orders")return [200,{orders:[]}];
   if(path==="/api/admin/customers")return [200,{customers:[],invited:[],assignableApps:apps}];
-  if(path==="/api/auth/me")return [auth?200:401,auth?{user,organization:{name:"V79 Demo Workspace"}}:{error:"Not authenticated"}];
+  if(path==="/api/auth/me")return [auth?200:401,auth?{user,organization:{id:"preview-organization",name:"V79 Demo Workspace"}}:{error:"Not authenticated"}];
   if(path==="/api/auth/google/config")return [200,{enabled:false,clientId:null}];
   if(path==="/api/auth/recovery-status")return [200,{emailRecoveryEnabled:false,supportEmail:"preview@example.invalid"}];
   if(path==="/api/ecosystem/apps")return [200,apps];
