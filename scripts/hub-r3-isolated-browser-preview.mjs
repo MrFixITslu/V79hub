@@ -153,7 +153,12 @@ try{
   await marketingFrame.getByRole("heading",{name:"Marketing isolated browser acceptance"}).waitFor();
   assert.equal(report.marketingLaunchCount,2,"browser Forward must request a fresh launch, not reuse the first one");
   assert.ok(await side.isVisible(),"Hub navigation must remain visible after browser Forward");
-  await shot(page,"03b-marketing-embedded-forward","Marketing remains inside Hub; browser Forward reissues a fresh launch");
+  await page.waitForTimeout(650);
+  const embeddedHeadings=await marketingFrame.locator("h1").allTextContents();
+  assert.ok(embeddedHeadings.includes("Marketing isolated browser acceptance"),"embedded Marketing heading must be present after browser Forward");
+  await page.screenshot({path:resolve(dir,"03b-marketing-embedded-forward.png"),fullPage:true,animations:"disabled"});
+  report.screens.push({file:"03b-marketing-embedded-forward.png",description:"Marketing remains inside Hub; browser Forward reissues a fresh launch",width:page.viewportSize().width,headings:embeddedHeadings});
+  console.log("SCREEN_OK 03b-marketing-embedded-forward");
   await side.getByRole("button",{name:"Dashboard",exact:true}).click();
   await page.locator('iframe[title="V79 Marketing"]').waitFor({state:"detached"});
   assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp??null),null,"leaving Marketing must clear the embed marker");
