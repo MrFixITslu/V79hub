@@ -2,7 +2,7 @@ name: V79 Hub Isolated Browser Preview
 
 on:
   pull_request:
-    branches: [feature/marketing-production-20261014]
+    branches: [feature/marketing-production-20261014, release/hub-current-production-20261217]
     paths:
       - "src/**"
       - "scripts/hub-isolated-browser-preview.mjs"
