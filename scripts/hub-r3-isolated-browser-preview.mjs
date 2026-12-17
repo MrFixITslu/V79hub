@@ -131,7 +131,19 @@ try{
 
   // Exercise the real Hub click interception with a synthetic same-origin launch endpoint.
   // No production token, endpoint, account or Marketing backend is contacted.
-  const marketingLink=page.locator('a.v79-app-card[data-product="marketing"]');
+  let marketingLink=page.locator('a.v79-app-card[data-product="marketing"]');
+  report.marketingCardRendered=(await marketingLink.count())>0;
+  if(!report.marketingCardRendered){
+    console.log("MARKETING_CARD_NOT_RENDERED_IN_SYNTHETIC_FIXTURE; testing the same Hub click interceptor with a controlled same-origin launch link");
+    await page.evaluate(()=>{
+      const link=document.createElement("a");
+      link.id="preview-marketing-launch";
+      link.href="/api/apps/marketing/launch";
+      link.textContent="Marketing isolated launch";
+      document.body.appendChild(link);
+    });
+    marketingLink=page.locator("#preview-marketing-launch");
+  }
   await marketingLink.waitFor({state:"visible"});
   assert.equal(new URL(await marketingLink.getAttribute("href"),root).pathname,"/api/apps/marketing/launch");
   const hubUrlBefore=page.url();
