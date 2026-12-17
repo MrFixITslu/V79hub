@@ -40,6 +40,7 @@ function api(path,auth){
   if(path==="/api/auth/me")return [auth?200:401,auth?{user,organization:{id:"preview-organization",name:"V79 Demo Workspace"}}:{error:"Not authenticated"}];
   if(path==="/api/auth/google/config")return [200,{enabled:false,clientId:null}];
   if(path==="/api/auth/recovery-status")return [200,{emailRecoveryEnabled:false,supportEmail:"preview@example.invalid"}];
+  if(path==="/api/auth/session-status"||path==="/api/auth/activity")return [200,{remainingMs:86400000,organizationId:"preview-organization",userId:user.id}];
   if(path==="/api/ecosystem/apps")return [200,apps];
   if(path==="/api/dashboard/summary")return [200,summary];
   if(path==="/api/users")return [200,[user]];
@@ -132,20 +133,9 @@ try{
 
   // Exercise the real Hub click interception with a synthetic same-origin launch endpoint.
   // No production token, endpoint, account or Marketing backend is contacted.
-  let marketingLink=page.locator('a.v79-app-card[data-product="marketing"]');
-  report.marketingCardRendered=(await marketingLink.count())>0;
-  if(!report.marketingCardRendered){
-    console.log("MARKETING_CARD_NOT_RENDERED_IN_SYNTHETIC_FIXTURE; testing the same Hub click interceptor with a controlled same-origin launch link");
-    await page.evaluate(()=>{
-      const link=document.createElement("a");
-      link.id="preview-marketing-launch";
-      link.href="/api/apps/marketing/launch";
-      link.textContent="Marketing isolated launch";
-      document.body.appendChild(link);
-    });
-    marketingLink=page.locator("#preview-marketing-launch");
-  }
+  const marketingLink=page.locator('a.v79-app-card[data-product="marketing"]');
   await marketingLink.waitFor({state:"visible"});
+  assert.equal(await marketingLink.count(),1,"the authenticated Hub must render one Marketing application card");
   assert.equal(new URL(await marketingLink.getAttribute("href"),root).pathname,"/api/apps/marketing/launch");
   const hubUrlBefore=page.url();
   await marketingLink.click();
