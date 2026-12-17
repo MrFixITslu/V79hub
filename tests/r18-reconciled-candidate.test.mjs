@@ -124,7 +124,24 @@ test("Unified frozen source transition preserves exact predecessor and scoped ch
   assert.ok(Array.isArray(history)&&history.length>0);
  }
 });
-const candidatePins={...priorCandidatePins,...Object.fromEntries(Object.entries(unifiedPins).map(([file,pin])=>[file,pin.candidate]))};
+const currentProductionPins = {
+  "server.ts": "5400221fd56e6e25e2a548a50ba7bd7adcebb468",
+  "src/App.tsx": "236b392afb92691ac63269d23121b64b8cd5188c",
+  "src/components/Sidebar.tsx": "a26a0302cc2af2ae50f00ad4e684f0c46793a5f6",
+  "src/components/AdminConsole.tsx": "ed4e8ee54effce593ecedc4e9bd97b4d38d1216d",
+  "src/components/HubOverview.tsx": "490e4090b7910a4fcb0986a6c6cc27914345221e",
+  "src/lib/dashboardTruth.ts": "704bf467c5a87c55e14b3d9cdc9d51a5877d4702",
+  "scripts/hub-r3-isolated-browser-preview.mjs": "54284a5ce2b7cb633a8052cffbab87fff666a6a5"
+};
+test("Current candidate source pins are anchored to the exact production baseline", () => {
+  const record = JSON.parse(readFileSync("docs/launch/hub-production-source-transition-20261217.json", "utf8"));
+  assert.equal(record.status, "EXACT_PRODUCTION_SOURCE_PIN_RECONCILIATION_NOT_RELEASE_APPROVAL");
+  assert.equal(record.productionCommit, "167c5cc14e42ebcd72876672f4aad140dde80d4d");
+  assert.equal(record.candidateCodeHead, "b5de7978a7f01af9912398b36fdec231149d4e51");
+  assert.equal(record.candidateHeadAfterValidationTrigger, "21a4b5e274a204df5dbf6948bd1012b6bf6ab2c5");
+  assert.deepEqual(record.pins, currentProductionPins);
+});
+const candidatePins={...priorCandidatePins,...Object.fromEntries(Object.entries(unifiedPins).map(([file,pin])=>[file,pin.candidate])),...currentProductionPins};
 for (const [file, sha] of Object.entries(candidatePins)) {
   test("Candidate release Git blob: " + file, () => {
     assert.equal(gitBlobSha(readFileSync(file)), sha);
