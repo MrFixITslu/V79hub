@@ -1,0 +1,76 @@
+name: Hub Marketing Embedded Navigation Browser Acceptance (Nondeploying)
+
+on:
+  push:
+    branches: [review/hub-marketing-embedded-r2-20261217]
+  pull_request:
+    branches: [release/hub-current-production-20261217]
+    paths:
+      - "src/App.tsx"
+      - "src/lib/appLaunch.ts"
+      - "tests/marketing-embedded-launch.test.mjs"
+      - "tests/r18-reconciled-candidate.test.mjs"
+      - "scripts/hub-r3-isolated-browser-preview.mjs"
+      - ".github/workflows/hub-marketing-embedded-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  embedded-browser-acceptance:
+    name: Synthetic desktop/mobile Hub Marketing Back/Forward acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install immutable dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify source pins and embedded launch history
+        run: node --test tests/r18-reconciled-candidate.test.mjs tests/marketing-embedded-launch.test.mjs
+      - name: Lint and build static frontend
+        run: |
+          set -euo pipefail
+          npm run lint
+          npm run build
+      - name: Install pinned browser tooling outside the app dependency tree
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          browser_deps="$(mktemp -d "$RUNNER_TEMP/v79-browser.XXXXXXXX")"
+          npm install --prefix "$browser_deps" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          test ! -e node_modules/playwright
+          ln -s "$browser_deps/node_modules/playwright" node_modules/playwright
+          printf 'V79_BROWSER_DEPS=%s\n' "$browser_deps" >> "$GITHUB_ENV"
+      - name: Install Chromium and operating-system dependencies
+        timeout-minutes: 8
+        run: '"$V79_BROWSER_DEPS/node_modules/.bin/playwright" install --with-deps chromium'
+      - name: Serve static candidate frontend on loopback
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/hub-marketing-preview.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4178/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "Static preview failed to start"
+          exit 1
+      - name: Run real desktop/mobile browser acceptance with synthetic APIs only
+        run: node scripts/hub-r3-isolated-browser-preview.mjs
+      - name: Upload offline screenshot gallery and acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hub-Marketing-Embedded-Navigation-Acceptance
+          path: preview-artifacts/
+          retention-days: 14
+          if-no-files-found: warn
+
+# Static build, loopback-only server, mocked APIs and synthetic data. No
+# production backend, credentials, accounts, SSH, containers or deployment.

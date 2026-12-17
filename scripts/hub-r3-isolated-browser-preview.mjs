@@ -31,15 +31,16 @@ const summary={generatedAt:"2026-10-15T16:00:00-04:00",apps:{
   pos:{status:"ok",metrics:{revenue30d:19240,sales30d:86,openPurchaseOrders:2}},
   academy:{status:"not_configured",metrics:{}}
 }};
-const report={screens:[],errors:[],blockedExternal:[]};
+const report={screens:[],errors:[],blockedExternal:[],marketingLaunchCount:0,apiCalls:[]};
 function api(path,auth){
   if(path==="/api/billing/pricing/catalog")return [200,pricingCatalog()];
   if(path==="/api/billing/pricing/requests"||path==="/api/admin/pricing/requests")return [200,{requests:[]}];
   if(path==="/api/billing/orders"||path==="/api/admin/billing/manual/orders")return [200,{orders:[]}];
   if(path==="/api/admin/customers")return [200,{customers:[],invited:[],assignableApps:apps}];
-  if(path==="/api/auth/me")return [auth?200:401,auth?{user,organization:{name:"V79 Demo Workspace"}}:{error:"Not authenticated"}];
+  if(path==="/api/auth/me")return [auth?200:401,auth?{user,organization:{id:"preview-organization",name:"V79 Demo Workspace"}}:{error:"Not authenticated"}];
   if(path==="/api/auth/google/config")return [200,{enabled:false,clientId:null}];
   if(path==="/api/auth/recovery-status")return [200,{emailRecoveryEnabled:false,supportEmail:"preview@example.invalid"}];
+  if(path==="/api/auth/session-status"||path==="/api/auth/activity")return [200,{remainingMs:86400000,organizationId:"preview-organization",userId:user.id}];
   if(path==="/api/ecosystem/apps")return [200,apps];
   if(path==="/api/dashboard/summary")return [200,summary];
   if(path==="/api/users")return [200,[user]];
@@ -70,7 +71,15 @@ async function contextFor(w,h,auth){
     return route.continue();
   });
   await context.route("**/api/**",route=>{
-    const result=api(new URL(route.request().url()).pathname,auth);
+    const pathname=new URL(route.request().url()).pathname;
+    if(pathname==="/api/apps/marketing/launch"){
+      report.marketingLaunchCount++;
+      const count=report.marketingLaunchCount;
+      console.log("MOCK_MARKETING_LAUNCH_REQUEST "+count);
+      return route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html><body><main><h1>Marketing isolated browser acceptance</h1><p id="launch-count">Fresh launch '+count+'</p></main></body></html>'});
+    }
+    const result=api(pathname,auth);
+    report.apiCalls.push({pathname,status:result[0]});
     return route.fulfill({status:result[0],contentType:"application/json",body:JSON.stringify(result[1])});
   });
   return context;
@@ -116,8 +125,45 @@ try{
   }
   const context=await contextFor(1440,900,true);const page=await context.newPage();checkErrors(page,"desktop");
   await page.goto(root);await page.locator(".hub-dashboard").waitFor();
+  await page.waitForTimeout(500);
+  console.log("HUB_PREVIEW_API "+JSON.stringify(report.apiCalls));
+  console.log("HUB_PREVIEW_APP_CARDS "+await page.locator("a.v79-app-card").count());
   await shot(page,"03-overview-desktop","Overview desktop dark");
   const side=page.locator('aside[aria-label="Primary workspace navigation"]');
+
+  // Exercise the real Hub click interception with a synthetic same-origin launch endpoint.
+  // No production token, endpoint, account or Marketing backend is contacted.
+  const marketingLink=page.locator('a.v79-app-card[data-product="marketing"]');
+  await marketingLink.waitFor({state:"visible"});
+  assert.equal(await marketingLink.count(),1,"the authenticated Hub must render one Marketing application card");
+  assert.equal(new URL(await marketingLink.getAttribute("href"),root).pathname,"/api/apps/marketing/launch");
+  const hubUrlBefore=page.url();
+  await marketingLink.click();
+  console.log("MARKETING_CLICK_RESULT "+JSON.stringify({topUrl:page.url(),iframeCount:await page.locator('iframe[title="V79 Marketing"]').count(),launchCount:report.marketingLaunchCount}));
+  const marketingFrame=page.frameLocator('iframe[title="V79 Marketing"]');
+  await marketingFrame.getByRole("heading",{name:"Marketing isolated browser acceptance"}).waitFor();
+  assert.equal(report.marketingLaunchCount,1,"first in-Hub launch must be issued once");
+  assert.ok(await side.isVisible(),"Hub navigation must remain visible around Marketing");
+  assert.equal(page.url(),hubUrlBefore,"Marketing must not navigate the top-level Hub tab");
+  assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp),"marketing");
+  await page.goBack();
+  await page.locator('iframe[title="V79 Marketing"]').waitFor({state:"detached"});
+  assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp??null),null);
+  await page.goForward();
+  await marketingFrame.getByRole("heading",{name:"Marketing isolated browser acceptance"}).waitFor();
+  assert.equal(report.marketingLaunchCount,2,"browser Forward must request a fresh launch, not reuse the first one");
+  assert.ok(await side.isVisible(),"Hub navigation must remain visible after browser Forward");
+  await page.waitForTimeout(650);
+  const embeddedHeadings=await marketingFrame.locator("h1").allTextContents();
+  assert.ok(embeddedHeadings.includes("Marketing isolated browser acceptance"),"embedded Marketing heading must be present after browser Forward");
+  await page.screenshot({path:resolve(dir,"03b-marketing-embedded-forward.png"),fullPage:true,animations:"disabled"});
+  report.screens.push({file:"03b-marketing-embedded-forward.png",description:"Marketing remains inside Hub; browser Forward reissues a fresh launch",width:page.viewportSize().width,headings:embeddedHeadings});
+  console.log("SCREEN_OK 03b-marketing-embedded-forward");
+  await side.getByRole("button",{name:"Dashboard",exact:true}).click();
+  await page.locator('iframe[title="V79 Marketing"]').waitFor({state:"detached"});
+  assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp??null),null,"leaving Marketing must clear the embed marker");
+  console.log("MARKETING_SAME_WINDOW_BACK_FORWARD_OK");
+
   for(const [button,heading,name] of [
     ["My Apps","Ecosystem app launcher","04-my-apps-desktop"],
     ["Team & Access","Workspace & team","05-team-desktop"],
@@ -129,7 +175,7 @@ try{
     if(button==="Platform Admin") await page.getByText("VISION79 PLATFORM ADMIN",{exact:true}).first().waitFor();
     await shot(page,name,button+" desktop");
   }
-  await side.getByRole("button",{name:"Overview",exact:true}).click();
+  await side.getByRole("button",{name:"Dashboard",exact:true}).click();
   await page.locator(".hub-dashboard").waitFor();
   const switchToDark=page.getByRole("button",{name:"Switch to dark mode"});
   const switchToLight=page.getByRole("button",{name:"Switch to light mode"});

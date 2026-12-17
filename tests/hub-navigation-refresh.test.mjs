@@ -55,7 +55,7 @@ test("URL cannot bypass platform admin, user manager, or owner assistant permiss
 test("frontend uses pushState on navigation, popstate on Back, replaceState on login/logout", () => {
   assert.ok(app.includes('window.addEventListener("popstate", onPopState)'));
   assert.ok(app.includes('window.removeEventListener("popstate", onPopState)'));
-  assert.ok(app.includes('window.history.pushState(window.history.state, "", url)'));
+  assert.ok(app.includes('window.history.pushState(clearMarketingLaunchHistoryState(window.history.state), "", url)'));
   assert.ok(app.includes('window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, authorizedView))'));
   assert.ok(app.includes('const canView = (view: ViewState) => canAccessHubView(view, user)'));
   assert.ok(app.includes('if (!canAccessHubView(view, user)) return;'));
