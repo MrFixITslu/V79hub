@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { ViewState, User, EcosystemApp } from "./types";
 import { readHubView, canAccessHubView, hubViewUrl } from "./lib/hubNavigation";
-import { isMarketingHubLaunchUrl } from "./lib/appLaunch";
+import { isMarketingHubLaunchUrl, marketingLaunchHistoryState, marketingLaunchUrlFromHistoryState, clearMarketingLaunchHistoryState } from "./lib/appLaunch";
 import { Sidebar } from "./components/Sidebar";
 import { Login } from "./components/Login";
 import { InviteAcceptance } from "./components/InviteAcceptance";
@@ -61,8 +61,9 @@ export default function App() {
   // Browser reload and Back/Forward must restore the intended page without
   // storing authorization or private session data outside the server cookie.
   useEffect(() => {
-    const onPopState = () => {
-      setEmbeddedMarketingUrl(null);
+    const onPopState = (event: PopStateEvent) => {
+      // Re-issue a fresh server-authorised launch on Forward; never retain a one-use ticket.
+      setEmbeddedMarketingUrl(marketingLaunchUrlFromHistoryState(event.state, window.location.origin));
       setCurrentViewState(readHubView(window.location.search));
     };
     window.addEventListener("popstate", onPopState);
@@ -75,7 +76,7 @@ export default function App() {
       if (!target || !isMarketingHubLaunchUrl(target.href, window.location.origin)) return;
       event.preventDefault();
       event.stopPropagation();
-      window.history.pushState({ ...(window.history.state || {}), v79EmbeddedApp: "marketing" }, "", window.location.href);
+      window.history.pushState(marketingLaunchHistoryState(window.history.state), "", window.location.href);
       setEmbeddedMarketingUrl(target.href);
     };
     document.addEventListener("click", openMarketingInsideHub, true);
@@ -87,14 +88,14 @@ export default function App() {
     setEmbeddedMarketingUrl(null);
     setCurrentViewState(view);
     const url = hubViewUrl(window.location.href, view);
-    window.history.pushState(window.history.state, "", url);
+    window.history.pushState(clearMarketingLaunchHistoryState(window.history.state), "", url);
   };
 
   useEffect(() => {
     if (!user || isVerifyingSession || canAccessHubView(currentView, user)) return;
     setEmbeddedMarketingUrl(null);
     setCurrentViewState("overview");
-    window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
+    window.history.replaceState(clearMarketingLaunchHistoryState(window.history.state), "", hubViewUrl(window.location.href, "overview"));
   }, [currentView, user, isVerifyingSession]);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try { return localStorage.getItem("v79-hub-theme") === "dark" ? "dark" : "light"; }
@@ -313,7 +314,7 @@ export default function App() {
     setAuthToken("cookie");
     setUser(authenticatedUser);
     const loginUrl=new URL(window.location.href);loginUrl.searchParams.delete("chooseWorkspace");
-    window.history.replaceState(window.history.state,"",loginUrl.pathname+loginUrl.search+loginUrl.hash);
+    window.history.replaceState(clearMarketingLaunchHistoryState(window.history.state),"",loginUrl.pathname+loginUrl.search+loginUrl.hash);
     const requested = readHubView(window.location.search);
     const authorizedView = canAccessHubView(requested, authenticatedUser) ? requested : "overview";
     setCurrentViewState(authorizedView);
@@ -348,7 +349,7 @@ export default function App() {
     setUsers([]); setEcosystemApps([]);
     setEmbeddedMarketingUrl(null);
     setCurrentViewState("overview");
-    window.history.replaceState(window.history.state, "", hubViewUrl(window.location.href, "overview"));
+    window.history.replaceState(clearMarketingLaunchHistoryState(window.history.state), "", hubViewUrl(window.location.href, "overview"));
   };
 
   const handleAddUser = async (userData: any) => {
