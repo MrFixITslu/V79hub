@@ -31,7 +31,7 @@ const summary={generatedAt:"2026-10-15T16:00:00-04:00",apps:{
   pos:{status:"ok",metrics:{revenue30d:19240,sales30d:86,openPurchaseOrders:2}},
   academy:{status:"not_configured",metrics:{}}
 }};
-const report={screens:[],errors:[],blockedExternal:[]};
+const report={screens:[],errors:[],blockedExternal:[],marketingLaunchCount:0};
 function api(path,auth){
   if(path==="/api/billing/pricing/catalog")return [200,pricingCatalog()];
   if(path==="/api/billing/pricing/requests"||path==="/api/admin/pricing/requests")return [200,{requests:[]}];
@@ -70,7 +70,13 @@ async function contextFor(w,h,auth){
     return route.continue();
   });
   await context.route("**/api/**",route=>{
-    const result=api(new URL(route.request().url()).pathname,auth);
+    const pathname=new URL(route.request().url()).pathname;
+    if(pathname==="/api/apps/marketing/launch"){
+      report.marketingLaunchCount++;
+      const count=report.marketingLaunchCount;
+      return route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html><body><main><h1>Marketing isolated browser acceptance</h1><p id="launch-count">Fresh launch '+count+'</p></main></body></html>'});
+    }
+    const result=api(pathname,auth);
     return route.fulfill({status:result[0],contentType:"application/json",body:JSON.stringify(result[1])});
   });
   return context;
@@ -118,6 +124,33 @@ try{
   await page.goto(root);await page.locator(".hub-dashboard").waitFor();
   await shot(page,"03-overview-desktop","Overview desktop dark");
   const side=page.locator('aside[aria-label="Primary workspace navigation"]');
+
+  // Exercise the real Hub click interception with a synthetic same-origin launch endpoint.
+  // No production token, endpoint, account or Marketing backend is contacted.
+  await page.getByRole("button",{name:"Open V79 app launcher"}).click();
+  const marketingLink=page.locator('#v79-app-launcher a[href="/api/apps/marketing/launch"]');
+  await marketingLink.waitFor({state:"visible"});
+  const hubUrlBefore=page.url();
+  await marketingLink.click();
+  const marketingFrame=page.frameLocator('iframe[title="V79 Marketing"]');
+  await marketingFrame.getByRole("heading",{name:"Marketing isolated browser acceptance"}).waitFor();
+  assert.equal(report.marketingLaunchCount,1,"first in-Hub launch must be issued once");
+  assert.ok(await side.isVisible(),"Hub navigation must remain visible around Marketing");
+  assert.equal(page.url(),hubUrlBefore,"Marketing must not navigate the top-level Hub tab");
+  assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp),"marketing");
+  await page.goBack();
+  await page.locator('iframe[title="V79 Marketing"]').waitFor({state:"detached"});
+  assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp??null),null);
+  await page.goForward();
+  await marketingFrame.getByRole("heading",{name:"Marketing isolated browser acceptance"}).waitFor();
+  assert.equal(report.marketingLaunchCount,2,"browser Forward must request a fresh launch, not reuse the first one");
+  assert.ok(await side.isVisible(),"Hub navigation must remain visible after browser Forward");
+  await shot(page,"03b-marketing-embedded-forward","Marketing remains inside Hub; browser Forward reissues a fresh launch");
+  await side.getByRole("button",{name:"Dashboard",exact:true}).click();
+  await page.locator('iframe[title="V79 Marketing"]').waitFor({state:"detached"});
+  assert.equal(await page.evaluate(()=>window.history.state?.v79EmbeddedApp??null),null,"leaving Marketing must clear the embed marker");
+  console.log("MARKETING_SAME_WINDOW_BACK_FORWARD_OK");
+
   for(const [button,heading,name] of [
     ["My Apps","Ecosystem app launcher","04-my-apps-desktop"],
     ["Team & Access","Workspace & team","05-team-desktop"],
